@@ -1,0 +1,3 @@
+# Optional ML ADMET backend. Install in an isolated environment to avoid
+# PyTorch dependency conflicts, then set ANTHRAX_ADMET_PYTHON to its Python binary.
+admet-ai>=1.3.1

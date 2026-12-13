@@ -1,0 +1,548 @@
+{
+  "_metadata": {
+    "schema_version": "0.1.0",
+    "data_status": "mock_seed_unvalidated",
+    "warning": "Tissue specificity weights and reference ligands are mock/seed placeholders for MVP testing. Replace or validate against ChEMBL and The Human Protein Atlas before scientific or regulatory use.",
+    "validation_targets": [
+      "ChEMBL",
+      "The Human Protein Atlas"
+    ],
+    "valid_roles": [
+      "biotransformation",
+      "toxicity_target"
+    ],
+    "valid_ligand_actions": [
+      "inhibitor",
+      "substrate"
+    ]
+  },
+  "organs": {
+    "organ-brain": {
+      "label": "Brain & CNS",
+      "physiological_system": "nervous",
+      "adme_gate": "bbb_permeability"
+    },
+    "organ-lungs": {
+      "label": "Lungs",
+      "physiological_system": "respiratory",
+      "adme_gate": "systemic_access"
+    },
+    "organ-heart": {
+      "label": "Heart",
+      "physiological_system": "cardiovascular",
+      "adme_gate": "systemic_access"
+    },
+    "organ-liver": {
+      "label": "Liver",
+      "physiological_system": "hepatic_metabolic",
+      "adme_gate": "hepatic_access"
+    },
+    "organ-kidney": {
+      "label": "Kidneys",
+      "physiological_system": "renal",
+      "adme_gate": "renal_access"
+    },
+    "organ-gi": {
+      "label": "Gastrointestinal Tract",
+      "physiological_system": "digestive",
+      "adme_gate": "gi_access"
+    }
+  },
+  "enzymes": [
+    {
+      "uniprot_id": "P08684",
+      "symbol": "CYP3A4",
+      "name": "Cytochrome P450 3A4",
+      "role": "biotransformation",
+      "data_status": "mock_seed",
+      "organs": {
+        "organ-liver": 1.0,
+        "organ-gi": 0.65
+      },
+      "reference_ligands": [
+        {
+          "name": "Ketoconazole",
+          "smiles": "CC(=O)N1CCN(CC1)c2ccc(OCC3COC(Cn4ccnc4)(O3)c5ccc(Cl)cc5Cl)cc2",
+          "action": "inhibitor",
+          "data_status": "mock_seed",
+          "source_note": "Prototypical strong CYP3A4 inhibitor (seed; validate Ki/IC50 in ChEMBL)"
+        },
+        {
+          "name": "Clarithromycin",
+          "smiles": "CC[C@H]1OC(=O)[C@H](C)[C@@H](O[C@H]2C[C@@](C)(OC)[C@@H](O)[C@H](C)O2)[C@H](C)[C@@H](O[C@@H]2O[C@H](C)C[C@@H]([C@H]2O)N(C)C)[C@](C)(OC)C[C@@H](C)C(=O)[C@H](C)[C@@H](O)[C@]1(C)O",
+          "action": "inhibitor",
+          "data_status": "mock_seed",
+          "source_note": "Macrolide mechanism-based CYP3A4 inhibitor (seed; validate in ChEMBL)"
+        },
+        {
+          "name": "Midazolam",
+          "smiles": "Cc1ncc2n1-c3ccc(Cl)cc3C(=NC2)c4ccccc4F",
+          "action": "substrate",
+          "data_status": "mock_seed",
+          "source_note": "Prototypical CYP3A4 probe substrate (seed; validate in ChEMBL)"
+        },
+        {
+          "name": "Simvastatin",
+          "smiles": "CCC(C)(C)C(=O)O[C@H]1C[C@@H](C)C=C2C=C[C@H](C)[C@H](CC[C@@H]3C[C@@H](O)CC(=O)O3)[C@@H]21",
+          "action": "substrate",
+          "data_status": "mock_seed",
+          "source_note": "Lactone prodrug CYP3A4 substrate (seed; validate in ChEMBL)"
+        }
+      ]
+    },
+    {
+      "uniprot_id": "P10635",
+      "symbol": "CYP2D6",
+      "name": "Cytochrome P450 2D6",
+      "role": "biotransformation",
+      "data_status": "mock_seed",
+      "organs": {
+        "organ-liver": 1.0,
+        "organ-brain": 0.25
+      },
+      "reference_ligands": [
+        {
+          "name": "Quinidine",
+          "smiles": "COc1ccc2nccc([C@H](O)[C@H]3C[C@@H]4CCN3C[C@@H]4C=C)c2c1",
+          "action": "inhibitor",
+          "data_status": "mock_seed",
+          "source_note": "Prototypical potent CYP2D6 inhibitor (seed; validate in ChEMBL)"
+        },
+        {
+          "name": "Fluoxetine",
+          "smiles": "CNCCC(Oc1ccc(C(F)(F)F)cc1)c2ccccc2",
+          "action": "inhibitor",
+          "data_status": "mock_seed",
+          "source_note": "SSRI CYP2D6 inhibitor (seed; validate in ChEMBL)"
+        },
+        {
+          "name": "Dextromethorphan",
+          "smiles": "COc1ccc2c(c1)[C@@]34CCCC[C@@H]3[C@@H](C2)N(C)CC4",
+          "action": "substrate",
+          "data_status": "mock_seed",
+          "source_note": "Prototypical CYP2D6 probe substrate (seed; validate in ChEMBL)"
+        },
+        {
+          "name": "Codeine",
+          "smiles": "COc1ccc2C[C@H]3N(C)CC[C@@]45[C@@H](Oc1c24)[C@H](O)C=C[C@@H]35",
+          "action": "substrate",
+          "data_status": "mock_seed",
+          "source_note": "CYP2D6 O-demethylation substrate (seed; validate in ChEMBL)"
+        }
+      ]
+    },
+    {
+      "uniprot_id": "P11712",
+      "symbol": "CYP2C9",
+      "name": "Cytochrome P450 2C9",
+      "role": "biotransformation",
+      "data_status": "mock_seed",
+      "organs": {
+        "organ-liver": 1.0,
+        "organ-gi": 0.35
+      },
+      "reference_ligands": [
+        {
+          "name": "Sulfaphenazole",
+          "smiles": "Nc1ccc(S(=O)(=O)Nc2ccnn2-c3ccccc3)cc1",
+          "action": "inhibitor",
+          "data_status": "mock_seed",
+          "source_note": "Selective CYP2C9 inhibitor (seed; validate in ChEMBL)"
+        },
+        {
+          "name": "Fluconazole",
+          "smiles": "OC(Cn1cncn1)(Cn2cncn2)c3ccc(F)cc3F",
+          "action": "inhibitor",
+          "data_status": "mock_seed",
+          "source_note": "Azole CYP2C9 inhibitor (seed; validate in ChEMBL)"
+        },
+        {
+          "name": "Warfarin",
+          "smiles": "CC(=O)CC(c1ccccc1)c2c(O)c3ccccc3oc2=O",
+          "action": "substrate",
+          "data_status": "mock_seed",
+          "source_note": "Narrow-therapeutic-index CYP2C9 substrate (seed; validate in ChEMBL)"
+        },
+        {
+          "name": "Diclofenac",
+          "smiles": "O=C(O)Cc1ccccc1Nc2c(Cl)cccc2Cl",
+          "action": "substrate",
+          "data_status": "mock_seed",
+          "source_note": "NSAID CYP2C9 probe substrate (seed; validate in ChEMBL)"
+        }
+      ]
+    },
+    {
+      "uniprot_id": "P05177",
+      "symbol": "CYP1A2",
+      "name": "Cytochrome P450 1A2",
+      "role": "biotransformation",
+      "data_status": "mock_seed",
+      "organs": {
+        "organ-liver": 1.0,
+        "organ-lungs": 0.3
+      },
+      "reference_ligands": [
+        {
+          "name": "Fluvoxamine",
+          "smiles": "COCCCC/C(=N\\OCCN)c1ccc(C(F)(F)F)cc1",
+          "action": "inhibitor",
+          "data_status": "mock_seed",
+          "source_note": "Strong CYP1A2 inhibitor (seed; validate in ChEMBL)"
+        },
+        {
+          "name": "Ciprofloxacin",
+          "smiles": "O=C(O)c1cn(C2CC2)c2cc(N3CCNCC3)c(F)cc2c1=O",
+          "action": "inhibitor",
+          "data_status": "mock_seed",
+          "source_note": "Fluoroquinolone CYP1A2 inhibitor (seed; validate in ChEMBL)"
+        },
+        {
+          "name": "Caffeine",
+          "smiles": "Cn1cnc2c1c(=O)n(C)c(=O)n2C",
+          "action": "substrate",
+          "data_status": "mock_seed",
+          "source_note": "Prototypical CYP1A2 probe substrate (seed; validate in ChEMBL)"
+        },
+        {
+          "name": "Theophylline",
+          "smiles": "Cn1c2nc[nH]c2c(=O)n(C)c1=O",
+          "action": "substrate",
+          "data_status": "mock_seed",
+          "source_note": "Methylxanthine CYP1A2 substrate (seed; validate in ChEMBL)"
+        }
+      ]
+    },
+    {
+      "uniprot_id": "P33261",
+      "symbol": "CYP2C19",
+      "name": "Cytochrome P450 2C19",
+      "role": "biotransformation",
+      "data_status": "mock_seed",
+      "organs": {
+        "organ-liver": 1.0,
+        "organ-gi": 0.45
+      },
+      "reference_ligands": [
+        {
+          "name": "Omeprazole",
+          "smiles": "COc1ccc2nc(S(=O)Cc3ncc(C)c(OC)c3C)[nH]c2c1",
+          "action": "inhibitor",
+          "data_status": "mock_seed",
+          "source_note": "PPI CYP2C19 inhibitor (seed; validate in ChEMBL)"
+        },
+        {
+          "name": "Ticlopidine",
+          "smiles": "Clc1ccccc1CN2CCc3sccc3C2",
+          "action": "inhibitor",
+          "data_status": "mock_seed",
+          "source_note": "Thienopyridine CYP2C19 inhibitor (seed; validate in ChEMBL)"
+        },
+        {
+          "name": "Clopidogrel",
+          "smiles": "COC(=O)[C@H](c1ccccc1Cl)N2CCc3sccc3C2",
+          "action": "substrate",
+          "data_status": "mock_seed",
+          "source_note": "CYP2C19 bioactivation prodrug substrate (seed; validate in ChEMBL)"
+        },
+        {
+          "name": "Diazepam",
+          "smiles": "CN1C(=O)CN=C(c2ccccc2)c3cc(Cl)ccc31",
+          "action": "substrate",
+          "data_status": "mock_seed",
+          "source_note": "Benzodiazepine CYP2C19 substrate (seed; validate in ChEMBL)"
+        }
+      ]
+    },
+    {
+      "uniprot_id": "P05181",
+      "symbol": "CYP2E1",
+      "name": "Cytochrome P450 2E1",
+      "role": "biotransformation",
+      "data_status": "mock_seed",
+      "organs": {
+        "organ-liver": 1.0,
+        "organ-lungs": 0.35,
+        "organ-kidney": 0.3
+      },
+      "reference_ligands": [
+        {
+          "name": "Disulfiram",
+          "smiles": "CCN(CC)C(=S)SSC(=S)N(CC)CC",
+          "action": "inhibitor",
+          "data_status": "mock_seed",
+          "source_note": "CYP2E1 inhibitor (seed; validate in ChEMBL)"
+        },
+        {
+          "name": "4-Methylpyrazole",
+          "smiles": "Cc1cn[nH]c1",
+          "action": "inhibitor",
+          "data_status": "mock_seed",
+          "source_note": "Fomepizole-related CYP2E1 inhibitor (seed; validate in ChEMBL)"
+        },
+        {
+          "name": "Acetaminophen",
+          "smiles": "CC(=O)Nc1ccc(O)cc1",
+          "action": "substrate",
+          "data_status": "mock_seed",
+          "source_note": "CYP2E1 bioactivation substrate forming NAPQI (seed; validate in ChEMBL)"
+        },
+        {
+          "name": "Chlorzoxazone",
+          "smiles": "O=c1[nH]c2ccc(Cl)cc2o1",
+          "action": "substrate",
+          "data_status": "mock_seed",
+          "source_note": "Prototypical CYP2E1 probe substrate (seed; validate in ChEMBL)"
+        }
+      ]
+    },
+    {
+      "uniprot_id": "P22309",
+      "symbol": "UGT1A1",
+      "name": "UDP-Glucuronosyltransferase 1A1",
+      "role": "biotransformation",
+      "data_status": "mock_seed",
+      "organs": {
+        "organ-liver": 1.0,
+        "organ-gi": 0.55,
+        "organ-kidney": 0.25
+      },
+      "reference_ligands": [
+        {
+          "name": "Atazanavir",
+          "smiles": "COC(=O)N[C@H](C(=O)N[C@@H](Cc1ccccc1)[C@@H](O)CN(Cc2ccc(-c3ccccn3)cc2)NC(=O)[C@@H](NC(=O)OC)C(C)(C)C)C(C)(C)C",
+          "action": "inhibitor",
+          "data_status": "mock_seed",
+          "source_note": "UGT1A1 inhibitor (seed; validate in ChEMBL)"
+        },
+        {
+          "name": "Erlotinib",
+          "smiles": "COCCOc1cc2ncnc(Nc3cccc(C#C)c3)c2cc1OCCOC",
+          "action": "inhibitor",
+          "data_status": "mock_seed",
+          "source_note": "Kinase inhibitor inhibiting UGT1A1 (seed; validate in ChEMBL)"
+        },
+        {
+          "name": "SN-38",
+          "smiles": "CCc1c2c(nc3ccc(O)cc13)-c1cc3c(c(=O)n1C2)COC(=O)[C@]3(O)CC",
+          "action": "substrate",
+          "data_status": "mock_seed",
+          "source_note": "Irinotecan active metabolite glucuronidated by UGT1A1 (seed; validate in ChEMBL)"
+        },
+        {
+          "name": "Estradiol",
+          "smiles": "C[C@]12CC[C@H]3[C@@H](CCc4cc(O)ccc34)[C@@H]1CC[C@@H]2O",
+          "action": "substrate",
+          "data_status": "mock_seed",
+          "source_note": "Endogenous UGT1A1 substrate (seed; validate in ChEMBL)"
+        }
+      ]
+    },
+    {
+      "uniprot_id": "P22303",
+      "symbol": "AChE",
+      "name": "Acetylcholinesterase",
+      "role": "toxicity_target",
+      "data_status": "mock_seed",
+      "organs": {
+        "organ-brain": 1.0,
+        "organ-heart": 0.45,
+        "organ-lungs": 0.4,
+        "organ-gi": 0.35
+      },
+      "reference_ligands": [
+        {
+          "name": "Donepezil",
+          "smiles": "COc1cc2CC(CC3CCN(Cc4ccccc4)CC3)C(=O)c2cc1OC",
+          "action": "inhibitor",
+          "data_status": "mock_seed",
+          "source_note": "Reversible CNS AChE inhibitor (seed; validate in ChEMBL)"
+        },
+        {
+          "name": "Rivastigmine",
+          "smiles": "CCN(C)C(=O)Oc1cccc([C@H](C)N(C)C)c1",
+          "action": "inhibitor",
+          "data_status": "mock_seed",
+          "source_note": "Carbamate AChE inhibitor (seed; validate in ChEMBL)"
+        },
+        {
+          "name": "Paraoxon",
+          "smiles": "CCOP(=O)(OCC)Oc1ccc([N+](=O)[O-])cc1",
+          "action": "inhibitor",
+          "data_status": "mock_seed",
+          "source_note": "Organophosphate AChE neurotoxicant (seed; validate in ChEMBL)"
+        },
+        {
+          "name": "Acetylcholine",
+          "smiles": "CC(=O)OCC[N+](C)(C)C",
+          "action": "substrate",
+          "data_status": "mock_seed",
+          "source_note": "Endogenous AChE substrate (seed; validate in ChEMBL)"
+        }
+      ]
+    },
+    {
+      "uniprot_id": "P23219",
+      "symbol": "COX-1",
+      "name": "Prostaglandin G/H Synthase 1 (PTGS1)",
+      "role": "toxicity_target",
+      "data_status": "mock_seed",
+      "organs": {
+        "organ-gi": 0.95,
+        "organ-kidney": 0.7,
+        "organ-heart": 0.5
+      },
+      "reference_ligands": [
+        {
+          "name": "Aspirin",
+          "smiles": "CC(=O)Oc1ccccc1C(=O)O",
+          "action": "inhibitor",
+          "data_status": "mock_seed",
+          "source_note": "Irreversible COX-1 inhibitor (seed; validate in ChEMBL)"
+        },
+        {
+          "name": "Indomethacin",
+          "smiles": "COc1ccc2c(c1)c(CC(=O)O)c(C)n2C(=O)c3ccc(Cl)cc3",
+          "action": "inhibitor",
+          "data_status": "mock_seed",
+          "source_note": "Non-selective NSAID COX-1 inhibitor (seed; validate in ChEMBL)"
+        },
+        {
+          "name": "Ibuprofen",
+          "smiles": "CC(C)Cc1ccc(C(C)C(=O)O)cc1",
+          "action": "inhibitor",
+          "data_status": "mock_seed",
+          "source_note": "Propionic acid NSAID COX-1 inhibitor (seed; validate in ChEMBL)"
+        },
+        {
+          "name": "Arachidonic acid",
+          "smiles": "CCCCC/C=C\\C/C=C\\C/C=C\\C/C=C\\CCCC(=O)O",
+          "action": "substrate",
+          "data_status": "mock_seed",
+          "source_note": "Endogenous COX-1 substrate (seed; validate in ChEMBL)"
+        }
+      ]
+    },
+    {
+      "uniprot_id": "P35354",
+      "symbol": "COX-2",
+      "name": "Prostaglandin G/H Synthase 2 (PTGS2)",
+      "role": "toxicity_target",
+      "data_status": "mock_seed",
+      "organs": {
+        "organ-kidney": 0.85,
+        "organ-heart": 0.75,
+        "organ-brain": 0.5,
+        "organ-lungs": 0.45
+      },
+      "reference_ligands": [
+        {
+          "name": "Celecoxib",
+          "smiles": "Cc1ccc(-c2cc(C(F)(F)F)nn2-c2ccc(S(N)(=O)=O)cc2)cc1",
+          "action": "inhibitor",
+          "data_status": "mock_seed",
+          "source_note": "Selective COX-2 inhibitor (seed; validate in ChEMBL)"
+        },
+        {
+          "name": "Rofecoxib",
+          "smiles": "CS(=O)(=O)c1ccc(C2=C(c3ccccc3)C(=O)OC2)cc1",
+          "action": "inhibitor",
+          "data_status": "mock_seed",
+          "source_note": "Selective COX-2 inhibitor with cardiovascular signal (seed; validate in ChEMBL)"
+        },
+        {
+          "name": "Meloxicam",
+          "smiles": "Cc1cnc(NC(=O)C2=C(O)c3ccccc3S(=O)(=O)N2C)s1",
+          "action": "inhibitor",
+          "data_status": "mock_seed",
+          "source_note": "Preferential COX-2 inhibitor (seed; validate in ChEMBL)"
+        },
+        {
+          "name": "Arachidonic acid",
+          "smiles": "CCCCC/C=C\\C/C=C\\C/C=C\\C/C=C\\CCCC(=O)O",
+          "action": "substrate",
+          "data_status": "mock_seed",
+          "source_note": "Endogenous COX-2 substrate (seed; validate in ChEMBL)"
+        }
+      ]
+    },
+    {
+      "uniprot_id": "P21397",
+      "symbol": "MAO-A",
+      "name": "Monoamine Oxidase A",
+      "role": "toxicity_target",
+      "data_status": "mock_seed",
+      "organs": {
+        "organ-brain": 1.0,
+        "organ-liver": 0.75,
+        "organ-gi": 0.65,
+        "organ-heart": 0.45
+      },
+      "reference_ligands": [
+        {
+          "name": "Moclobemide",
+          "smiles": "O=C(NCCN1CCOCC1)c2ccc(Cl)cc2",
+          "action": "inhibitor",
+          "data_status": "mock_seed",
+          "source_note": "Reversible MAO-A inhibitor (seed; validate in ChEMBL)"
+        },
+        {
+          "name": "Clorgyline",
+          "smiles": "C#CCN(C)CCCOc1ccc(Cl)cc1Cl",
+          "action": "inhibitor",
+          "data_status": "mock_seed",
+          "source_note": "Irreversible selective MAO-A inhibitor (seed; validate in ChEMBL)"
+        },
+        {
+          "name": "Harmine",
+          "smiles": "COc1ccc2c(c1)[nH]c1c(C)nccc21",
+          "action": "inhibitor",
+          "data_status": "mock_seed",
+          "source_note": "Beta-carboline MAO-A inhibitor (seed; validate in ChEMBL)"
+        },
+        {
+          "name": "Serotonin",
+          "smiles": "NCCc1c[nH]c2ccc(O)cc12",
+          "action": "substrate",
+          "data_status": "mock_seed",
+          "source_note": "Endogenous MAO-A substrate (seed; validate in ChEMBL)"
+        }
+      ]
+    },
+    {
+      "uniprot_id": "P12821",
+      "symbol": "ACE",
+      "name": "Angiotensin-Converting Enzyme",
+      "role": "toxicity_target",
+      "data_status": "mock_seed",
+      "organs": {
+        "organ-lungs": 1.0,
+        "organ-kidney": 0.85,
+        "organ-heart": 0.65
+      },
+      "reference_ligands": [
+        {
+          "name": "Captopril",
+          "smiles": "C[C@H](CS)C(=O)N1CCC[C@H]1C(=O)O",
+          "action": "inhibitor",
+          "data_status": "mock_seed",
+          "source_note": "Sulfhydryl ACE inhibitor (seed; validate in ChEMBL)"
+        },
+        {
+          "name": "Enalaprilat",
+          "smiles": "C[C@H](N[C@@H](CCc1ccccc1)C(=O)O)C(=O)N1CCC[C@H]1C(=O)O",
+          "action": "inhibitor",
+          "data_status": "mock_seed",
+          "source_note": "Active dicarboxylate ACE inhibitor (seed; validate in ChEMBL)"
+        },
+        {
+          "name": "Lisinopril",
+          "smiles": "NCCCC[C@H](N[C@@H](CCc1ccccc1)C(=O)O)C(=O)N1CCC[C@H]1C(=O)O",
+          "action": "inhibitor",
+          "data_status": "mock_seed",
+          "source_note": "Lysine-analog ACE inhibitor (seed; validate in ChEMBL)"
+        }
+      ]
+    }
+  ]
+}
