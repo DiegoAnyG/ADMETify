@@ -55,8 +55,11 @@ def test_persisted_qsar_bundle_and_metrics_load_cleanly():
 
     metrics = json.loads(DEFAULT_QSAR_METRICS_PATH.read_text(encoding="utf-8"))
     assert metrics["zero_benchmark_leakage_enforced"] is True
-    assert metrics["summary"]["trained_enzymes_count"] >= 8
+    assert metrics["stereoisomer_leakage_excluded"] is True
+    assert metrics["calibration_method"] == "sigmoid"
+    assert metrics["summary"]["trained_enzymes_count"] >= 10
     assert metrics["summary"]["mean_scaffold_cv_roc_auc"] >= 0.80
+    assert metrics["summary"]["mean_brier_score"] <= 0.20
 
 
 def test_qsar_model_ad_gate_blocks_hydrophilic_extrapolation():
@@ -64,17 +67,22 @@ def test_qsar_model_ad_gate_blocks_hydrophilic_extrapolation():
     assert registry is not None
 
     glucose = standardize_smiles("OC[C@H]1OC(O)[C@H](O)[C@@H](O)[C@@H]1O", name="D-Glucose")
+    glycine = standardize_smiles("NCC(=O)O", name="Glycine")
     urea = standardize_smiles("NC(N)=O", name="Urea")
     itraconazole = standardize_smiles(
         "CCC(C)n1ncn(-c2ccc(N3CCN(c4ccc(OCC5COC(Cn6cncn6)(c6ccc(Cl)cc6Cl)O5)cc4)CC3)cc2)c1=O",
         name="Itraconazole",
     )
 
-    pred_glucose = registry.predict_inhibitor_prob("MAO-A", glucose)
+    pred_glucose = registry.predict_inhibitor_prob("COX-1", glucose)
+    pred_glycine = registry.predict_inhibitor_prob("COX-1", glycine)
     pred_urea = registry.predict_inhibitor_prob("COX-1", urea)
     pred_itra = registry.predict_inhibitor_prob("CYP3A4", itraconazole)
 
-    assert pred_glucose is not None and pred_glucose["in_model_domain"] is False
+    assert pred_glucose is not None and pred_glucose["in_descriptor_box"] is False
+    assert pred_glucose["in_model_domain"] is False
+    assert pred_glycine is not None and pred_glycine["in_descriptor_box"] is False
+    assert pred_glycine["in_model_domain"] is False
     assert pred_urea is not None and pred_urea["in_model_domain"] is False
     assert pred_itra is not None and pred_itra["in_model_domain"] is True
     assert pred_itra["probability"] >= 0.50

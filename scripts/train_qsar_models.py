@@ -1,4 +1,4 @@
-"""Train scaffold-validated scikit-learn QSAR inhibitor models from ChEMBL caches."""
+"""Train calibrated, scaffold-validated ChEMBL QSAR inhibitor models."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from sklearn.base import clone
+from rdkit import Chem
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
@@ -22,42 +22,53 @@ from core.qsar import (  # noqa: E402
     DEFAULT_QSAR_THRESHOLD,
     MIN_CLASS_SAMPLES,
     QsarModelRegistry,
-    build_candidate_pipelines,
+    build_calibrated_pipeline,
+    compute_descriptor_bounds,
     featurize_compound,
     murcko_scaffold_smiles,
     scaffold_group_cv_evaluate,
 )
 
-DEFAULT_CACHE_DIR = Path("/tmp/anthrax_qsar")
+DEFAULT_CACHE_DIR = Path("/tmp/anthrax_qsar_v2")
 DEFAULT_SUBGRAPH_PATH = ROOT / "data" / "enzymes_subgraph.json"
 DEFAULT_CLINICAL_CONTROLS = ROOT / "benchmarks" / "clinical_controls.json"
 DEFAULT_CHEMBL_INACTIVES = ROOT / "benchmarks" / "chembl_inactives.json"
+
+
+def _flat_canonical_smiles(std: StandardizedCompound) -> str:
+    return Chem.MolToSmiles(std.mol, isomericSmiles=False, canonical=True)
 
 
 def collect_forbidden_benchmark_smiles(
     clinical_path: Path = DEFAULT_CLINICAL_CONTROLS,
     inactives_path: Path = DEFAULT_CHEMBL_INACTIVES,
 ) -> set[str]:
-    """Collect every canonical SMILES in benchmark files so zero leakage is guaranteed."""
+    """Collect both isomeric and flat 2D canonical SMILES from benchmarks for zero leakage."""
     forbidden: set[str] = set()
+
+    def _add(smiles: str, name: str | None = None) -> None:
+        std = standardize_smiles(smiles, name=name)
+        forbidden.add(std.canonical_smiles)
+        forbidden.add(_flat_canonical_smiles(std))
+
     if clinical_path.exists():
         data = json.loads(clinical_path.read_text(encoding="utf-8"))
         for item in data.get("single_positives", []):
-            forbidden.add(standardize_smiles(item["smiles"], name=item["name"]).canonical_smiles)
+            _add(item["smiles"], item["name"])
         for mix in data.get("mixture_positives", []):
             for cmpd in mix.get("compounds", []):
-                forbidden.add(standardize_smiles(cmpd["smiles"], name=cmpd["name"]).canonical_smiles)
+                _add(cmpd["smiles"], cmpd["name"])
         for item in data.get("negative_controls", []):
-            forbidden.add(standardize_smiles(item["smiles"], name=item["name"]).canonical_smiles)
+            _add(item["smiles"], item["name"])
         pair = data.get("bbb_differential_pair", {})
         for key in ("cns_positive", "peripheral_control"):
             if key in pair:
-                forbidden.add(standardize_smiles(pair[key]["smiles"], name=pair[key]["name"]).canonical_smiles)
+                _add(pair[key]["smiles"], pair[key]["name"])
 
     if inactives_path.exists():
         inact = json.loads(inactives_path.read_text(encoding="utf-8"))
         for item in inact.get("inactives", []):
-            forbidden.add(standardize_smiles(item["smiles"], name=item["name"]).canonical_smiles)
+            _add(item["smiles"], item["name"])
 
     return forbidden
 
@@ -66,12 +77,16 @@ def _extract_unique_compounds(
     records: list[dict[str, Any]],
     *,
     is_active: bool,
+    min_pchembl: float,
     forbidden_smiles: set[str],
 ) -> dict[str, StandardizedCompound]:
     unique: dict[str, StandardizedCompound] = {}
     for rec in records:
         smiles = rec.get("canonical_smiles")
         if not smiles:
+            continue
+        std_type = str(rec.get("standard_type", "")).strip()
+        if std_type not in ("IC50", "Ki"):
             continue
         relation = str(rec.get("standard_relation", "")).strip()
         if is_active:
@@ -81,7 +96,7 @@ def _extract_unique_compounds(
                 pchembl = float(rec.get("pchembl_value"))
             except (TypeError, ValueError):
                 continue
-            if pchembl < 6.0:
+            if pchembl < min_pchembl:
                 continue
         else:
             if relation not in ("=", ">", ">="):
@@ -98,12 +113,19 @@ def _extract_unique_compounds(
 
         if not std.applicability_domain.get("in_domain", False):
             continue
-        if std.canonical_smiles in forbidden_smiles:
+        if std.canonical_smiles in forbidden_smiles or _flat_canonical_smiles(std) in forbidden_smiles:
             continue
         if std.canonical_smiles not in unique:
             unique[std.canonical_smiles] = std
 
     return unique
+
+
+def _load_paginated_records(cache_dir: Path, prefix: str) -> list[dict[str, Any]]:
+    records: list[dict[str, Any]] = []
+    for path in sorted(cache_dir.glob(f"{prefix}*.json")):
+        records.extend(json.loads(path.read_text(encoding="utf-8")).get("activities", []))
+    return records
 
 
 def train_all_models(
@@ -112,39 +134,61 @@ def train_all_models(
     model_out: Path = DEFAULT_QSAR_MODEL_PATH,
     metrics_out: Path = DEFAULT_QSAR_METRICS_PATH,
 ) -> dict[str, Any]:
-    """Train per-enzyme QSAR inhibitor classifiers with strict zero benchmark leakage."""
+    """Train calibrated per-enzyme QSAR inhibitor classifiers with zero benchmark leakage."""
     subgraph = json.loads(subgraph_path.read_text(encoding="utf-8"))
     forbidden_smiles = collect_forbidden_benchmark_smiles()
 
     trained_models: dict[str, dict[str, Any]] = {}
     metrics_report: dict[str, Any] = {
         "curation_date": "2026-12-13",
-        "data_source": "ChEMBL Database (IC50 actives pChEMBL >= 6.0; IC50 inactives >= 30,000 nM)",
+        "data_source": (
+            "ChEMBL Database (paginated IC50/Ki actives pChEMBL >= 6.0, or >= 5.5 fallback "
+            "for sparse targets; IC50/Ki inactives >= 30,000 nM)"
+        ),
+        "calibration_method": "sigmoid",
         "validation_method": "Bemis-Murcko scaffold GroupKFold (5-fold max, zero scaffold overlap)",
         "zero_benchmark_leakage_enforced": True,
-        "forbidden_benchmark_compounds_count": len(forbidden_smiles),
+        "stereoisomer_leakage_excluded": True,
+        "forbidden_benchmark_smiles_count": len(forbidden_smiles),
         "enzymes": {},
     }
 
     for enz in subgraph["enzymes"]:
         symbol = enz["symbol"]
         target_id = enz["target_chembl_id"]
-        act_path = cache_dir / f"act_{symbol}.json"
-        inact_path = cache_dir / f"inact_{symbol}.json"
-        if not act_path.exists() or not inact_path.exists():
+
+        act_records = _load_paginated_records(cache_dir, f"act_{symbol}")
+        inact_records = _load_paginated_records(cache_dir, f"inact_{symbol}")
+        if not act_records or not inact_records:
             metrics_report["enzymes"][symbol] = {
                 "status": "skipped_missing_cache",
                 "target_chembl_id": target_id,
             }
             continue
 
-        act_records = json.loads(act_path.read_text(encoding="utf-8")).get("activities", [])
-        inact_records = json.loads(inact_path.read_text(encoding="utf-8")).get("activities", [])
+        active_cutoff = 6.0
+        actives = _extract_unique_compounds(
+            act_records,
+            is_active=True,
+            min_pchembl=active_cutoff,
+            forbidden_smiles=forbidden_smiles,
+        )
+        if len(actives) < MIN_CLASS_SAMPLES:
+            active_cutoff = 5.5
+            actives = _extract_unique_compounds(
+                act_records,
+                is_active=True,
+                min_pchembl=active_cutoff,
+                forbidden_smiles=forbidden_smiles,
+            )
 
-        actives = _extract_unique_compounds(act_records, is_active=True, forbidden_smiles=forbidden_smiles)
-        inactives = _extract_unique_compounds(inact_records, is_active=False, forbidden_smiles=forbidden_smiles)
+        inactives = _extract_unique_compounds(
+            inact_records,
+            is_active=False,
+            min_pchembl=active_cutoff,
+            forbidden_smiles=forbidden_smiles,
+        )
 
-        # Exclude any structure showing conflicting active & inactive measurements.
         ambiguous = set(actives.keys()) & set(inactives.keys())
         for smi in ambiguous:
             actives.pop(smi, None)
@@ -154,6 +198,7 @@ def train_all_models(
             metrics_report["enzymes"][symbol] = {
                 "status": "skipped_insufficient_samples",
                 "target_chembl_id": target_id,
+                "active_pchembl_cutoff": active_cutoff,
                 "n_actives": len(actives),
                 "n_inactives": len(inactives),
                 "min_required": MIN_CLASS_SAMPLES,
@@ -168,26 +213,35 @@ def train_all_models(
         cv_results = scaffold_group_cv_evaluate(X, labels, scaffolds, n_splits=5)
         winner_name = max(
             cv_results.keys(),
-            key=lambda name: (cv_results[name]["roc_auc"], cv_results[name]["pr_auc"], name),
+            key=lambda name: (
+                cv_results[name]["roc_auc"],
+                -cv_results[name]["brier_score"],
+                cv_results[name]["pr_auc"],
+                name,
+            ),
         )
-        winner_pipeline = clone(build_candidate_pipelines()[winner_name])
+        winner_pipeline = build_calibrated_pipeline(winner_name, cv_folds=3)
         winner_pipeline.fit(X, labels)
 
         trained_models[symbol] = {
             "pipeline": winner_pipeline,
             "model_type": winner_name,
+            "calibration_method": "sigmoid",
+            "active_pchembl_cutoff": active_cutoff,
             "threshold": DEFAULT_QSAR_THRESHOLD,
             "scaffold_cv_metrics": cv_results[winner_name],
             "n_actives": len(actives),
             "n_inactives": len(inactives),
             "n_unique_scaffolds": len(set(scaffolds)),
             "target_chembl_id": target_id,
+            "descriptor_bounds": compute_descriptor_bounds(compounds),
             "train_fps_bin": [c.fingerprint.ToBinary() for c in compounds],
         }
 
         metrics_report["enzymes"][symbol] = {
             "status": "trained",
             "target_chembl_id": target_id,
+            "active_pchembl_cutoff": active_cutoff,
             "n_actives": len(actives),
             "n_inactives": len(inactives),
             "n_ambiguous_excluded": len(ambiguous),
@@ -201,10 +255,16 @@ def train_all_models(
         for info in metrics_report["enzymes"].values()
         if info.get("status") == "trained"
     ]
+    trained_briers = [
+        info["candidates"][info["winning_model"]]["brier_score"]
+        for info in metrics_report["enzymes"].values()
+        if info.get("status") == "trained"
+    ]
     metrics_report["summary"] = {
         "trained_enzymes_count": len(trained_models),
         "total_enzymes": len(subgraph["enzymes"]),
         "mean_scaffold_cv_roc_auc": round(float(np.mean(trained_aucs)), 4) if trained_aucs else 0.0,
+        "mean_brier_score": round(float(np.mean(trained_briers)), 4) if trained_briers else 1.0,
     }
 
     registry = QsarModelRegistry(models=trained_models, metadata=metrics_report["summary"])
@@ -217,7 +277,7 @@ def train_all_models(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Train Anthrax ChEMBL QSAR inhibitor models.")
+    parser = argparse.ArgumentParser(description="Train calibrated Anthrax ChEMBL QSAR models.")
     parser.add_argument("--cache-dir", type=Path, default=DEFAULT_CACHE_DIR)
     args = parser.parse_args()
     report = train_all_models(cache_dir=args.cache_dir)
@@ -227,9 +287,10 @@ def main() -> None:
             w = info["winning_model"]
             m = info["candidates"][w]
             print(
-                f"  {sym:8s} | act={info['n_actives']:3d} inact={info['n_inactives']:3d} "
+                f"  {sym:8s} | pChEMBL>={info['active_pchembl_cutoff']:.1f} "
+                f"act={info['n_actives']:3d} inact={info['n_inactives']:3d} "
                 f"scaf={info['n_unique_scaffolds']:3d} | {w:13s} | "
-                f"AUC={m['roc_auc']:.3f} PR={m['pr_auc']:.3f} "
+                f"AUC={m['roc_auc']:.3f} Brier={m['brier_score']:.3f} "
                 f"Sens={m['sensitivity']:.3f} Spec={m['specificity']:.3f}"
             )
         else:

@@ -140,13 +140,13 @@ def main() -> None:
         if evaluation["use_qsar"] and evaluation["qsar_models_loaded"] > 0
         else "Tanimoto baseline"
     )
-    if str(evaluation["data_status"]).startswith("chembl_hpa_curated"):
+    if str(evaluation["data_status"]).startswith("chembl_hpa"):
         st.info(
             f"**Curated Provenance (`{evaluation['data_status']}`):** Enzyme inhibitors include "
-            "experimental bioactivities from **ChEMBL** (`IC50/Ki pChEMBL >= 6.0`) and organ "
-            "expression weights incorporate **The Human Protein Atlas** IHC profiles (with "
-            "documented literature fallback where IHC staining was absent), paired with curated "
-            "FDA clinical probe substrates/inducers. "
+            "experimental bioactivities from **ChEMBL** (`IC50/Ki`) with Platt-calibrated QSAR "
+            "classifiers, and organ expression weights combine **The Human Protein Atlas** (IHC) "
+            "and **GTEx** (RNA-seq median TPM across 54 tissues), paired with curated FDA "
+            "clinical probe substrates/inducers. "
             f"Classifier mode: **`{qsar_label}`** | ADMET backend: **`{evaluation['admet_backend']}`**."
         )
     else:

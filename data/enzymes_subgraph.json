@@ -1,8 +1,8 @@
 {
   "_metadata": {
-    "schema_version": "0.2.0",
-    "data_status": "chembl_hpa_curated_with_probe_seeds",
-    "warning": "Organ weights use Human Protein Atlas IHC where detected (with documented literature fallback where IHC staining was absent). Inhibitors combine curated ChEMBL actives (IC50/Ki pChEMBL >= 6.0) with FDA clinical probe substrates/inducers.",
+    "schema_version": "0.3.0",
+    "data_status": "chembl_hpa_gtex_curated_with_probe_seeds",
+    "warning": "Organ weights combine Human Protein Atlas IHC protein expression and GTEx v8/v10 median RNA-seq TPM (with HPA+GTEx hybrid or GTEx-only where IHC staining was absent). Inhibitors combine curated ChEMBL actives (IC50/Ki pChEMBL >= 6.0) with FDA clinical probe substrates/inducers.",
     "validation_targets": [
       "ChEMBL",
       "The Human Protein Atlas"
@@ -20,6 +20,7 @@
     "sources": [
       "ChEMBL Database (IC50/Ki pChEMBL >= 6.0)",
       "The Human Protein Atlas (IHC normal tissue expression)",
+      "GTEx Portal (median TPM across 54 normal human tissues)",
       "FDA clinical probe substrates, inhibitors, and inducers"
     ]
   },
@@ -61,9 +62,9 @@
       "symbol": "CYP3A4",
       "name": "Cytochrome P450 3A4",
       "role": "biotransformation",
-      "data_status": "chembl_hpa_curated",
+      "data_status": "chembl_hpa_gtex_curated",
       "organs": {
-        "organ-gi": 1.0,
+        "organ-gi": 0.85,
         "organ-liver": 1.0
       },
       "reference_ligands": [
@@ -254,7 +255,7 @@
           "source_note": "ChEMBL curated CYP3A4 inhibitor (CHEMBL115876, IC50=252.0 nM, pChEMBL=6.60, assay=CHEMBL663952)"
         }
       ],
-      "organs_data_status": "hpa_ihc_curated",
+      "organs_data_status": "hpa_ihc_gtex_rna_hybrid",
       "ensembl_id": "ENSG00000160868",
       "target_chembl_id": "CHEMBL340",
       "hpa_metadata": {
@@ -291,6 +292,21 @@
             "Liver": "high"
           }
         }
+      },
+      "gtex_metadata": {
+        "gencode_id": "ENSG00000160868.16",
+        "max_tpm_by_organ": {
+          "organ-brain": 0.487,
+          "organ-gi": 46.518,
+          "organ-heart": 0.131,
+          "organ-kidney": 0.214,
+          "organ-liver": 338.264,
+          "organ-lungs": 0.122
+        },
+        "rna_norm_by_organ": {
+          "organ-gi": 0.6626,
+          "organ-liver": 1.0
+        }
       }
     },
     {
@@ -298,9 +314,10 @@
       "symbol": "CYP2D6",
       "name": "Cytochrome P450 2D6",
       "role": "biotransformation",
-      "data_status": "chembl_hpa_curated",
+      "data_status": "chembl_hpa_gtex_curated",
       "organs": {
-        "organ-gi": 0.3,
+        "organ-brain": 0.19,
+        "organ-gi": 0.36,
         "organ-liver": 1.0
       },
       "reference_ligands": [
@@ -477,7 +494,7 @@
           "source_note": "ChEMBL curated CYP2D6 inhibitor (CHEMBL426596, IC50=80.0 nM, pChEMBL=7.10, assay=CHEMBL832148)"
         }
       ],
-      "organs_data_status": "hpa_ihc_curated",
+      "organs_data_status": "hpa_ihc_gtex_rna_hybrid",
       "ensembl_id": "ENSG00000100197",
       "target_chembl_id": "CHEMBL289",
       "hpa_metadata": {
@@ -514,6 +531,25 @@
             "Liver": "high"
           }
         }
+      },
+      "gtex_metadata": {
+        "gencode_id": "ENSG00000100197.23",
+        "max_tpm_by_organ": {
+          "organ-brain": 8.979,
+          "organ-gi": 9.859,
+          "organ-heart": 1.155,
+          "organ-kidney": 3.468,
+          "organ-liver": 223.886,
+          "organ-lungs": 2.522
+        },
+        "rna_norm_by_organ": {
+          "organ-brain": 0.4248,
+          "organ-gi": 0.4404,
+          "organ-heart": 0.1418,
+          "organ-kidney": 0.2764,
+          "organ-liver": 1.0,
+          "organ-lungs": 0.2325
+        }
       }
     },
     {
@@ -521,9 +557,9 @@
       "symbol": "CYP2C9",
       "name": "Cytochrome P450 2C9",
       "role": "biotransformation",
-      "data_status": "chembl_hpa_curated",
+      "data_status": "chembl_hpa_gtex_curated",
       "organs": {
-        "organ-gi": 0.65,
+        "organ-gi": 0.56,
         "organ-liver": 1.0
       },
       "reference_ligands": [
@@ -700,7 +736,7 @@
           "source_note": "ChEMBL curated CYP2C9 inhibitor (CHEMBL262968, IC50=185.0 nM, pChEMBL=6.73, assay=CHEMBL660400)"
         }
       ],
-      "organs_data_status": "hpa_ihc_curated",
+      "organs_data_status": "hpa_ihc_gtex_rna_hybrid",
       "ensembl_id": "ENSG00000138109",
       "target_chembl_id": "CHEMBL3397",
       "hpa_metadata": {
@@ -737,6 +773,22 @@
             "Liver": "high"
           }
         }
+      },
+      "gtex_metadata": {
+        "gencode_id": "ENSG00000138109.11",
+        "max_tpm_by_organ": {
+          "organ-brain": 0.038,
+          "organ-gi": 14.033,
+          "organ-heart": 0.029,
+          "organ-kidney": 1.972,
+          "organ-liver": 427.581,
+          "organ-lungs": 0.187
+        },
+        "rna_norm_by_organ": {
+          "organ-gi": 0.4472,
+          "organ-kidney": 0.1797,
+          "organ-liver": 1.0
+        }
       }
     },
     {
@@ -744,7 +796,7 @@
       "symbol": "CYP1A2",
       "name": "Cytochrome P450 1A2",
       "role": "biotransformation",
-      "data_status": "chembl_hpa_curated",
+      "data_status": "chembl_hpa_gtex_curated",
       "organs": {
         "organ-liver": 1.0
       },
@@ -922,7 +974,7 @@
           "source_note": "ChEMBL curated CYP1A2 inhibitor (CHEMBL413956, IC50=30.0 nM, pChEMBL=7.52, assay=CHEMBL663694)"
         }
       ],
-      "organs_data_status": "hpa_ihc_curated",
+      "organs_data_status": "hpa_ihc_gtex_rna_hybrid",
       "ensembl_id": "ENSG00000140505",
       "target_chembl_id": "CHEMBL3356",
       "hpa_metadata": {
@@ -959,6 +1011,20 @@
             "Liver": "high"
           }
         }
+      },
+      "gtex_metadata": {
+        "gencode_id": "ENSG00000140505.7",
+        "max_tpm_by_organ": {
+          "organ-brain": 0.014,
+          "organ-gi": 0.012,
+          "organ-heart": 0.028,
+          "organ-kidney": 0.066,
+          "organ-liver": 101.761,
+          "organ-lungs": 0.252
+        },
+        "rna_norm_by_organ": {
+          "organ-liver": 1.0
+        }
       }
     },
     {
@@ -966,9 +1032,9 @@
       "symbol": "CYP2C19",
       "name": "Cytochrome P450 2C19",
       "role": "biotransformation",
-      "data_status": "chembl_hpa_curated",
+      "data_status": "chembl_hpa_gtex_curated",
       "organs": {
-        "organ-gi": 0.65,
+        "organ-gi": 0.64,
         "organ-liver": 1.0
       },
       "reference_ligands": [
@@ -1145,7 +1211,7 @@
           "source_note": "ChEMBL curated CYP2C19 inhibitor (CHEMBL397666, IC50=100.0 nM, pChEMBL=7.00, assay=CHEMBL887759)"
         }
       ],
-      "organs_data_status": "hpa_ihc_curated",
+      "organs_data_status": "hpa_ihc_gtex_rna_hybrid",
       "ensembl_id": "ENSG00000165841",
       "target_chembl_id": "CHEMBL3622",
       "hpa_metadata": {
@@ -1182,6 +1248,21 @@
             "Liver": "high"
           }
         }
+      },
+      "gtex_metadata": {
+        "gencode_id": "ENSG00000165841.11",
+        "max_tpm_by_organ": {
+          "organ-brain": 0.072,
+          "organ-gi": 4.929,
+          "organ-heart": 0.0,
+          "organ-kidney": 0.025,
+          "organ-liver": 15.79,
+          "organ-lungs": 0.057
+        },
+        "rna_norm_by_organ": {
+          "organ-gi": 0.631,
+          "organ-liver": 1.0
+        }
       }
     },
     {
@@ -1189,8 +1270,9 @@
       "symbol": "CYP2E1",
       "name": "Cytochrome P450 2E1",
       "role": "biotransformation",
-      "data_status": "chembl_hpa_curated",
+      "data_status": "chembl_hpa_gtex_curated",
       "organs": {
+        "organ-brain": 0.18,
         "organ-liver": 1.0
       },
       "reference_ligands": [
@@ -1326,7 +1408,7 @@
           "source_note": "ChEMBL curated CYP2E1 inhibitor (CHEMBL4173133, IC50=920.0 nM, pChEMBL=6.04, assay=CHEMBL4150907)"
         }
       ],
-      "organs_data_status": "hpa_ihc_curated",
+      "organs_data_status": "hpa_ihc_gtex_rna_hybrid",
       "ensembl_id": "ENSG00000130649",
       "target_chembl_id": "CHEMBL5281",
       "hpa_metadata": {
@@ -1363,6 +1445,25 @@
             "Liver": "high"
           }
         }
+      },
+      "gtex_metadata": {
+        "gencode_id": "ENSG00000130649.10",
+        "max_tpm_by_organ": {
+          "organ-brain": 20.688,
+          "organ-gi": 5.914,
+          "organ-heart": 4.076,
+          "organ-kidney": 3.645,
+          "organ-liver": 2565.53,
+          "organ-lungs": 3.347
+        },
+        "rna_norm_by_organ": {
+          "organ-brain": 0.3919,
+          "organ-gi": 0.2463,
+          "organ-heart": 0.2069,
+          "organ-kidney": 0.1956,
+          "organ-liver": 1.0,
+          "organ-lungs": 0.1872
+        }
       }
     },
     {
@@ -1370,11 +1471,11 @@
       "symbol": "UGT1A1",
       "name": "UDP-Glucuronosyltransferase 1A1",
       "role": "biotransformation",
-      "data_status": "chembl_curated_hpa_fallback",
+      "data_status": "chembl_hpa_gtex_curated",
       "organs": {
-        "organ-liver": 1.0,
-        "organ-gi": 0.55,
-        "organ-kidney": 0.25
+        "organ-gi": 0.38,
+        "organ-kidney": 0.38,
+        "organ-liver": 1.0
       },
       "reference_ligands": [
         {
@@ -1442,7 +1543,7 @@
           "source_note": "ChEMBL curated UGT1A1 inhibitor (CHEMBL4227228, IC50=1000.0 nM, pChEMBL=6.00, assay=CHEMBL4222588)"
         }
       ],
-      "organs_data_status": "hpa_ihc_absent_literature_fallback",
+      "organs_data_status": "gtex_rna_curated_hpa_ihc_absent",
       "ensembl_id": "ENSG00000241635",
       "target_chembl_id": "CHEMBL1287617",
       "hpa_metadata": {
@@ -1451,6 +1552,22 @@
         "rna_tissue_distribution": "Detected in some",
         "tissue_expression_cluster": "Cluster 45: Liver - Metabolism & Coagulation",
         "ihc_levels": {}
+      },
+      "gtex_metadata": {
+        "gencode_id": "ENSG00000241635.8",
+        "max_tpm_by_organ": {
+          "organ-brain": 0.0,
+          "organ-gi": 2.329,
+          "organ-heart": 0.0,
+          "organ-kidney": 2.276,
+          "organ-liver": 22.139,
+          "organ-lungs": 0.04
+        },
+        "rna_norm_by_organ": {
+          "organ-gi": 0.3829,
+          "organ-kidney": 0.3778,
+          "organ-liver": 1.0
+        }
       }
     },
     {
@@ -1458,12 +1575,14 @@
       "symbol": "AChE",
       "name": "Acetylcholinesterase",
       "role": "toxicity_target",
-      "data_status": "chembl_curated_hpa_fallback",
+      "data_status": "chembl_hpa_gtex_curated",
       "organs": {
         "organ-brain": 1.0,
+        "organ-gi": 0.54,
         "organ-heart": 0.45,
-        "organ-lungs": 0.4,
-        "organ-gi": 0.35
+        "organ-kidney": 0.42,
+        "organ-liver": 0.18,
+        "organ-lungs": 0.43
       },
       "reference_ligands": [
         {
@@ -1639,7 +1758,7 @@
           "source_note": "ChEMBL curated AChE inhibitor (CHEMBL336398, IC50=100.0 nM, pChEMBL=7.00, assay=CHEMBL643384)"
         }
       ],
-      "organs_data_status": "hpa_ihc_absent_literature_fallback",
+      "organs_data_status": "gtex_rna_curated_hpa_ihc_absent",
       "ensembl_id": "ENSG00000087085",
       "target_chembl_id": "CHEMBL220",
       "hpa_metadata": {
@@ -1648,6 +1767,25 @@
         "rna_tissue_distribution": "Detected in many",
         "tissue_expression_cluster": "Cluster 19: Skeletal muscle - Striated muscle contraction",
         "ihc_levels": {}
+      },
+      "gtex_metadata": {
+        "gencode_id": "ENSG00000087085.16",
+        "max_tpm_by_organ": {
+          "organ-brain": 75.984,
+          "organ-gi": 9.411,
+          "organ-heart": 6.201,
+          "organ-kidney": 5.193,
+          "organ-liver": 1.174,
+          "organ-lungs": 5.499
+        },
+        "rna_norm_by_organ": {
+          "organ-brain": 1.0,
+          "organ-gi": 0.5394,
+          "organ-heart": 0.4545,
+          "organ-kidney": 0.4198,
+          "organ-liver": 0.1788,
+          "organ-lungs": 0.4309
+        }
       }
     },
     {
@@ -1655,13 +1793,14 @@
       "symbol": "COX-1",
       "name": "Prostaglandin G/H Synthase 1 (PTGS1)",
       "role": "toxicity_target",
-      "data_status": "chembl_hpa_curated",
+      "data_status": "chembl_hpa_gtex_curated",
       "organs": {
-        "organ-brain": 0.65,
+        "organ-brain": 0.52,
         "organ-gi": 1.0,
-        "organ-kidney": 0.3,
-        "organ-liver": 0.3,
-        "organ-lungs": 1.0
+        "organ-heart": 0.22,
+        "organ-kidney": 0.4,
+        "organ-liver": 0.17,
+        "organ-lungs": 0.81
       },
       "reference_ligands": [
         {
@@ -1837,7 +1976,7 @@
           "source_note": "ChEMBL curated COX-1 inhibitor (CHEMBL18148, IC50=250.0 nM, pChEMBL=6.60, assay=CHEMBL767744)"
         }
       ],
-      "organs_data_status": "hpa_ihc_curated",
+      "organs_data_status": "hpa_ihc_gtex_rna_hybrid",
       "ensembl_id": "ENSG00000095303",
       "target_chembl_id": "CHEMBL221",
       "hpa_metadata": {
@@ -1874,6 +2013,24 @@
             "Liver": "low"
           }
         }
+      },
+      "gtex_metadata": {
+        "gencode_id": "ENSG00000095303.17",
+        "max_tpm_by_organ": {
+          "organ-brain": 5.159,
+          "organ-gi": 173.941,
+          "organ-heart": 10.938,
+          "organ-kidney": 13.326,
+          "organ-liver": 0.898,
+          "organ-lungs": 17.837
+        },
+        "rna_norm_by_organ": {
+          "organ-brain": 0.352,
+          "organ-gi": 1.0,
+          "organ-heart": 0.4801,
+          "organ-kidney": 0.5155,
+          "organ-lungs": 0.5685
+        }
       }
     },
     {
@@ -1881,10 +2038,13 @@
       "symbol": "COX-2",
       "name": "Prostaglandin G/H Synthase 2 (PTGS2)",
       "role": "toxicity_target",
-      "data_status": "chembl_hpa_curated",
+      "data_status": "chembl_hpa_gtex_curated",
       "organs": {
+        "organ-brain": 0.21,
         "organ-gi": 1.0,
-        "organ-lungs": 0.3
+        "organ-heart": 0.32,
+        "organ-kidney": 0.46,
+        "organ-lungs": 0.65
       },
       "reference_ligands": [
         {
@@ -2060,7 +2220,7 @@
           "source_note": "ChEMBL curated COX-2 inhibitor (CHEMBL40245, IC50=20.0 nM, pChEMBL=7.70, assay=CHEMBL762912)"
         }
       ],
-      "organs_data_status": "hpa_ihc_curated",
+      "organs_data_status": "hpa_ihc_gtex_rna_hybrid",
       "ensembl_id": "ENSG00000073756",
       "target_chembl_id": "CHEMBL230",
       "hpa_metadata": {
@@ -2096,6 +2256,25 @@
             "Liver": "not detected"
           }
         }
+      },
+      "gtex_metadata": {
+        "gencode_id": "ENSG00000073756.13",
+        "max_tpm_by_organ": {
+          "organ-brain": 3.231,
+          "organ-gi": 16.953,
+          "organ-heart": 8.422,
+          "organ-kidney": 23.288,
+          "organ-liver": 1.441,
+          "organ-lungs": 25.889
+        },
+        "rna_norm_by_organ": {
+          "organ-brain": 0.4382,
+          "organ-gi": 0.8773,
+          "organ-heart": 0.6814,
+          "organ-kidney": 0.9691,
+          "organ-liver": 0.2711,
+          "organ-lungs": 1.0
+        }
       }
     },
     {
@@ -2103,14 +2282,14 @@
       "symbol": "MAO-A",
       "name": "Monoamine Oxidase A",
       "role": "toxicity_target",
-      "data_status": "chembl_hpa_curated",
+      "data_status": "chembl_hpa_gtex_curated",
       "organs": {
-        "organ-brain": 0.65,
+        "organ-brain": 0.63,
         "organ-gi": 1.0,
-        "organ-heart": 0.65,
-        "organ-kidney": 1.0,
-        "organ-liver": 0.65,
-        "organ-lungs": 1.0
+        "organ-heart": 0.76,
+        "organ-kidney": 0.88,
+        "organ-liver": 0.68,
+        "organ-lungs": 0.97
       },
       "reference_ligands": [
         {
@@ -2286,7 +2465,7 @@
           "source_note": "ChEMBL curated MAO-A inhibitor (CHEMBL418480, IC50=10.0 nM, pChEMBL=8.00, assay=CHEMBL730891)"
         }
       ],
-      "organs_data_status": "hpa_ihc_curated",
+      "organs_data_status": "hpa_ihc_gtex_rna_hybrid",
       "ensembl_id": "ENSG00000189221",
       "target_chembl_id": "CHEMBL1951",
       "hpa_metadata": {
@@ -2323,6 +2502,25 @@
             "Liver": "medium"
           }
         }
+      },
+      "gtex_metadata": {
+        "gencode_id": "ENSG00000189221.11",
+        "max_tpm_by_organ": {
+          "organ-brain": 19.226,
+          "organ-gi": 132.904,
+          "organ-heart": 77.891,
+          "organ-kidney": 34.067,
+          "organ-liver": 34.168,
+          "organ-lungs": 100.421
+        },
+        "rna_norm_by_organ": {
+          "organ-brain": 0.614,
+          "organ-gi": 1.0,
+          "organ-heart": 0.892,
+          "organ-kidney": 0.7264,
+          "organ-liver": 0.727,
+          "organ-lungs": 0.9433
+        }
       }
     },
     {
@@ -2330,11 +2528,13 @@
       "symbol": "ACE",
       "name": "Angiotensin-Converting Enzyme",
       "role": "toxicity_target",
-      "data_status": "chembl_hpa_curated",
+      "data_status": "chembl_hpa_gtex_curated",
       "organs": {
+        "organ-brain": 0.23,
         "organ-gi": 1.0,
-        "organ-kidney": 1.0,
-        "organ-lungs": 0.65
+        "organ-heart": 0.18,
+        "organ-kidney": 0.72,
+        "organ-lungs": 0.74
       },
       "reference_ligands": [
         {
@@ -2503,7 +2703,7 @@
           "source_note": "ChEMBL curated ACE inhibitor (CHEMBL62417, IC50=10.0 nM, pChEMBL=8.00, assay=CHEMBL648283)"
         }
       ],
-      "organs_data_status": "hpa_ihc_curated",
+      "organs_data_status": "hpa_ihc_gtex_rna_hybrid",
       "ensembl_id": "ENSG00000159640",
       "target_chembl_id": "CHEMBL1808",
       "hpa_metadata": {
@@ -2539,6 +2739,24 @@
           "organ-liver": {
             "Liver": "not detected"
           }
+        }
+      },
+      "gtex_metadata": {
+        "gencode_id": "ENSG00000159640.17",
+        "max_tpm_by_organ": {
+          "organ-brain": 8.062,
+          "organ-gi": 73.413,
+          "organ-heart": 4.617,
+          "organ-kidney": 4.292,
+          "organ-liver": 0.523,
+          "organ-lungs": 39.564
+        },
+        "rna_norm_by_organ": {
+          "organ-brain": 0.5114,
+          "organ-gi": 1.0,
+          "organ-heart": 0.4004,
+          "organ-kidney": 0.3866,
+          "organ-lungs": 0.8592
         }
       }
     }

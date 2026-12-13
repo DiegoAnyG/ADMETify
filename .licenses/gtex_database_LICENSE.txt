@@ -1,0 +1,8 @@
+GTEx Portal License Notification
+Recorded: 2026-12-13
+
+RNA-seq median expression (TPM) values across normal human tissues in this workspace
+were retrieved from the Genotype-Tissue Expression (GTEx) Portal API V2.
+Users must review and comply with the GTEx Portal terms of use and API guidelines at:
+- https://gtexportal.org/home/license
+- https://gtexportal.org/home/documentationPage#gtexApi

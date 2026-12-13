@@ -20,6 +20,7 @@ def test_enzymes_subgraph_schema_and_curated_provenance():
     assert subgraph["_metadata"]["data_status"] in (
         "mock_seed_unvalidated",
         "chembl_hpa_curated_with_probe_seeds",
+        "chembl_hpa_gtex_curated_with_probe_seeds",
     )
 
     organs = subgraph["organs"]
@@ -41,13 +42,17 @@ def test_enzymes_subgraph_schema_and_curated_provenance():
 
     for enz in enzymes:
         assert enz["data_status"] in (
+            "chembl_hpa_gtex_curated",
             "chembl_hpa_curated",
             "chembl_curated_hpa_fallback",
             "mock_seed",
         )
         assert enz["target_chembl_id"].startswith("CHEMBL")
         assert enz["ensembl_id"].startswith("ENSG")
+        assert "gtex_metadata" in enz
         assert enz["organs_data_status"] in (
+            "hpa_ihc_gtex_rna_hybrid",
+            "gtex_rna_curated_hpa_ihc_absent",
             "hpa_ihc_curated",
             "hpa_ihc_absent_literature_fallback",
         )
@@ -85,6 +90,7 @@ def test_cyp3a4_inhibitor_plus_substrate_triggers_mixture_conflict():
     assert mixture["data_status"] in (
         "mock_seed_unvalidated",
         "chembl_hpa_curated_with_probe_seeds",
+        "chembl_hpa_gtex_curated_with_probe_seeds",
     )
 
     conflicts = [

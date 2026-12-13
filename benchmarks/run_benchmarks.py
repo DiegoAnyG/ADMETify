@@ -12,6 +12,8 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from rdkit import Chem  # noqa: E402
+
 from core.admet_bridge import AdmetBridge  # noqa: E402
 from core.chemistry import standardize_smiles  # noqa: E402
 from core.mixture_engine import MixtureEngine, load_subgraph  # noqa: E402
@@ -24,7 +26,9 @@ def _collect_seed_smiles(subgraph: dict[str, Any]) -> set[str]:
     seed: set[str] = set()
     for enz in subgraph["enzymes"]:
         for lig in enz.get("reference_ligands", []):
-            seed.add(standardize_smiles(lig["smiles"], name=lig["name"]).canonical_smiles)
+            std = standardize_smiles(lig["smiles"], name=lig["name"])
+            seed.add(std.canonical_smiles)
+            seed.add(Chem.MolToSmiles(std.mol, isomericSmiles=False, canonical=True))
     return seed
 
 
@@ -33,14 +37,15 @@ def check_zero_data_leakage(
     subgraph: dict[str, Any],
     inactives_data: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Ensure no benchmark compound appears in the enzyme subgraph reference ligands."""
+    """Ensure no benchmark compound (or flat stereoisomer) appears in subgraph ligands."""
     seed_smiles = _collect_seed_smiles(subgraph)
     leaked: list[dict[str, str]] = []
 
     def _inspect(section: str, name: str, smiles: str) -> None:
-        canonical = standardize_smiles(smiles, name=name).canonical_smiles
-        if canonical in seed_smiles:
-            leaked.append({"section": section, "name": name, "canonical_smiles": canonical})
+        std = standardize_smiles(smiles, name=name)
+        flat = Chem.MolToSmiles(std.mol, isomericSmiles=False, canonical=True)
+        if std.canonical_smiles in seed_smiles or flat in seed_smiles:
+            leaked.append({"section": section, "name": name, "canonical_smiles": std.canonical_smiles})
 
     for item in benchmark_data["single_positives"]:
         _inspect("single_positives", item["name"], item["smiles"])
