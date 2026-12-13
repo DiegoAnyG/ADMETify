@@ -1,9 +1,9 @@
-# Anthrax
+# ADMETify
 
 An open-source, auditable prototype for holistic multi-organ hazard screening of **organic small-molecule compounds and mixtures** across key human enzymes, backed by **ChEMBL**, hybrid **Human Protein Atlas (IHC) + GTEx Portal (RNA TPM)** tissue expression, lightweight scaffold-validated & Platt-calibrated **scikit-learn QSAR classifiers**, and a 2D SVG anatomical risk map.
 
 > [!IMPORTANT]
-> **Applicability Domain & Provenance:** Anthrax scopes to **organic small molecules** (`H, B, C, N, O, F, P, S, Cl, Br, I`, `>= 3` heavy atoms, `MW <= 1200 Da`) and explicitly rejects organometallics and inorganic complexes (e.g., dimethylmercury, cisplatin). Enzyme inhibitors combine curated **ChEMBL** records (paginated `IC50/Ki pChEMBL >= 6.0` actives—or `>= 5.5` for sparse targets—and `>= 30 uM` inactives) with **Platt-calibrated `scikit-learn` QSAR classifiers** gated by a dual **OECD Principle 3** Model Applicability Domain (`max_train_tanimoto >= 0.20` AND physicochemical descriptor bounding box on `mw`, `logp`, `tpsa`, `heavy_atoms`) and stereoisomer-free (`isomericSmiles=False`) zero-leakage filtering. Organ expression combines **Human Protein Atlas** IHC profiles with **GTEx Portal** median RNA-seq TPM (`10/12` hybrid IHC+RNA, `2/12` GTEx RNA where HPA IHC is absent, `0/12` manual fallbacks). Please review the licensing notices in [`.licenses/`](.licenses/).
+> **Applicability Domain & Provenance:** ADMETify scopes to **organic small molecules** (`H, B, C, N, O, F, P, S, Cl, Br, I`, `>= 3` heavy atoms, `MW <= 1200 Da`) and explicitly rejects organometallics and inorganic complexes (e.g., dimethylmercury, cisplatin). Enzyme inhibitors combine curated **ChEMBL** records (paginated `IC50/Ki pChEMBL >= 6.0` actives—or `>= 5.5` for sparse targets—and `>= 30 uM` inactives) with **Platt-calibrated `scikit-learn` QSAR classifiers** gated by a dual **OECD Principle 3** Model Applicability Domain (`max_train_tanimoto >= 0.20` AND physicochemical descriptor bounding box on `mw`, `logp`, `tpsa`, `heavy_atoms`) and stereoisomer-free (`isomericSmiles=False`) zero-leakage filtering. Organ expression combines **Human Protein Atlas** IHC profiles with **GTEx Portal** median RNA-seq TPM (`10/12` hybrid IHC+RNA, `2/12` GTEx RNA where HPA IHC is absent, `0/12` manual fallbacks). Please review the licensing notices in [`.licenses/`](.licenses/).
 
 ## Architecture (3 Layers)
 
@@ -14,7 +14,7 @@ An open-source, auditable prototype for holistic multi-organ hazard screening of
 2. **Cheminformatics, Bioactivation, QSAR & Mixture Engine (`core/`)**
    - `core/chemistry.py`: RDKit SMILES validation, salt stripping, neutralization, cached Morgan fingerprints (ECFP4, radius 2, 2048 bits), formal/permanent-charge descriptors, and organic Applicability Domain checks.
    - `core/qsar.py`: 2056-dim ECFP4+descriptor featurization, Murcko scaffold `GroupKFold` evaluation, Platt sigmoid calibration with Brier scoring, and dual OECD Principle 3 Model Applicability Domain gating (`max_train_tanimoto >= 0.20` AND physicochemical descriptor bounding box on `mw`, `logp`, `tpsa`, `heavy_atoms`).
-   - `core/admet_bridge.py`: Modular interface for optional `admet-ai` inference (`ANTHRAX_ADMET_PYTHON`) with a deterministic RDKit physicochemical fallback (including permanent-charge BBB exclusion).
+   - `core/admet_bridge.py`: Modular interface for optional `admet-ai` inference (`ADMETify_ADMET_PYTHON`) with a deterministic RDKit physicochemical fallback (including permanent-charge BBB exclusion).
    - `core/bioactivation.py`: 11 literature-curated RDKit SMARTS rules detecting reactive-metabolite precursors and direct electrophiles.
    - `core/mixture_engine.py`: Deterministic, order-independent rule engine computing bounded per-organ risk scores `[0.0, 1.0]`, inhibitor+substrate conflicts, CYP induction and bioactivation-induction synergy alerts, shared-pathway accumulation, and full JSON traceability.
 3. **2D Visualization Layer (`assets/` & `app/`)**
@@ -30,7 +30,7 @@ Optional ML ADMET backend (recommended in an isolated environment):
 
 ```bash
 pip install -r requirements-admet.txt
-export ANTHRAX_ADMET_PYTHON=/path/to/admet-env/bin/python
+export ADMETify_ADMET_PYTHON=/path/to/admet-env/bin/python
 ```
 
 ## Running the Web App, Tests & Benchmarks
