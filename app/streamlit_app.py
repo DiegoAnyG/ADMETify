@@ -126,12 +126,22 @@ def main() -> None:
     engine = MixtureEngine(admet_bridge=bridge, similarity_threshold=similarity_threshold)
     evaluation = engine.evaluate(entries, strict=False)
 
-    st.warning(
-        f"**Mock/Seed Data Notice (`{evaluation['data_status']}`):** Tissue specificity weights and "
-        "reference ligands in `data/enzymes_subgraph.json` are unvalidated MVP seed placeholders. "
-        "Validate or replace with **ChEMBL** and **The Human Protein Atlas** before scientific or clinical use. "
-        f"Active ADMET backend: **`{evaluation['admet_backend']}`**."
-    )
+    if str(evaluation["data_status"]).startswith("chembl_hpa_curated"):
+        st.info(
+            f"**Curated Provenance (`{evaluation['data_status']}`):** Enzyme inhibitors include "
+            "experimental bioactivities from **ChEMBL** (`IC50/Ki pChEMBL >= 6.0`) and organ "
+            "expression weights incorporate **The Human Protein Atlas** IHC profiles (with "
+            "documented literature fallback where IHC staining was absent), paired with curated "
+            "FDA clinical probe substrates/inducers. "
+            f"Active ADMET backend: **`{evaluation['admet_backend']}`**."
+        )
+    else:
+        st.warning(
+            f"**Mock/Seed Data Notice (`{evaluation['data_status']}`):** Tissue specificity weights "
+            "and reference ligands in `data/enzymes_subgraph.json` are unvalidated MVP seed "
+            "placeholders. Validate or replace with **ChEMBL** and **The Human Protein Atlas** "
+            f"before scientific or clinical use. Active ADMET backend: **`{evaluation['admet_backend']}`**."
+        )
 
     if evaluation["invalid_inputs"]:
         bad_msgs = "; ".join(

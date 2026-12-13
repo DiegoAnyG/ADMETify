@@ -15,9 +15,12 @@ INDOMETHACIN = "COc1ccc2c(c1)c(CC(=O)O)c(C)n2C(=O)c3ccc(Cl)cc3"
 DONEPEZIL = "COc1cc2CC(CC3CCN(Cc4ccccc4)CC3)C(=O)c2cc1OC"
 
 
-def test_enzymes_subgraph_schema_and_mock_seed_integrity():
+def test_enzymes_subgraph_schema_and_curated_provenance():
     subgraph = load_subgraph()
-    assert subgraph["_metadata"]["data_status"] == "mock_seed_unvalidated"
+    assert subgraph["_metadata"]["data_status"] in (
+        "mock_seed_unvalidated",
+        "chembl_hpa_curated_with_probe_seeds",
+    )
 
     organs = subgraph["organs"]
     expected_organs = {
@@ -37,14 +40,27 @@ def test_enzymes_subgraph_schema_and_mock_seed_integrity():
         assert required in symbols
 
     for enz in enzymes:
-        assert enz["data_status"] == "mock_seed"
+        assert enz["data_status"] in (
+            "chembl_hpa_curated",
+            "chembl_curated_hpa_fallback",
+            "mock_seed",
+        )
+        assert enz["target_chembl_id"].startswith("CHEMBL")
+        assert enz["ensembl_id"].startswith("ENSG")
+        assert enz["organs_data_status"] in (
+            "hpa_ihc_curated",
+            "hpa_ihc_absent_literature_fallback",
+        )
         assert enz["role"] in ("biotransformation", "toxicity_target")
         for oid, weight in enz["organs"].items():
             assert oid in organs
             assert 0.0 <= weight <= 1.0
         for lig in enz["reference_ligands"]:
-            assert lig["data_status"] == "mock_seed"
+            assert lig["data_status"] in ("chembl_curated", "fda_probe_curated", "mock_seed")
             assert lig["action"] in ("inhibitor", "substrate", "inducer")
+            if lig["data_status"] == "chembl_curated":
+                assert lig["molecule_chembl_id"].startswith("CHEMBL")
+                assert lig["pchembl_value"] >= 6.0
             standardize_smiles(lig["smiles"], name=lig["name"])
 
 
@@ -66,7 +82,10 @@ def test_cyp3a4_inhibitor_plus_substrate_triggers_mixture_conflict():
 
     assert mixture["is_mixture"] is True
     assert mixture["admet_backend"] == "rdkit_fallback"
-    assert mixture["data_status"] == "mock_seed_unvalidated"
+    assert mixture["data_status"] in (
+        "mock_seed_unvalidated",
+        "chembl_hpa_curated_with_probe_seeds",
+    )
 
     conflicts = [
         item

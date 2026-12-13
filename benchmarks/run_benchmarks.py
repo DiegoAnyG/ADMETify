@@ -17,6 +17,7 @@ from core.chemistry import standardize_smiles  # noqa: E402
 from core.mixture_engine import MixtureEngine, load_subgraph  # noqa: E402
 
 DEFAULT_BENCHMARK_PATH = Path(__file__).resolve().parent / "clinical_controls.json"
+DEFAULT_INACTIVES_PATH = Path(__file__).resolve().parent / "chembl_inactives.json"
 
 
 def _collect_seed_smiles(subgraph: dict[str, Any]) -> set[str]:
@@ -30,8 +31,9 @@ def _collect_seed_smiles(subgraph: dict[str, Any]) -> set[str]:
 def check_zero_data_leakage(
     benchmark_data: dict[str, Any],
     subgraph: dict[str, Any],
+    inactives_data: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Ensure no benchmark compound appears in the enzyme subgraph seed ligands."""
+    """Ensure no benchmark compound appears in the enzyme subgraph reference ligands."""
     seed_smiles = _collect_seed_smiles(subgraph)
     leaked: list[dict[str, str]] = []
 
@@ -52,19 +54,29 @@ def check_zero_data_leakage(
         _inspect("bbb_differential_pair", item["name"], item["smiles"])
     for item in benchmark_data["out_of_domain_controls"]:
         _inspect("out_of_domain_controls", item["name"], item["smiles"])
+    for item in inactives_data or []:
+        _inspect("chembl_inactives", item["name"], item["smiles"])
 
     return {"passed": len(leaked) == 0, "leaked_compounds": leaked}
 
 
-def run_benchmark_suite(benchmark_path: Path | str | None = None) -> dict[str, Any]:
+def run_benchmark_suite(
+    benchmark_path: Path | str | None = None,
+    inactives_path: Path | str | None = None,
+) -> dict[str, Any]:
     """Run out-of-sample benchmark controls and BBB ADME ablation study."""
     target = Path(benchmark_path) if benchmark_path is not None else DEFAULT_BENCHMARK_PATH
     with target.open("r", encoding="utf-8") as handle:
         benchmark_data = json.load(handle)
 
+    inact_target = Path(inactives_path) if inactives_path is not None else DEFAULT_INACTIVES_PATH
+    inactives_data: list[dict[str, Any]] = []
+    if inact_target.exists():
+        inactives_data = json.loads(inact_target.read_text(encoding="utf-8")).get("inactives", [])
+
     subgraph = load_subgraph()
     engine = MixtureEngine(subgraph=subgraph, admet_bridge=AdmetBridge(prefer_ml=False))
-    zero_leakage = check_zero_data_leakage(benchmark_data, subgraph)
+    zero_leakage = check_zero_data_leakage(benchmark_data, subgraph, inactives_data=inactives_data)
 
     # 1. Single-compound positives
     single_details: list[dict[str, Any]] = []
@@ -217,6 +229,28 @@ def run_benchmark_suite(benchmark_path: Path | str | None = None) -> dict[str, A
         "ablation_improved_separation": full_delta > abl_delta,
     }
 
+    # 6. Confirmed ChEMBL biochemical inactives (if curated)
+    inact_details: list[dict[str, Any]] = []
+    inact_true_neg = 0
+    for item in inactives_data:
+        res = engine.evaluate([(item["name"], item["smiles"])])
+        false_hit = any(
+            h["enzyme"] == item["target_enzyme"] and h["action"] == "inhibitor"
+            for h in res["compound_hits"]
+        )
+        ok = not false_hit
+        if ok:
+            inact_true_neg += 1
+        inact_details.append(
+            {
+                "name": item["name"],
+                "molecule_chembl_id": item.get("molecule_chembl_id"),
+                "target_enzyme": item["target_enzyme"],
+                "passed": ok,
+            }
+        )
+    total_inact = len(inactives_data)
+
     return {
         "data_status": engine.subgraph["_metadata"]["data_status"],
         "admet_backend": engine.admet_bridge.backend_name,
@@ -240,6 +274,12 @@ def run_benchmark_suite(benchmark_path: Path | str | None = None) -> dict[str, A
             "true_negatives": true_negatives,
             "specificity": round(true_negatives / total_neg, 4),
             "details": neg_details,
+        },
+        "chembl_inactives": {
+            "total": total_inact,
+            "true_negatives": inact_true_neg,
+            "specificity": round(inact_true_neg / total_inact, 4) if total_inact else None,
+            "details": inact_details,
         },
         "out_of_domain": {
             "total": total_ood,
@@ -266,6 +306,12 @@ def _print_report(report: dict[str, Any]) -> None:
     print(f"Mixture DDI/ind : {mp['detected']}/{mp['total']} ({mp['detection_rate']:.1%})")
     nc = report["negative_controls"]
     print(f"Negative ctrls  : {nc['true_negatives']}/{nc['total']} specificity ({nc['specificity']:.1%})")
+    ci = report.get("chembl_inactives", {})
+    if ci.get("total"):
+        print(
+            f"ChEMBL inactives: {ci['true_negatives']}/{ci['total']} target specificity "
+            f"({ci['specificity']:.1%})"
+        )
     ood = report["out_of_domain"]
     print(f"Out-of-domain   : {ood['rejected']}/{ood['total']} rejected ({ood['rejection_rate']:.1%})")
     ab = report["bbb_ablation"]

@@ -1,0 +1,6 @@
+ChEMBL Database License Notification
+Recorded: 2026-12-13
+
+Bioactivity and target records in this workspace were retrieved from the ChEMBL Database.
+Users must review and comply with the ChEMBL terms of use and licensing details at:
+https://chembl.gitbook.io/chembl-interface-documentation/about

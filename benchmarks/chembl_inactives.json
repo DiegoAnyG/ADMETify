@@ -1,0 +1,210 @@
+{
+  "_metadata": {
+    "description": "Confirmed ChEMBL biochemical inactives (IC50 >= 50 uM) for specificity testing.",
+    "curation_date": "2026-12-13",
+    "data_status": "chembl_curated_inactives",
+    "zero_leakage_policy": "Excluded from data/enzymes_subgraph.json and benchmarks/clinical_controls.json."
+  },
+  "inactives": [
+    {
+      "name": "CHEMBL168471",
+      "smiles": "CC(C)C[C@H](C=O)NC(=O)[C@@H](NS(=O)(=O)c1ccc(F)cc1)C(C)C",
+      "target_enzyme": "CYP3A4",
+      "molecule_chembl_id": "CHEMBL168471",
+      "assay_chembl_id": "CHEMBL664807",
+      "standard_type": "IC50",
+      "standard_relation": "=",
+      "normalized_value_nM": 81000.0
+    },
+    {
+      "name": "CHEMBL297784",
+      "smiles": "Cn1ccc2cc3c(cc21)CCN3C(=O)Nc1cccnc1",
+      "target_enzyme": "CYP3A4",
+      "molecule_chembl_id": "CHEMBL297784",
+      "assay_chembl_id": "CHEMBL665753",
+      "standard_type": "IC50",
+      "standard_relation": ">",
+      "normalized_value_nM": 100000.0
+    },
+    {
+      "name": "SB-242084",
+      "smiles": "Cc1cc2c(cc1Cl)N(C(=O)Nc1ccc(Oc3cccnc3C)nc1)CC2",
+      "target_enzyme": "CYP3A4",
+      "molecule_chembl_id": "CHEMBL14563",
+      "assay_chembl_id": "CHEMBL665754",
+      "standard_type": "IC50",
+      "standard_relation": ">",
+      "normalized_value_nM": 100000.0
+    },
+    {
+      "name": "CHEMBL283253",
+      "smiles": "CC(C)Oc1nccc2c1c1ncnc(N3CCN(CCc4ccc(F)c(F)c4)CC3)c1n2C",
+      "target_enzyme": "CYP3A4",
+      "molecule_chembl_id": "CHEMBL283253",
+      "assay_chembl_id": "CHEMBL664805",
+      "standard_type": "IC50",
+      "standard_relation": ">",
+      "normalized_value_nM": 100000.0
+    },
+    {
+      "name": "CHEMBL10271",
+      "smiles": "CCN(CC)CCN(Cc1ccc(-c2ccc(C(F)(F)F)cc2)cc1)C(=O)Cn1cc(Br)c(=O)nc1SCc1ccc(F)cc1",
+      "target_enzyme": "CYP2D6",
+      "molecule_chembl_id": "CHEMBL10271",
+      "assay_chembl_id": "CHEMBL666057",
+      "standard_type": "IC50",
+      "standard_relation": "=",
+      "normalized_value_nM": 56000.0
+    },
+    {
+      "name": "CHEMBL10769",
+      "smiles": "CCN(CC)CCN(Cc1ccc(-c2ccc(C(F)(F)F)cc2)cc1)C(=O)Cn1cc(Cl)c(=O)nc1SCc1ccc(F)cc1",
+      "target_enzyme": "CYP2D6",
+      "molecule_chembl_id": "CHEMBL10769",
+      "assay_chembl_id": "CHEMBL666057",
+      "standard_type": "IC50",
+      "standard_relation": "=",
+      "normalized_value_nM": 83000.0
+    },
+    {
+      "name": "CHEMBL422858",
+      "smiles": "CCCCOc1ccc(-c2cc(C)no2)cc1",
+      "target_enzyme": "CYP2D6",
+      "molecule_chembl_id": "CHEMBL422858",
+      "assay_chembl_id": "CHEMBL663532",
+      "standard_type": "IC50",
+      "standard_relation": ">",
+      "normalized_value_nM": 100000.0
+    },
+    {
+      "name": "CHEMBL150681",
+      "smiles": "CCCCOc1ccc(-c2ccno2)cc1",
+      "target_enzyme": "CYP2D6",
+      "molecule_chembl_id": "CHEMBL150681",
+      "assay_chembl_id": "CHEMBL663532",
+      "standard_type": "IC50",
+      "standard_relation": "=",
+      "normalized_value_nM": 86350.0
+    },
+    {
+      "name": "CHEMBL292759",
+      "smiles": "COc1ccc(NS(=O)(=O)c2ccc(Br)cc2)cc1N1CCN(C)CC1",
+      "target_enzyme": "CYP2C9",
+      "molecule_chembl_id": "CHEMBL292759",
+      "assay_chembl_id": "CHEMBL666252",
+      "standard_type": "IC50",
+      "standard_relation": ">",
+      "normalized_value_nM": 100000.0
+    },
+    {
+      "name": "CHEMBL150614",
+      "smiles": "CCn1c2ccccc2c2cc(NC(=O)CN3CCN(C[C@@H](O)COc4ccc5sc(C)nc5c4)CC3)ccc21",
+      "target_enzyme": "CYP2C9",
+      "molecule_chembl_id": "CHEMBL150614",
+      "assay_chembl_id": "CHEMBL660388",
+      "standard_type": "IC50",
+      "standard_relation": ">",
+      "normalized_value_nM": 100000.0
+    },
+    {
+      "name": "CHEMBL542139",
+      "smiles": "COc1ccc(NS(=O)(=O)c2sc3ccc(Cl)cc3c2C)cc1N1CCNCC1",
+      "target_enzyme": "CYP2C9",
+      "molecule_chembl_id": "CHEMBL542139",
+      "assay_chembl_id": "CHEMBL666252",
+      "standard_type": "IC50",
+      "standard_relation": ">",
+      "normalized_value_nM": 100000.0
+    },
+    {
+      "name": "CHEMBL154751",
+      "smiles": "Cc1nc2cc(OC[C@H](O)CN3CCN(CC(=O)Nc4c(C)cccc4C)CC3)ccc2s1",
+      "target_enzyme": "CYP2C9",
+      "molecule_chembl_id": "CHEMBL154751",
+      "assay_chembl_id": "CHEMBL660388",
+      "standard_type": "IC50",
+      "standard_relation": ">",
+      "normalized_value_nM": 100000.0
+    },
+    {
+      "name": "CHEMBL131588",
+      "smiles": "CN(C(=O)n1nc(-c2ccc(Cl)cc2)nc1SCC(F)(F)F)c1ccccc1",
+      "target_enzyme": "AChE",
+      "molecule_chembl_id": "CHEMBL131588",
+      "assay_chembl_id": "CHEMBL643384",
+      "standard_type": "IC50",
+      "standard_relation": ">",
+      "normalized_value_nM": 50000.0
+    },
+    {
+      "name": "CHEMBL337486",
+      "smiles": "CCCCCCSc1nc(-c2ccc(Cl)cc2)nn1C(=O)N1CCOCC1",
+      "target_enzyme": "AChE",
+      "molecule_chembl_id": "CHEMBL337486",
+      "assay_chembl_id": "CHEMBL643384",
+      "standard_type": "IC50",
+      "standard_relation": ">",
+      "normalized_value_nM": 50000.0
+    },
+    {
+      "name": "CHEMBL131051",
+      "smiles": "CSc1nc(-c2ccc(OC(F)(F)F)cc2)nn1C(=O)N(C)c1ccccc1",
+      "target_enzyme": "AChE",
+      "molecule_chembl_id": "CHEMBL131051",
+      "assay_chembl_id": "CHEMBL643384",
+      "standard_type": "IC50",
+      "standard_relation": ">",
+      "normalized_value_nM": 50000.0
+    },
+    {
+      "name": "CHEMBL341437",
+      "smiles": "CCSc1nc(-c2ccc(OC)cc2)nn1C(=O)N1CCOCC1",
+      "target_enzyme": "AChE",
+      "molecule_chembl_id": "CHEMBL341437",
+      "assay_chembl_id": "CHEMBL643384",
+      "standard_type": "IC50",
+      "standard_relation": ">",
+      "normalized_value_nM": 50000.0
+    },
+    {
+      "name": "CHEMBL297008",
+      "smiles": "Cc1ccc(-c2ccc(S(C)(=O)=O)cc2)n1-c1ccccc1",
+      "target_enzyme": "COX-1",
+      "molecule_chembl_id": "CHEMBL297008",
+      "assay_chembl_id": "CHEMBL768745",
+      "standard_type": "IC50",
+      "standard_relation": ">",
+      "normalized_value_nM": 100000.0
+    },
+    {
+      "name": "CHEMBL289813",
+      "smiles": "Cc1c(C=O)cc(-c2ccc(S(C)(=O)=O)cc2)n1-c1ccc(F)cc1",
+      "target_enzyme": "COX-1",
+      "molecule_chembl_id": "CHEMBL289813",
+      "assay_chembl_id": "CHEMBL768745",
+      "standard_type": "IC50",
+      "standard_relation": ">",
+      "normalized_value_nM": 100000.0
+    },
+    {
+      "name": "CHEMBL43736",
+      "smiles": "Cc1c(COc2cccc(Cl)c2)cc(-c2ccc(S(C)(=O)=O)cc2)n1-c1ccc(F)cc1",
+      "target_enzyme": "COX-1",
+      "molecule_chembl_id": "CHEMBL43736",
+      "assay_chembl_id": "CHEMBL768745",
+      "standard_type": "IC50",
+      "standard_relation": ">",
+      "normalized_value_nM": 100000.0
+    },
+    {
+      "name": "CHEMBL44194",
+      "smiles": "CCc1ccc(-c2ccc(S(C)(=O)=O)cc2)n1-c1ccc(F)cc1",
+      "target_enzyme": "COX-1",
+      "molecule_chembl_id": "CHEMBL44194",
+      "assay_chembl_id": "CHEMBL768745",
+      "standard_type": "IC50",
+      "standard_relation": ">",
+      "normalized_value_nM": 100000.0
+    }
+  ]
+}

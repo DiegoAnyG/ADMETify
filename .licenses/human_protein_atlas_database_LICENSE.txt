@@ -1,0 +1,6 @@
+The Human Protein Atlas (HPA) License Notification
+Recorded: 2026-12-13
+
+Protein tissue expression and annotation records in this workspace were retrieved from The Human Protein Atlas.
+Users must review and comply with the Human Protein Atlas licensing terms at:
+https://www.proteinatlas.org/about/licence

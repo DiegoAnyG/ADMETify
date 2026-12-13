@@ -1,8 +1,8 @@
 {
   "_metadata": {
-    "schema_version": "0.1.0",
-    "data_status": "mock_seed_unvalidated",
-    "warning": "Tissue specificity weights and reference ligands are mock/seed placeholders for MVP testing. Replace or validate against ChEMBL and The Human Protein Atlas before scientific or regulatory use.",
+    "schema_version": "0.2.0",
+    "data_status": "chembl_hpa_curated_with_probe_seeds",
+    "warning": "Organ weights use Human Protein Atlas IHC where detected (with documented literature fallback where IHC staining was absent). Inhibitors combine curated ChEMBL actives (IC50/Ki pChEMBL >= 6.0) with FDA clinical probe substrates/inducers.",
     "validation_targets": [
       "ChEMBL",
       "The Human Protein Atlas"
@@ -15,6 +15,12 @@
       "inhibitor",
       "substrate",
       "inducer"
+    ],
+    "curation_date": "2026-12-13",
+    "sources": [
+      "ChEMBL Database (IC50/Ki pChEMBL >= 6.0)",
+      "The Human Protein Atlas (IHC normal tissue expression)",
+      "FDA clinical probe substrates, inhibitors, and inducers"
     ]
   },
   "organs": {
@@ -55,275 +61,1316 @@
       "symbol": "CYP3A4",
       "name": "Cytochrome P450 3A4",
       "role": "biotransformation",
-      "data_status": "mock_seed",
+      "data_status": "chembl_hpa_curated",
       "organs": {
-        "organ-liver": 1.0,
-        "organ-gi": 0.65
+        "organ-gi": 1.0,
+        "organ-liver": 1.0
       },
       "reference_ligands": [
         {
           "name": "Ketoconazole",
-          "smiles": "CC(=O)N1CCN(CC1)c2ccc(OCC3COC(Cn4ccnc4)(O3)c5ccc(Cl)cc5Cl)cc2",
+          "smiles": "CC(=O)N1CCN(c2ccc(OCC3COC(Cn4ccnc4)(c4ccc(Cl)cc4Cl)O3)cc2)CC1",
           "action": "inhibitor",
-          "data_status": "mock_seed",
-          "source_note": "Prototypical strong CYP3A4 inhibitor (seed; validate Ki/IC50 in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Prototypical strong CYP3A4 inhibitor (curated clinical probe; validate Ki/IC50 in ChEMBL)"
         },
         {
           "name": "Clarithromycin",
-          "smiles": "CC[C@H]1OC(=O)[C@H](C)[C@@H](O[C@H]2C[C@@](C)(OC)[C@@H](O)[C@H](C)O2)[C@H](C)[C@@H](O[C@@H]2O[C@H](C)C[C@@H]([C@H]2O)N(C)C)[C@](C)(OC)C[C@@H](C)C(=O)[C@H](C)[C@@H](O)[C@]1(C)O",
+          "smiles": "CC[C@H]1OC(=O)[C@H](C)[C@@H](O[C@H]2C[C@@](C)(OC)[C@@H](O)[C@H](C)O2)[C@H](C)[C@@H](O[C@@H]2O[C@H](C)C[C@H](N(C)C)[C@H]2O)[C@](C)(OC)C[C@@H](C)C(=O)[C@H](C)[C@@H](O)[C@]1(C)O",
           "action": "inhibitor",
-          "data_status": "mock_seed",
-          "source_note": "Macrolide mechanism-based CYP3A4 inhibitor (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Macrolide mechanism-based CYP3A4 inhibitor (curated clinical probe; validate in ChEMBL)"
         },
         {
           "name": "Midazolam",
-          "smiles": "Cc1ncc2n1-c3ccc(Cl)cc3C(=NC2)c4ccccc4F",
+          "smiles": "Cc1ncc2n1-c1ccc(Cl)cc1C(c1ccccc1F)=NC2",
           "action": "substrate",
-          "data_status": "mock_seed",
-          "source_note": "Prototypical CYP3A4 probe substrate (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Prototypical CYP3A4 probe substrate (curated clinical probe; validate in ChEMBL)"
         },
         {
           "name": "Simvastatin",
           "smiles": "CCC(C)(C)C(=O)O[C@H]1C[C@@H](C)C=C2C=C[C@H](C)[C@H](CC[C@@H]3C[C@@H](O)CC(=O)O3)[C@@H]21",
           "action": "substrate",
-          "data_status": "mock_seed",
-          "source_note": "Lactone prodrug CYP3A4 substrate (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Lactone prodrug CYP3A4 substrate (curated clinical probe; validate in ChEMBL)"
         },
         {
           "name": "Carbamazepine",
           "smiles": "NC(=O)N1c2ccccc2C=Cc2ccccc21",
           "action": "inducer",
-          "data_status": "mock_seed",
-          "source_note": "Prototypical anticonvulsant CYP3A4 inducer via PXR/CAR (seed; validate in ChEMBL/FDA)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Prototypical anticonvulsant CYP3A4 inducer via PXR/CAR (curated clinical probe; validate in ChEMBL/FDA)"
         },
         {
           "name": "Rifampicin",
           "smiles": "CO[C@H]1/C=C/O[C@@]2(C)Oc3c(C)c(O)c4c(O)c(c(/C=N/N5CCN(C)CC5)c(O)c4c3C2=O)NC(=O)/C(C)=C\\C=C\\[C@H](C)[C@H](O)[C@@H](C)[C@@H](O)[C@@H](C)[C@H](OC(C)=O)[C@@H]1C",
           "action": "inducer",
-          "data_status": "mock_seed",
-          "source_note": "Prototypical strong CYP3A4 inducer via PXR (seed; validate in ChEMBL/FDA)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Prototypical strong CYP3A4 inducer via PXR (curated clinical probe; validate in ChEMBL/FDA)"
+        },
+        {
+          "name": "INDINAVIR",
+          "smiles": "CC(C)(C)NC(=O)[C@@H]1CN(Cc2cccnc2)CCN1C[C@@H](O)C[C@@H](Cc1ccccc1)C(=O)N[C@H]1c2ccccc2C[C@H]1O",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL5483011",
+          "assay_chembl_id": "CHEMBL666013",
+          "standard_type": "IC50",
+          "normalized_value_nM": 150.0,
+          "pchembl_value": 6.82,
+          "source_note": "ChEMBL curated CYP3A4 inhibitor (CHEMBL5483011, IC50=150.0 nM, pChEMBL=6.82, assay=CHEMBL666013)"
+        },
+        {
+          "name": "RITONAVIR",
+          "smiles": "CC(C)c1nc(CN(C)C(=O)N[C@H](C(=O)N[C@@H](Cc2ccccc2)C[C@H](O)[C@H](Cc2ccccc2)NC(=O)OCc2cncs2)C(C)C)cs1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL163",
+          "assay_chembl_id": "CHEMBL666004",
+          "standard_type": "IC50",
+          "normalized_value_nM": 250.0,
+          "pchembl_value": 6.6,
+          "source_note": "ChEMBL curated CYP3A4 inhibitor (CHEMBL163, IC50=250.0 nM, pChEMBL=6.60, assay=CHEMBL666004)"
+        },
+        {
+          "name": "CHEMBL3706620",
+          "smiles": "CC(C)(c1ccc(-c2ccncc2)o1)N1CCN(C[C@@H](O)C[C@@H](Cc2ccccc2)C(=O)N[C@H]2c3ccccc3OC[C@H]2O)[C@H](C(=O)NCC(F)(F)F)C1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL3706620",
+          "assay_chembl_id": "CHEMBL666013",
+          "standard_type": "IC50",
+          "normalized_value_nM": 10.0,
+          "pchembl_value": 8.0,
+          "source_note": "ChEMBL curated CYP3A4 inhibitor (CHEMBL3706620, IC50=10.0 nM, pChEMBL=8.00, assay=CHEMBL666013)"
+        },
+        {
+          "name": "CHEMBL3706622",
+          "smiles": "CC(C)(c1ncc(-c2cnccc2Cl)o1)N1CCN(C[C@@H](O)C[C@@H](Cc2ccccc2)C(=O)N[C@H]2c3ccccc3OC[C@H]2O)[C@H](C(=O)NCC(F)(F)F)C1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL3706622",
+          "assay_chembl_id": "CHEMBL666017",
+          "standard_type": "IC50",
+          "normalized_value_nM": 40.0,
+          "pchembl_value": 7.4,
+          "source_note": "ChEMBL curated CYP3A4 inhibitor (CHEMBL3706622, IC50=40.0 nM, pChEMBL=7.40, assay=CHEMBL666017)"
+        },
+        {
+          "name": "CHEMBL3706615",
+          "smiles": "COc1cncc(-c2cnc(C(C)(C)N3CCN(C[C@@H](O)C[C@@H](Cc4ccccc4)C(=O)N[C@H]4c5ccccc5OC[C@H]4O)[C@H](C(=O)NCC(F)(F)F)C3)o2)c1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL3706615",
+          "assay_chembl_id": "CHEMBL666017",
+          "standard_type": "IC50",
+          "normalized_value_nM": 40.0,
+          "pchembl_value": 7.4,
+          "source_note": "ChEMBL curated CYP3A4 inhibitor (CHEMBL3706615, IC50=40.0 nM, pChEMBL=7.40, assay=CHEMBL666017)"
+        },
+        {
+          "name": "CHEMBL127589",
+          "smiles": "O=C(N[C@H]1c2ccccc2OC[C@H]1O)[C@H](Cc1cccnc1)C[C@H](O)CN1CCN(Cc2ccn(-c3ccc(Cl)cc3)c2)C[C@H]1C(=O)NCC(F)(F)F",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL127589",
+          "assay_chembl_id": "CHEMBL666014",
+          "standard_type": "IC50",
+          "normalized_value_nM": 50.0,
+          "pchembl_value": 7.3,
+          "source_note": "ChEMBL curated CYP3A4 inhibitor (CHEMBL127589, IC50=50.0 nM, pChEMBL=7.30, assay=CHEMBL666014)"
+        },
+        {
+          "name": "CHEMBL334379",
+          "smiles": "O=C(N[C@H]1c2ccccc2OC[C@H]1O)[C@H](Cc1cccnc1)C[C@H](O)CN1CCN(Cc2ccn(-c3ccc(F)c(F)c3F)c2)C[C@H]1C(=O)NCC(F)(F)F",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL334379",
+          "assay_chembl_id": "CHEMBL666014",
+          "standard_type": "IC50",
+          "normalized_value_nM": 50.0,
+          "pchembl_value": 7.3,
+          "source_note": "ChEMBL curated CYP3A4 inhibitor (CHEMBL334379, IC50=50.0 nM, pChEMBL=7.30, assay=CHEMBL666014)"
+        },
+        {
+          "name": "CHEMBL168538",
+          "smiles": "Cc1cc(C)cc(-c2[nH]c3ccc(C(C)(C)C(=O)N4CC5CCC4CC5)cc3c2[C@H](C)CNCCc2ccc3[nH]cnc3c2)c1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL168538",
+          "assay_chembl_id": "CHEMBL666007",
+          "standard_type": "IC50",
+          "normalized_value_nM": 100.0,
+          "pchembl_value": 7.0,
+          "source_note": "ChEMBL curated CYP3A4 inhibitor (CHEMBL168538, IC50=100.0 nM, pChEMBL=7.00, assay=CHEMBL666007)"
+        },
+        {
+          "name": "CHEMBL358880",
+          "smiles": "CCCCOc1ccc(-n2cncc2C)cc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL358880",
+          "assay_chembl_id": "CHEMBL666009",
+          "standard_type": "IC50",
+          "normalized_value_nM": 116.0,
+          "pchembl_value": 6.94,
+          "source_note": "ChEMBL curated CYP3A4 inhibitor (CHEMBL358880, IC50=116.0 nM, pChEMBL=6.94, assay=CHEMBL666009)"
+        },
+        {
+          "name": "CHEMBL283255",
+          "smiles": "NC(=O)c1cccc2c1c1ncnc(N3CCN(CCc4ccc(F)c(F)c4)CC3)c1n2Cc1ccncc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL283255",
+          "assay_chembl_id": "CHEMBL664805",
+          "standard_type": "IC50",
+          "normalized_value_nM": 200.0,
+          "pchembl_value": 6.7,
+          "source_note": "ChEMBL curated CYP3A4 inhibitor (CHEMBL283255, IC50=200.0 nM, pChEMBL=6.70, assay=CHEMBL664805)"
+        },
+        {
+          "name": "CHEMBL287400",
+          "smiles": "Cc1cc(C(N)=O)c2c3ncnc(N4CCN(CCc5ccc(F)c(F)c5)CC4)c3n(C)c2n1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL287400",
+          "assay_chembl_id": "CHEMBL664805",
+          "standard_type": "IC50",
+          "normalized_value_nM": 210.0,
+          "pchembl_value": 6.68,
+          "source_note": "ChEMBL curated CYP3A4 inhibitor (CHEMBL287400, IC50=210.0 nM, pChEMBL=6.68, assay=CHEMBL664805)"
+        },
+        {
+          "name": "CHEMBL115876",
+          "smiles": "c1ccc(CCCOc2ccc(-n3ccnc3)cc2)nc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL115876",
+          "assay_chembl_id": "CHEMBL663952",
+          "standard_type": "IC50",
+          "normalized_value_nM": 252.0,
+          "pchembl_value": 6.6,
+          "source_note": "ChEMBL curated CYP3A4 inhibitor (CHEMBL115876, IC50=252.0 nM, pChEMBL=6.60, assay=CHEMBL663952)"
         }
-      ]
+      ],
+      "organs_data_status": "hpa_ihc_curated",
+      "ensembl_id": "ENSG00000160868",
+      "target_chembl_id": "CHEMBL340",
+      "hpa_metadata": {
+        "gene_symbol": "CYP3A4",
+        "rna_tissue_specificity": "Tissue enriched",
+        "rna_tissue_distribution": "Detected in some",
+        "tissue_expression_cluster": "Cluster 45: Liver - Metabolism & Coagulation",
+        "ihc_levels": {
+          "organ-lungs": {
+            "Bronchus": "not detected",
+            "Lung": "not detected"
+          },
+          "organ-brain": {
+            "Caudate": "not detected",
+            "Cerebellum": "not detected",
+            "Cerebral cortex": "not detected",
+            "Hippocampus": "not detected"
+          },
+          "organ-gi": {
+            "Colon": "high",
+            "Duodenum": "high",
+            "Rectum": "not detected",
+            "Small intestine": "high",
+            "Stomach 1": "not detected",
+            "Stomach 2": "not detected"
+          },
+          "organ-heart": {
+            "Heart muscle": "not detected"
+          },
+          "organ-kidney": {
+            "Kidney": "not detected"
+          },
+          "organ-liver": {
+            "Liver": "high"
+          }
+        }
+      }
     },
     {
       "uniprot_id": "P10635",
       "symbol": "CYP2D6",
       "name": "Cytochrome P450 2D6",
       "role": "biotransformation",
-      "data_status": "mock_seed",
+      "data_status": "chembl_hpa_curated",
       "organs": {
-        "organ-liver": 1.0,
-        "organ-brain": 0.25
+        "organ-gi": 0.3,
+        "organ-liver": 1.0
       },
       "reference_ligands": [
         {
           "name": "Quinidine",
-          "smiles": "COc1ccc2nccc([C@H](O)[C@H]3C[C@@H]4CCN3C[C@@H]4C=C)c2c1",
+          "smiles": "C=C[C@H]1CN2CC[C@H]1C[C@@H]2[C@@H](O)c1ccnc2ccc(OC)cc12",
           "action": "inhibitor",
-          "data_status": "mock_seed",
-          "source_note": "Prototypical potent CYP2D6 inhibitor (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Prototypical potent CYP2D6 inhibitor (curated clinical probe; validate in ChEMBL)"
         },
         {
           "name": "Fluoxetine",
-          "smiles": "CNCCC(Oc1ccc(C(F)(F)F)cc1)c2ccccc2",
+          "smiles": "CNCCC(Oc1ccc(C(F)(F)F)cc1)c1ccccc1",
           "action": "inhibitor",
-          "data_status": "mock_seed",
-          "source_note": "SSRI CYP2D6 inhibitor (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "SSRI CYP2D6 inhibitor (curated clinical probe; validate in ChEMBL)"
         },
         {
           "name": "Dextromethorphan",
-          "smiles": "COc1ccc2c(c1)[C@@]34CCCC[C@@H]3[C@@H](C2)N(C)CC4",
+          "smiles": "COc1ccc2c(c1)[C@@]13CCCC[C@@H]1[C@@H](C2)N(C)CC3",
           "action": "substrate",
-          "data_status": "mock_seed",
-          "source_note": "Prototypical CYP2D6 probe substrate (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Prototypical CYP2D6 probe substrate (curated clinical probe; validate in ChEMBL)"
         },
         {
           "name": "Codeine",
-          "smiles": "COc1ccc2C[C@H]3N(C)CC[C@@]45[C@@H](Oc1c24)[C@H](O)C=C[C@@H]35",
+          "smiles": "COc1ccc2c3c1O[C@H]1[C@H](O)C=C[C@H]4[C@@H](C2)N(C)CC[C@@]341",
           "action": "substrate",
-          "data_status": "mock_seed",
-          "source_note": "CYP2D6 O-demethylation substrate (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "CYP2D6 O-demethylation substrate (curated clinical probe; validate in ChEMBL)"
+        },
+        {
+          "name": "BUCINDOLOL",
+          "smiles": "CC(C)(Cc1c[nH]c2ccccc12)NCC(O)COc1ccccc1C#N",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL321582",
+          "assay_chembl_id": "CHEMBL832148",
+          "standard_type": "IC50",
+          "normalized_value_nM": 50.0,
+          "pchembl_value": 7.3,
+          "source_note": "ChEMBL curated CYP2D6 inhibitor (CHEMBL321582, IC50=50.0 nM, pChEMBL=7.30, assay=CHEMBL832148)"
+        },
+        {
+          "name": "QUININE",
+          "smiles": "C=C[C@H]1CN2CC[C@H]1C[C@H]2[C@H](O)c1ccnc2ccc(OC)cc12",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL170",
+          "assay_chembl_id": "CHEMBL663531",
+          "standard_type": "IC50",
+          "normalized_value_nM": 610.0,
+          "pchembl_value": 6.21,
+          "source_note": "ChEMBL curated CYP2D6 inhibitor (CHEMBL170, IC50=610.0 nM, pChEMBL=6.21, assay=CHEMBL663531)"
+        },
+        {
+          "name": "CHEMBL179332",
+          "smiles": "CC(C)(Cc1c[nH]c2ccccc12)NCC(O)COc1cccc2ccccc12",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL179332",
+          "assay_chembl_id": "CHEMBL832148",
+          "standard_type": "IC50",
+          "normalized_value_nM": 30.0,
+          "pchembl_value": 7.52,
+          "source_note": "ChEMBL curated CYP2D6 inhibitor (CHEMBL179332, IC50=30.0 nM, pChEMBL=7.52, assay=CHEMBL832148)"
+        },
+        {
+          "name": "CHEMBL95499",
+          "smiles": "CC(C)(Cc1c[nH]c2ccccc12)NCC(O)COc1ccccc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL95499",
+          "assay_chembl_id": "CHEMBL832148",
+          "standard_type": "IC50",
+          "normalized_value_nM": 30.0,
+          "pchembl_value": 7.52,
+          "source_note": "ChEMBL curated CYP2D6 inhibitor (CHEMBL95499, IC50=30.0 nM, pChEMBL=7.52, assay=CHEMBL832148)"
+        },
+        {
+          "name": "CHEMBL367605",
+          "smiles": "C=CCN(CC(O)COc1ccccc1C#N)C(C)(C)Cc1cc2ccccc2[nH]1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL367605",
+          "assay_chembl_id": "CHEMBL832148",
+          "standard_type": "IC50",
+          "normalized_value_nM": 40.0,
+          "pchembl_value": 7.4,
+          "source_note": "ChEMBL curated CYP2D6 inhibitor (CHEMBL367605, IC50=40.0 nM, pChEMBL=7.40, assay=CHEMBL832148)"
+        },
+        {
+          "name": "CHEMBL178206",
+          "smiles": "CCc1ncnc2cc(OCC(O)CNC(C)(C)Cc3cc4ccccc4[nH]3)c(OC)cc12",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL178206",
+          "assay_chembl_id": "CHEMBL832148",
+          "standard_type": "IC50",
+          "normalized_value_nM": 40.0,
+          "pchembl_value": 7.4,
+          "source_note": "ChEMBL curated CYP2D6 inhibitor (CHEMBL178206, IC50=40.0 nM, pChEMBL=7.40, assay=CHEMBL832148)"
+        },
+        {
+          "name": "CHEMBL181322",
+          "smiles": "Cc1cc(OCC(O)CNC(C)(C)Cc2cc3ccccc3[nH]2)ccc1S(C)(=O)=O",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL181322",
+          "assay_chembl_id": "CHEMBL832148",
+          "standard_type": "IC50",
+          "normalized_value_nM": 40.0,
+          "pchembl_value": 7.4,
+          "source_note": "ChEMBL curated CYP2D6 inhibitor (CHEMBL181322, IC50=40.0 nM, pChEMBL=7.40, assay=CHEMBL832148)"
+        },
+        {
+          "name": "CHEMBL178100",
+          "smiles": "CC(C)(Cc1c[nH]c2ccccc12)NCC(O)COc1c(C#N)ccc2ccccc12",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL178100",
+          "assay_chembl_id": "CHEMBL832148",
+          "standard_type": "IC50",
+          "normalized_value_nM": 50.0,
+          "pchembl_value": 7.3,
+          "source_note": "ChEMBL curated CYP2D6 inhibitor (CHEMBL178100, IC50=50.0 nM, pChEMBL=7.30, assay=CHEMBL832148)"
+        },
+        {
+          "name": "CHEMBL179338",
+          "smiles": "CC(C)(Cc1c[nH]c2ccccc12)NCC(O)COc1ccc(F)cc1C#N",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL179338",
+          "assay_chembl_id": "CHEMBL832148",
+          "standard_type": "IC50",
+          "normalized_value_nM": 50.0,
+          "pchembl_value": 7.3,
+          "source_note": "ChEMBL curated CYP2D6 inhibitor (CHEMBL179338, IC50=50.0 nM, pChEMBL=7.30, assay=CHEMBL832148)"
+        },
+        {
+          "name": "CHEMBL361947",
+          "smiles": "CC(C)(Cc1csc2ccccc12)NCC(O)COc1ccccc1C#N",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL361947",
+          "assay_chembl_id": "CHEMBL832148",
+          "standard_type": "IC50",
+          "normalized_value_nM": 50.0,
+          "pchembl_value": 7.3,
+          "source_note": "ChEMBL curated CYP2D6 inhibitor (CHEMBL361947, IC50=50.0 nM, pChEMBL=7.30, assay=CHEMBL832148)"
+        },
+        {
+          "name": "CHEMBL317164",
+          "smiles": "COc1ccc2[nH]cc(CC(C)(C)NCC(O)COc3ccccc3C#N)c2c1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL317164",
+          "assay_chembl_id": "CHEMBL832148",
+          "standard_type": "IC50",
+          "normalized_value_nM": 50.0,
+          "pchembl_value": 7.3,
+          "source_note": "ChEMBL curated CYP2D6 inhibitor (CHEMBL317164, IC50=50.0 nM, pChEMBL=7.30, assay=CHEMBL832148)"
+        },
+        {
+          "name": "CHEMBL426596",
+          "smiles": "CC(C)(Cc1c[nH]c2ccc(O)cc12)NCC(O)COc1ccccc1C#N",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL426596",
+          "assay_chembl_id": "CHEMBL832148",
+          "standard_type": "IC50",
+          "normalized_value_nM": 80.0,
+          "pchembl_value": 7.1,
+          "source_note": "ChEMBL curated CYP2D6 inhibitor (CHEMBL426596, IC50=80.0 nM, pChEMBL=7.10, assay=CHEMBL832148)"
         }
-      ]
+      ],
+      "organs_data_status": "hpa_ihc_curated",
+      "ensembl_id": "ENSG00000100197",
+      "target_chembl_id": "CHEMBL289",
+      "hpa_metadata": {
+        "gene_symbol": "CYP2D6",
+        "rna_tissue_specificity": "Tissue enriched",
+        "rna_tissue_distribution": "Detected in some",
+        "tissue_expression_cluster": "Cluster 31: Liver - Metabolism & Coagulation",
+        "ihc_levels": {
+          "organ-lungs": {
+            "Bronchus": "not detected",
+            "Lung": "not detected"
+          },
+          "organ-brain": {
+            "Caudate": "not detected",
+            "Cerebellum": "not detected",
+            "Cerebral cortex": "not detected",
+            "Hippocampus": "not detected"
+          },
+          "organ-gi": {
+            "Colon": "not detected",
+            "Duodenum": "not detected",
+            "Rectum": "not detected",
+            "Small intestine": "low",
+            "Stomach 1": "not detected",
+            "Stomach 2": "not detected"
+          },
+          "organ-heart": {
+            "Heart muscle": "not detected"
+          },
+          "organ-kidney": {
+            "Kidney": "not detected"
+          },
+          "organ-liver": {
+            "Liver": "high"
+          }
+        }
+      }
     },
     {
       "uniprot_id": "P11712",
       "symbol": "CYP2C9",
       "name": "Cytochrome P450 2C9",
       "role": "biotransformation",
-      "data_status": "mock_seed",
+      "data_status": "chembl_hpa_curated",
       "organs": {
-        "organ-liver": 1.0,
-        "organ-gi": 0.35
+        "organ-gi": 0.65,
+        "organ-liver": 1.0
       },
       "reference_ligands": [
         {
           "name": "Sulfaphenazole",
-          "smiles": "Nc1ccc(S(=O)(=O)Nc2ccnn2-c3ccccc3)cc1",
+          "smiles": "Nc1ccc(S(=O)(=O)Nc2ccnn2-c2ccccc2)cc1",
           "action": "inhibitor",
-          "data_status": "mock_seed",
-          "source_note": "Selective CYP2C9 inhibitor (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Selective CYP2C9 inhibitor (curated clinical probe; validate in ChEMBL)"
         },
         {
           "name": "Fluconazole",
-          "smiles": "OC(Cn1cncn1)(Cn2cncn2)c3ccc(F)cc3F",
+          "smiles": "OC(Cn1cncn1)(Cn1cncn1)c1ccc(F)cc1F",
           "action": "inhibitor",
-          "data_status": "mock_seed",
-          "source_note": "Azole CYP2C9 inhibitor (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Azole CYP2C9 inhibitor (curated clinical probe; validate in ChEMBL)"
         },
         {
           "name": "Warfarin",
-          "smiles": "CC(=O)CC(c1ccccc1)c2c(O)c3ccccc3oc2=O",
+          "smiles": "CC(=O)CC(c1ccccc1)c1c(O)c2ccccc2oc1=O",
           "action": "substrate",
-          "data_status": "mock_seed",
-          "source_note": "Narrow-therapeutic-index CYP2C9 substrate (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Narrow-therapeutic-index CYP2C9 substrate (curated clinical probe; validate in ChEMBL)"
         },
         {
           "name": "Diclofenac",
-          "smiles": "O=C(O)Cc1ccccc1Nc2c(Cl)cccc2Cl",
+          "smiles": "O=C(O)Cc1ccccc1Nc1c(Cl)cccc1Cl",
           "action": "substrate",
-          "data_status": "mock_seed",
-          "source_note": "NSAID CYP2C9 probe substrate (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "NSAID CYP2C9 probe substrate (curated clinical probe; validate in ChEMBL)"
+        },
+        {
+          "name": "CHEMBL8332",
+          "smiles": "CC(C)(C)c1ccc(S(=O)(=O)N2Cc3ccccc3N(Cc3c[nH]cn3)C(CCc3ccccc3)C2)cc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL8332",
+          "assay_chembl_id": "CHEMBL661226",
+          "standard_type": "IC50",
+          "normalized_value_nM": 38.0,
+          "pchembl_value": 7.42,
+          "source_note": "ChEMBL curated CYP2C9 inhibitor (CHEMBL8332, IC50=38.0 nM, pChEMBL=7.42, assay=CHEMBL661226)"
+        },
+        {
+          "name": "CHEMBL189785",
+          "smiles": "Cc1[nH]c2ccc(OC(F)(F)F)cc2c1Cc1cccc(O[C@@H](C)C(=O)O)c1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL189785",
+          "assay_chembl_id": "CHEMBL832696",
+          "standard_type": "IC50",
+          "normalized_value_nM": 50.0,
+          "pchembl_value": 7.3,
+          "source_note": "ChEMBL curated CYP2C9 inhibitor (CHEMBL189785, IC50=50.0 nM, pChEMBL=7.30, assay=CHEMBL832696)"
+        },
+        {
+          "name": "CHEMBL270996",
+          "smiles": "Cc1cc2c(F)c(Oc3ncnn4cc(OC[C@@H](C)OC(=O)CN)c(C)c34)ccc2[nH]1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL270996",
+          "assay_chembl_id": "CHEMBL935251",
+          "standard_type": "IC50",
+          "normalized_value_nM": 63.0,
+          "pchembl_value": 7.2,
+          "source_note": "ChEMBL curated CYP2C9 inhibitor (CHEMBL270996, IC50=63.0 nM, pChEMBL=7.20, assay=CHEMBL935251)"
+        },
+        {
+          "name": "CHEMBL397600",
+          "smiles": "CCOc1ccccc1-c1ccc(-c2nc3ccc(F)cc3c(N[C@@H](C)C(=O)O)c2C#N)cc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL397600",
+          "assay_chembl_id": "CHEMBL886047",
+          "standard_type": "IC50",
+          "normalized_value_nM": 66.0,
+          "pchembl_value": 7.18,
+          "source_note": "ChEMBL curated CYP2C9 inhibitor (CHEMBL397600, IC50=66.0 nM, pChEMBL=7.18, assay=CHEMBL886047)"
+        },
+        {
+          "name": "CHEMBL358880",
+          "smiles": "CCCCOc1ccc(-n2cncc2C)cc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL358880",
+          "assay_chembl_id": "CHEMBL660392",
+          "standard_type": "IC50",
+          "normalized_value_nM": 88.0,
+          "pchembl_value": 7.06,
+          "source_note": "ChEMBL curated CYP2C9 inhibitor (CHEMBL358880, IC50=88.0 nM, pChEMBL=7.06, assay=CHEMBL660392)"
+        },
+        {
+          "name": "CHEMBL112532",
+          "smiles": "CCCCOc1ccc(-n2ccnc2)cc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL112532",
+          "assay_chembl_id": "CHEMBL660392",
+          "standard_type": "IC50",
+          "normalized_value_nM": 96.0,
+          "pchembl_value": 7.02,
+          "source_note": "ChEMBL curated CYP2C9 inhibitor (CHEMBL112532, IC50=96.0 nM, pChEMBL=7.02, assay=CHEMBL660392)"
+        },
+        {
+          "name": "CHEMBL242983",
+          "smiles": "COc1ccc(CN2CCN(c3ccc(NC(=O)c4cc(OC)c(OC)cc4NC(=O)c4cnc5ccccc5c4)cc3)CC2)cc1OC",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL242983",
+          "assay_chembl_id": "CHEMBL893812",
+          "standard_type": "IC50",
+          "normalized_value_nM": 96.8,
+          "pchembl_value": 7.01,
+          "source_note": "ChEMBL curated CYP2C9 inhibitor (CHEMBL242983, IC50=96.8 nM, pChEMBL=7.01, assay=CHEMBL893812)"
+        },
+        {
+          "name": "CHEMBL113227",
+          "smiles": "c1cc(CCCOc2ccc(-n3ccnc3)cc2)ccn1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL113227",
+          "assay_chembl_id": "CHEMBL660400",
+          "standard_type": "IC50",
+          "normalized_value_nM": 101.0,
+          "pchembl_value": 7.0,
+          "source_note": "ChEMBL curated CYP2C9 inhibitor (CHEMBL113227, IC50=101.0 nM, pChEMBL=7.00, assay=CHEMBL660400)"
+        },
+        {
+          "name": "CHEMBL403977",
+          "smiles": "CC(C)(c1cc(-c2cccc(-c3ccncc3)c2)c2ncccc2c1)S(C)(=O)=O",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL403977",
+          "assay_chembl_id": "CHEMBL945013",
+          "standard_type": "IC50",
+          "normalized_value_nM": 110.0,
+          "pchembl_value": 6.96,
+          "source_note": "ChEMBL curated CYP2C9 inhibitor (CHEMBL403977, IC50=110.0 nM, pChEMBL=6.96, assay=CHEMBL945013)"
+        },
+        {
+          "name": "CHEMBL115876",
+          "smiles": "c1ccc(CCCOc2ccc(-n3ccnc3)cc2)nc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL115876",
+          "assay_chembl_id": "CHEMBL660400",
+          "standard_type": "IC50",
+          "normalized_value_nM": 129.0,
+          "pchembl_value": 6.89,
+          "source_note": "ChEMBL curated CYP2C9 inhibitor (CHEMBL115876, IC50=129.0 nM, pChEMBL=6.89, assay=CHEMBL660400)"
+        },
+        {
+          "name": "CHEMBL112592",
+          "smiles": "c1ccc(COc2ccc(-n3ccnc3)cc2)nc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL112592",
+          "assay_chembl_id": "CHEMBL660400",
+          "standard_type": "IC50",
+          "normalized_value_nM": 130.0,
+          "pchembl_value": 6.89,
+          "source_note": "ChEMBL curated CYP2C9 inhibitor (CHEMBL112592, IC50=130.0 nM, pChEMBL=6.89, assay=CHEMBL660400)"
+        },
+        {
+          "name": "CHEMBL262968",
+          "smiles": "c1cncc(CCCOc2ccc(-n3ccnc3)cc2)c1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL262968",
+          "assay_chembl_id": "CHEMBL660400",
+          "standard_type": "IC50",
+          "normalized_value_nM": 185.0,
+          "pchembl_value": 6.73,
+          "source_note": "ChEMBL curated CYP2C9 inhibitor (CHEMBL262968, IC50=185.0 nM, pChEMBL=6.73, assay=CHEMBL660400)"
         }
-      ]
+      ],
+      "organs_data_status": "hpa_ihc_curated",
+      "ensembl_id": "ENSG00000138109",
+      "target_chembl_id": "CHEMBL3397",
+      "hpa_metadata": {
+        "gene_symbol": "CYP2C9",
+        "rna_tissue_specificity": "Tissue enriched",
+        "rna_tissue_distribution": "Detected in some",
+        "tissue_expression_cluster": "Cluster 45: Liver - Metabolism & Coagulation",
+        "ihc_levels": {
+          "organ-lungs": {
+            "Bronchus": "not detected",
+            "Lung": "not detected"
+          },
+          "organ-brain": {
+            "Caudate": "not detected",
+            "Cerebellum": "not detected",
+            "Cerebral cortex": "not detected",
+            "Hippocampus": "not detected"
+          },
+          "organ-gi": {
+            "Colon": "low",
+            "Duodenum": "medium",
+            "Rectum": "not detected",
+            "Small intestine": "low",
+            "Stomach 1": "low",
+            "Stomach 2": "low"
+          },
+          "organ-heart": {
+            "Heart muscle": "not detected"
+          },
+          "organ-kidney": {
+            "Kidney": "not detected"
+          },
+          "organ-liver": {
+            "Liver": "high"
+          }
+        }
+      }
     },
     {
       "uniprot_id": "P05177",
       "symbol": "CYP1A2",
       "name": "Cytochrome P450 1A2",
       "role": "biotransformation",
-      "data_status": "mock_seed",
+      "data_status": "chembl_hpa_curated",
       "organs": {
-        "organ-liver": 1.0,
-        "organ-lungs": 0.3
+        "organ-liver": 1.0
       },
       "reference_ligands": [
         {
           "name": "Fluvoxamine",
           "smiles": "COCCCC/C(=N\\OCCN)c1ccc(C(F)(F)F)cc1",
           "action": "inhibitor",
-          "data_status": "mock_seed",
-          "source_note": "Strong CYP1A2 inhibitor (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Strong CYP1A2 inhibitor (curated clinical probe; validate in ChEMBL)"
         },
         {
           "name": "Ciprofloxacin",
           "smiles": "O=C(O)c1cn(C2CC2)c2cc(N3CCNCC3)c(F)cc2c1=O",
           "action": "inhibitor",
-          "data_status": "mock_seed",
-          "source_note": "Fluoroquinolone CYP1A2 inhibitor (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Fluoroquinolone CYP1A2 inhibitor (curated clinical probe; validate in ChEMBL)"
         },
         {
           "name": "Caffeine",
-          "smiles": "Cn1cnc2c1c(=O)n(C)c(=O)n2C",
+          "smiles": "Cn1c(=O)c2c(ncn2C)n(C)c1=O",
           "action": "substrate",
-          "data_status": "mock_seed",
-          "source_note": "Prototypical CYP1A2 probe substrate (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Prototypical CYP1A2 probe substrate (curated clinical probe; validate in ChEMBL)"
         },
         {
           "name": "Theophylline",
-          "smiles": "Cn1c2nc[nH]c2c(=O)n(C)c1=O",
+          "smiles": "Cn1c(=O)c2[nH]cnc2n(C)c1=O",
           "action": "substrate",
-          "data_status": "mock_seed",
-          "source_note": "Methylxanthine CYP1A2 substrate (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Methylxanthine CYP1A2 substrate (curated clinical probe; validate in ChEMBL)"
+        },
+        {
+          "name": "ALPHA-NAPHTHOFLAVONE",
+          "smiles": "O=c1cc(-c2ccccc2)oc2c1ccc1ccccc12",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL283196",
+          "assay_chembl_id": "CHEMBL926268",
+          "standard_type": "IC50",
+          "normalized_value_nM": 6.0,
+          "pchembl_value": 8.22,
+          "source_note": "ChEMBL curated CYP1A2 inhibitor (CHEMBL283196, IC50=6.0 nM, pChEMBL=8.22, assay=CHEMBL926268)"
+        },
+        {
+          "name": "PYRENE",
+          "smiles": "c1cc2ccc3cccc4ccc(c1)c2c34",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL279564",
+          "assay_chembl_id": "CHEMBL926268",
+          "standard_type": "IC50",
+          "normalized_value_nM": 7.0,
+          "pchembl_value": 8.15,
+          "source_note": "ChEMBL curated CYP1A2 inhibitor (CHEMBL279564, IC50=7.0 nM, pChEMBL=8.15, assay=CHEMBL926268)"
+        },
+        {
+          "name": "RUTAECARPINE",
+          "smiles": "O=c1c2ccccc2nc2n1CCc1c-2[nH]c2ccccc12",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL85139",
+          "assay_chembl_id": "CHEMBL663694",
+          "standard_type": "IC50",
+          "normalized_value_nM": 22.0,
+          "pchembl_value": 7.66,
+          "source_note": "ChEMBL curated CYP1A2 inhibitor (CHEMBL85139, IC50=22.0 nM, pChEMBL=7.66, assay=CHEMBL663694)"
+        },
+        {
+          "name": "ACACETIN",
+          "smiles": "COc1ccc(-c2cc(=O)c3c(O)cc(O)cc3o2)cc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL243664",
+          "assay_chembl_id": "CHEMBL926268",
+          "standard_type": "IC50",
+          "normalized_value_nM": 80.0,
+          "pchembl_value": 7.1,
+          "source_note": "ChEMBL curated CYP1A2 inhibitor (CHEMBL243664, IC50=80.0 nM, pChEMBL=7.10, assay=CHEMBL926268)"
+        },
+        {
+          "name": "CHEMBL112532",
+          "smiles": "CCCCOc1ccc(-n2ccnc2)cc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL112532",
+          "assay_chembl_id": "CHEMBL666159",
+          "standard_type": "IC50",
+          "normalized_value_nM": 7.0,
+          "pchembl_value": 8.15,
+          "source_note": "ChEMBL curated CYP1A2 inhibitor (CHEMBL112532, IC50=7.0 nM, pChEMBL=8.15, assay=CHEMBL666159)"
+        },
+        {
+          "name": "CHEMBL42428",
+          "smiles": "COc1cc(/C=C/c2cccs2)cc(OC)c1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL42428",
+          "assay_chembl_id": "CHEMBL663698",
+          "standard_type": "IC50",
+          "normalized_value_nM": 11.0,
+          "pchembl_value": 7.96,
+          "source_note": "ChEMBL curated CYP1A2 inhibitor (CHEMBL42428, IC50=11.0 nM, pChEMBL=7.96, assay=CHEMBL663698)"
+        },
+        {
+          "name": "CHEMBL314132",
+          "smiles": "COc1cccc2c(=O)n3c(nc12)-c1[nH]c2ccccc2c1CC3",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL314132",
+          "assay_chembl_id": "CHEMBL663694",
+          "standard_type": "IC50",
+          "normalized_value_nM": 11.0,
+          "pchembl_value": 7.96,
+          "source_note": "ChEMBL curated CYP1A2 inhibitor (CHEMBL314132, IC50=11.0 nM, pChEMBL=7.96, assay=CHEMBL663694)"
+        },
+        {
+          "name": "CHEMBL276140",
+          "smiles": "CSc1cc2c(cc1C(F)(F)F)N(C(=O)Nc1cccnc1)CC2",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL276140",
+          "assay_chembl_id": "CHEMBL663693",
+          "standard_type": "IC50",
+          "normalized_value_nM": 13.0,
+          "pchembl_value": 7.89,
+          "source_note": "ChEMBL curated CYP1A2 inhibitor (CHEMBL276140, IC50=13.0 nM, pChEMBL=7.89, assay=CHEMBL663693)"
+        },
+        {
+          "name": "CHEMBL14352",
+          "smiles": "COc1cc2c(cc1C(F)(F)F)N(C(=O)Nc1cccnc1)CC2",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL14352",
+          "assay_chembl_id": "CHEMBL666157",
+          "standard_type": "IC50",
+          "normalized_value_nM": 20.0,
+          "pchembl_value": 7.7,
+          "source_note": "ChEMBL curated CYP1A2 inhibitor (CHEMBL14352, IC50=20.0 nM, pChEMBL=7.70, assay=CHEMBL666157)"
+        },
+        {
+          "name": "CHEMBL85740",
+          "smiles": "COc1ccc2c(=O)n3c(nc2c1OC)-c1[nH]c2ccccc2c1CC3",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL85740",
+          "assay_chembl_id": "CHEMBL663694",
+          "standard_type": "IC50",
+          "normalized_value_nM": 29.0,
+          "pchembl_value": 7.54,
+          "source_note": "ChEMBL curated CYP1A2 inhibitor (CHEMBL85740, IC50=29.0 nM, pChEMBL=7.54, assay=CHEMBL663694)"
+        },
+        {
+          "name": "CHEMBL85106",
+          "smiles": "O=c1c2cc(Cl)ccc2nc2n1CCc1c-2[nH]c2ccccc12",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL85106",
+          "assay_chembl_id": "CHEMBL663694",
+          "standard_type": "IC50",
+          "normalized_value_nM": 29.0,
+          "pchembl_value": 7.54,
+          "source_note": "ChEMBL curated CYP1A2 inhibitor (CHEMBL85106, IC50=29.0 nM, pChEMBL=7.54, assay=CHEMBL663694)"
+        },
+        {
+          "name": "CHEMBL413956",
+          "smiles": "Oc1c2ccccc2nc2c3nc4ccccc4c-3ccn12",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL413956",
+          "assay_chembl_id": "CHEMBL663694",
+          "standard_type": "IC50",
+          "normalized_value_nM": 30.0,
+          "pchembl_value": 7.52,
+          "source_note": "ChEMBL curated CYP1A2 inhibitor (CHEMBL413956, IC50=30.0 nM, pChEMBL=7.52, assay=CHEMBL663694)"
         }
-      ]
+      ],
+      "organs_data_status": "hpa_ihc_curated",
+      "ensembl_id": "ENSG00000140505",
+      "target_chembl_id": "CHEMBL3356",
+      "hpa_metadata": {
+        "gene_symbol": "CYP1A2",
+        "rna_tissue_specificity": "Tissue enriched",
+        "rna_tissue_distribution": "Detected in some",
+        "tissue_expression_cluster": "Cluster 45: Liver - Metabolism & Coagulation",
+        "ihc_levels": {
+          "organ-lungs": {
+            "Bronchus": "not detected",
+            "Lung": "not detected"
+          },
+          "organ-brain": {
+            "Caudate": "not detected",
+            "Cerebellum": "not detected",
+            "Cerebral cortex": "not detected",
+            "Hippocampus": "not detected"
+          },
+          "organ-gi": {
+            "Colon": "not detected",
+            "Duodenum": "not detected",
+            "Rectum": "not detected",
+            "Small intestine": "not detected",
+            "Stomach 1": "not detected",
+            "Stomach 2": "not detected"
+          },
+          "organ-heart": {
+            "Heart muscle": "not detected"
+          },
+          "organ-kidney": {
+            "Kidney": "not detected"
+          },
+          "organ-liver": {
+            "Liver": "high"
+          }
+        }
+      }
     },
     {
       "uniprot_id": "P33261",
       "symbol": "CYP2C19",
       "name": "Cytochrome P450 2C19",
       "role": "biotransformation",
-      "data_status": "mock_seed",
+      "data_status": "chembl_hpa_curated",
       "organs": {
-        "organ-liver": 1.0,
-        "organ-gi": 0.45
+        "organ-gi": 0.65,
+        "organ-liver": 1.0
       },
       "reference_ligands": [
         {
           "name": "Omeprazole",
           "smiles": "COc1ccc2nc(S(=O)Cc3ncc(C)c(OC)c3C)[nH]c2c1",
           "action": "inhibitor",
-          "data_status": "mock_seed",
-          "source_note": "PPI CYP2C19 inhibitor (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "PPI CYP2C19 inhibitor (curated clinical probe; validate in ChEMBL)"
         },
         {
           "name": "Ticlopidine",
-          "smiles": "Clc1ccccc1CN2CCc3sccc3C2",
+          "smiles": "Clc1ccccc1CN1CCc2sccc2C1",
           "action": "inhibitor",
-          "data_status": "mock_seed",
-          "source_note": "Thienopyridine CYP2C19 inhibitor (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Thienopyridine CYP2C19 inhibitor (curated clinical probe; validate in ChEMBL)"
         },
         {
           "name": "Clopidogrel",
-          "smiles": "COC(=O)[C@H](c1ccccc1Cl)N2CCc3sccc3C2",
+          "smiles": "COC(=O)[C@H](c1ccccc1Cl)N1CCc2sccc2C1",
           "action": "substrate",
-          "data_status": "mock_seed",
-          "source_note": "CYP2C19 bioactivation prodrug substrate (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "CYP2C19 bioactivation prodrug substrate (curated clinical probe; validate in ChEMBL)"
         },
         {
           "name": "Diazepam",
-          "smiles": "CN1C(=O)CN=C(c2ccccc2)c3cc(Cl)ccc31",
+          "smiles": "CN1C(=O)CN=C(c2ccccc2)c2cc(Cl)ccc21",
           "action": "substrate",
-          "data_status": "mock_seed",
-          "source_note": "Benzodiazepine CYP2C19 substrate (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Benzodiazepine CYP2C19 substrate (curated clinical probe; validate in ChEMBL)"
+        },
+        {
+          "name": "CHEMBL112532",
+          "smiles": "CCCCOc1ccc(-n2ccnc2)cc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL112532",
+          "assay_chembl_id": "CHEMBL664322",
+          "standard_type": "IC50",
+          "normalized_value_nM": 7.0,
+          "pchembl_value": 8.15,
+          "source_note": "ChEMBL curated CYP2C19 inhibitor (CHEMBL112532, IC50=7.0 nM, pChEMBL=8.15, assay=CHEMBL664322)"
+        },
+        {
+          "name": "CHEMBL231306",
+          "smiles": "Cc1cc(-n2ccnc2)cc2[nH]c(-c3c(NCC(O)c4cccc(Cl)c4)cc[nH]c3=O)nc12",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL231306",
+          "assay_chembl_id": "CHEMBL881941",
+          "standard_type": "IC50",
+          "normalized_value_nM": 26.0,
+          "pchembl_value": 7.58,
+          "source_note": "ChEMBL curated CYP2C19 inhibitor (CHEMBL231306, IC50=26.0 nM, pChEMBL=7.58, assay=CHEMBL881941)"
+        },
+        {
+          "name": "CHEMBL551784",
+          "smiles": "CC(c1cn(C)nn1)N(Cc1ccccc1Cl)c1ccc(C#N)c(Cl)c1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL551784",
+          "assay_chembl_id": "CHEMBL1023634",
+          "standard_type": "IC50",
+          "normalized_value_nM": 40.0,
+          "pchembl_value": 7.4,
+          "source_note": "ChEMBL curated CYP2C19 inhibitor (CHEMBL551784, IC50=40.0 nM, pChEMBL=7.40, assay=CHEMBL1023634)"
+        },
+        {
+          "name": "CHEMBL2113179",
+          "smiles": "O=C(CN(c1ccc(Cl)cc1)S(=O)(=O)c1ccc(CCCO)cc1)N/N=C1\\C(=O)Nc2ccccc21",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL2113179",
+          "assay_chembl_id": "CHEMBL859750",
+          "standard_type": "IC50",
+          "normalized_value_nM": 50.0,
+          "pchembl_value": 7.3,
+          "source_note": "ChEMBL curated CYP2C19 inhibitor (CHEMBL2113179, IC50=50.0 nM, pChEMBL=7.30, assay=CHEMBL859750)"
+        },
+        {
+          "name": "CHEMBL552156",
+          "smiles": "CC(C)C(c1nncn1C)N(Cc1ccccc1Cl)c1ccc(C#N)c(Cl)c1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL552156",
+          "assay_chembl_id": "CHEMBL1023634",
+          "standard_type": "IC50",
+          "normalized_value_nM": 63.0,
+          "pchembl_value": 7.2,
+          "source_note": "ChEMBL curated CYP2C19 inhibitor (CHEMBL552156, IC50=63.0 nM, pChEMBL=7.20, assay=CHEMBL1023634)"
+        },
+        {
+          "name": "CHEMBL345544",
+          "smiles": "CCCCOc1ccc(-n2cncn2)cc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL345544",
+          "assay_chembl_id": "CHEMBL664322",
+          "standard_type": "IC50",
+          "normalized_value_nM": 68.0,
+          "pchembl_value": 7.17,
+          "source_note": "ChEMBL curated CYP2C19 inhibitor (CHEMBL345544, IC50=68.0 nM, pChEMBL=7.17, assay=CHEMBL664322)"
+        },
+        {
+          "name": "CHEMBL551782",
+          "smiles": "Cc1nc(C(C)N(Cc2ccccc2Cl)c2ccc(C#N)c(Cl)c2)cs1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL551782",
+          "assay_chembl_id": "CHEMBL1023634",
+          "standard_type": "IC50",
+          "normalized_value_nM": 67.0,
+          "pchembl_value": 7.17,
+          "source_note": "ChEMBL curated CYP2C19 inhibitor (CHEMBL551782, IC50=67.0 nM, pChEMBL=7.17, assay=CHEMBL1023634)"
+        },
+        {
+          "name": "CHEMBL564015",
+          "smiles": "CC(c1nnnn1C(C)C)N(Cc1ccccc1Cl)c1ccc(C#N)c(Cl)c1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL564015",
+          "assay_chembl_id": "CHEMBL1023634",
+          "standard_type": "IC50",
+          "normalized_value_nM": 80.0,
+          "pchembl_value": 7.1,
+          "source_note": "ChEMBL curated CYP2C19 inhibitor (CHEMBL564015, IC50=80.0 nM, pChEMBL=7.10, assay=CHEMBL1023634)"
+        },
+        {
+          "name": "CHEMBL559581",
+          "smiles": "Cc1nnc(C(C)N(Cc2ccccc2Cl)c2ccc(C#N)c(Cl)c2)o1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL559581",
+          "assay_chembl_id": "CHEMBL1023634",
+          "standard_type": "IC50",
+          "normalized_value_nM": 91.0,
+          "pchembl_value": 7.04,
+          "source_note": "ChEMBL curated CYP2C19 inhibitor (CHEMBL559581, IC50=91.0 nM, pChEMBL=7.04, assay=CHEMBL1023634)"
+        },
+        {
+          "name": "CHEMBL113018",
+          "smiles": "c1cn(-c2ccc(OCCN3CCOCC3)cc2)cn1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL113018",
+          "assay_chembl_id": "CHEMBL660382",
+          "standard_type": "IC50",
+          "normalized_value_nM": 91.0,
+          "pchembl_value": 7.04,
+          "source_note": "ChEMBL curated CYP2C19 inhibitor (CHEMBL113018, IC50=91.0 nM, pChEMBL=7.04, assay=CHEMBL660382)"
+        },
+        {
+          "name": "CHEMBL579016",
+          "smiles": "CC1(CC(=O)NCc2ccncc2)CC2(CCCCC2)OO1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL579016",
+          "assay_chembl_id": "CHEMBL1047870",
+          "standard_type": "IC50",
+          "normalized_value_nM": 100.0,
+          "pchembl_value": 7.0,
+          "source_note": "ChEMBL curated CYP2C19 inhibitor (CHEMBL579016, IC50=100.0 nM, pChEMBL=7.00, assay=CHEMBL1047870)"
+        },
+        {
+          "name": "CHEMBL397666",
+          "smiles": "Cc1cc(-n2ccnc2)cc2nc(-c3c(NCc4ccccn4)cc[nH]c3=O)[nH]c12",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL397666",
+          "assay_chembl_id": "CHEMBL887759",
+          "standard_type": "IC50",
+          "normalized_value_nM": 100.0,
+          "pchembl_value": 7.0,
+          "source_note": "ChEMBL curated CYP2C19 inhibitor (CHEMBL397666, IC50=100.0 nM, pChEMBL=7.00, assay=CHEMBL887759)"
         }
-      ]
+      ],
+      "organs_data_status": "hpa_ihc_curated",
+      "ensembl_id": "ENSG00000165841",
+      "target_chembl_id": "CHEMBL3622",
+      "hpa_metadata": {
+        "gene_symbol": "CYP2C19",
+        "rna_tissue_specificity": "Tissue enriched",
+        "rna_tissue_distribution": "Detected in some",
+        "tissue_expression_cluster": "Cluster 45: Liver - Metabolism & Coagulation",
+        "ihc_levels": {
+          "organ-lungs": {
+            "Bronchus": "not detected",
+            "Lung": "not detected"
+          },
+          "organ-brain": {
+            "Caudate": "not detected",
+            "Cerebellum": "not detected",
+            "Cerebral cortex": "not detected",
+            "Hippocampus": "not detected"
+          },
+          "organ-gi": {
+            "Colon": "low",
+            "Duodenum": "medium",
+            "Rectum": "not detected",
+            "Small intestine": "low",
+            "Stomach 1": "not detected",
+            "Stomach 2": "low"
+          },
+          "organ-heart": {
+            "Heart muscle": "not detected"
+          },
+          "organ-kidney": {
+            "Kidney": "not detected"
+          },
+          "organ-liver": {
+            "Liver": "high"
+          }
+        }
+      }
     },
     {
       "uniprot_id": "P05181",
       "symbol": "CYP2E1",
       "name": "Cytochrome P450 2E1",
       "role": "biotransformation",
-      "data_status": "mock_seed",
+      "data_status": "chembl_hpa_curated",
       "organs": {
-        "organ-liver": 1.0,
-        "organ-lungs": 0.35,
-        "organ-kidney": 0.3
+        "organ-liver": 1.0
       },
       "reference_ligands": [
         {
           "name": "Disulfiram",
           "smiles": "CCN(CC)C(=S)SSC(=S)N(CC)CC",
           "action": "inhibitor",
-          "data_status": "mock_seed",
-          "source_note": "CYP2E1 inhibitor (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "CYP2E1 inhibitor (curated clinical probe; validate in ChEMBL)"
         },
         {
           "name": "4-Methylpyrazole",
           "smiles": "Cc1cn[nH]c1",
           "action": "inhibitor",
-          "data_status": "mock_seed",
-          "source_note": "Fomepizole-related CYP2E1 inhibitor (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Fomepizole-related CYP2E1 inhibitor (curated clinical probe; validate in ChEMBL)"
         },
         {
           "name": "Acetaminophen",
           "smiles": "CC(=O)Nc1ccc(O)cc1",
           "action": "substrate",
-          "data_status": "mock_seed",
-          "source_note": "CYP2E1 bioactivation substrate forming NAPQI (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "CYP2E1 bioactivation substrate forming NAPQI (curated clinical probe; validate in ChEMBL)"
         },
         {
           "name": "Chlorzoxazone",
           "smiles": "O=c1[nH]c2ccc(Cl)cc2o1",
           "action": "substrate",
-          "data_status": "mock_seed",
-          "source_note": "Prototypical CYP2E1 probe substrate (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Prototypical CYP2E1 probe substrate (curated clinical probe; validate in ChEMBL)"
         },
         {
           "name": "Isoniazid",
           "smiles": "NNC(=O)c1ccncc1",
           "action": "inducer",
-          "data_status": "mock_seed",
-          "source_note": "CYP2E1 inducer and reactive-metabolite hepatotoxin (seed; validate in ChEMBL/FDA)"
+          "data_status": "fda_probe_curated",
+          "source_note": "CYP2E1 inducer and reactive-metabolite hepatotoxin (curated clinical probe; validate in ChEMBL/FDA)"
+        },
+        {
+          "name": "DITIOCARB",
+          "smiles": "CCN(CC)C(=S)S",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL961",
+          "assay_chembl_id": "CHEMBL3887494",
+          "standard_type": "IC50",
+          "normalized_value_nM": 850.0,
+          "pchembl_value": 6.07,
+          "source_note": "ChEMBL curated CYP2E1 inhibitor (CHEMBL961, IC50=850.0 nM, pChEMBL=6.07, assay=CHEMBL3887494)"
+        },
+        {
+          "name": "CHEMBL214784",
+          "smiles": "SCc1ccc(-c2cccnc2)o1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL214784",
+          "assay_chembl_id": "CHEMBL4422410",
+          "standard_type": "IC50",
+          "normalized_value_nM": 90.0,
+          "pchembl_value": 7.05,
+          "source_note": "ChEMBL curated CYP2E1 inhibitor (CHEMBL214784, IC50=90.0 nM, pChEMBL=7.05, assay=CHEMBL4422410)"
+        },
+        {
+          "name": "CHEMBL4161819",
+          "smiles": "CCc1ccncc1-c1ccc(CN)s1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL4161819",
+          "assay_chembl_id": "CHEMBL4150907",
+          "standard_type": "IC50",
+          "normalized_value_nM": 230.0,
+          "pchembl_value": 6.64,
+          "source_note": "ChEMBL curated CYP2E1 inhibitor (CHEMBL4161819, IC50=230.0 nM, pChEMBL=6.64, assay=CHEMBL4150907)"
+        },
+        {
+          "name": "CHEMBL386124",
+          "smiles": "CC(=O)SCc1ccc(-c2cccnc2)o1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL386124",
+          "assay_chembl_id": "CHEMBL4422410",
+          "standard_type": "IC50",
+          "normalized_value_nM": 440.0,
+          "pchembl_value": 6.36,
+          "source_note": "ChEMBL curated CYP2E1 inhibitor (CHEMBL386124, IC50=440.0 nM, pChEMBL=6.36, assay=CHEMBL4422410)"
+        },
+        {
+          "name": "CHEMBL178780",
+          "smiles": "c1ccc(Cn2cnc(-c3cccnc3)c2)cc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL178780",
+          "assay_chembl_id": "CHEMBL829415",
+          "standard_type": "IC50",
+          "normalized_value_nM": 580.0,
+          "pchembl_value": 6.24,
+          "source_note": "ChEMBL curated CYP2E1 inhibitor (CHEMBL178780, IC50=580.0 nM, pChEMBL=6.24, assay=CHEMBL829415)"
+        },
+        {
+          "name": "CHEMBL9737",
+          "smiles": "O=C(O)CC(NC(=O)CNC(=O)CCCNc1ccccn1)c1cccc([N+](=O)[O-])c1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL9737",
+          "assay_chembl_id": "CHEMBL3887125",
+          "standard_type": "IC50",
+          "normalized_value_nM": 850.0,
+          "pchembl_value": 6.07,
+          "source_note": "ChEMBL curated CYP2E1 inhibitor (CHEMBL9737, IC50=850.0 nM, pChEMBL=6.07, assay=CHEMBL3887125)"
+        },
+        {
+          "name": "CHEMBL178711",
+          "smiles": "c1cncc(-c2ccc(CNCc3ccc(-c4cccnc4)s3)s2)c1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL178711",
+          "assay_chembl_id": "CHEMBL829415",
+          "standard_type": "IC50",
+          "normalized_value_nM": 860.0,
+          "pchembl_value": 6.07,
+          "source_note": "ChEMBL curated CYP2E1 inhibitor (CHEMBL178711, IC50=860.0 nM, pChEMBL=6.07, assay=CHEMBL829415)"
+        },
+        {
+          "name": "CHEMBL4173133",
+          "smiles": "CCc1ccncc1-c1ccc(CN)o1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL4173133",
+          "assay_chembl_id": "CHEMBL4150907",
+          "standard_type": "IC50",
+          "normalized_value_nM": 920.0,
+          "pchembl_value": 6.04,
+          "source_note": "ChEMBL curated CYP2E1 inhibitor (CHEMBL4173133, IC50=920.0 nM, pChEMBL=6.04, assay=CHEMBL4150907)"
         }
-      ]
+      ],
+      "organs_data_status": "hpa_ihc_curated",
+      "ensembl_id": "ENSG00000130649",
+      "target_chembl_id": "CHEMBL5281",
+      "hpa_metadata": {
+        "gene_symbol": "CYP2E1",
+        "rna_tissue_specificity": "Tissue enriched",
+        "rna_tissue_distribution": "Detected in many",
+        "tissue_expression_cluster": "Cluster 45: Liver - Metabolism & Coagulation",
+        "ihc_levels": {
+          "organ-lungs": {
+            "Bronchus": "not detected",
+            "Lung": "not detected"
+          },
+          "organ-brain": {
+            "Caudate": "not detected",
+            "Cerebellum": "not detected",
+            "Cerebral cortex": "not detected",
+            "Hippocampus": "not detected"
+          },
+          "organ-gi": {
+            "Colon": "not detected",
+            "Duodenum": "not detected",
+            "Rectum": "not detected",
+            "Small intestine": "not detected",
+            "Stomach 1": "not detected",
+            "Stomach 2": "not detected"
+          },
+          "organ-heart": {
+            "Heart muscle": "not detected"
+          },
+          "organ-kidney": {
+            "Kidney": "not detected"
+          },
+          "organ-liver": {
+            "Liver": "high"
+          }
+        }
+      }
     },
     {
       "uniprot_id": "P22309",
       "symbol": "UGT1A1",
       "name": "UDP-Glucuronosyltransferase 1A1",
       "role": "biotransformation",
-      "data_status": "mock_seed",
+      "data_status": "chembl_curated_hpa_fallback",
       "organs": {
         "organ-liver": 1.0,
         "organ-gi": 0.55,
@@ -332,40 +1379,86 @@
       "reference_ligands": [
         {
           "name": "Atazanavir",
-          "smiles": "COC(=O)N[C@H](C(=O)N[C@@H](Cc1ccccc1)[C@@H](O)CN(Cc2ccc(-c3ccccn3)cc2)NC(=O)[C@@H](NC(=O)OC)C(C)(C)C)C(C)(C)C",
+          "smiles": "COC(=O)N[C@H](C(=O)N[C@@H](Cc1ccccc1)[C@@H](O)CN(Cc1ccc(-c2ccccn2)cc1)NC(=O)[C@@H](NC(=O)OC)C(C)(C)C)C(C)(C)C",
           "action": "inhibitor",
-          "data_status": "mock_seed",
-          "source_note": "UGT1A1 inhibitor (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "UGT1A1 inhibitor (curated clinical probe; validate in ChEMBL)"
         },
         {
           "name": "Erlotinib",
-          "smiles": "COCCOc1cc2ncnc(Nc3cccc(C#C)c3)c2cc1OCCOC",
+          "smiles": "C#Cc1cccc(Nc2ncnc3cc(OCCOC)c(OCCOC)cc23)c1",
           "action": "inhibitor",
-          "data_status": "mock_seed",
-          "source_note": "Kinase inhibitor inhibiting UGT1A1 (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Kinase inhibitor inhibiting UGT1A1 (curated clinical probe; validate in ChEMBL)"
         },
         {
           "name": "SN-38",
           "smiles": "CCc1c2c(nc3ccc(O)cc13)-c1cc3c(c(=O)n1C2)COC(=O)[C@]3(O)CC",
           "action": "substrate",
-          "data_status": "mock_seed",
-          "source_note": "Irinotecan active metabolite glucuronidated by UGT1A1 (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Irinotecan active metabolite glucuronidated by UGT1A1 (curated clinical probe; validate in ChEMBL)"
         },
         {
           "name": "Estradiol",
-          "smiles": "C[C@]12CC[C@H]3[C@@H](CCc4cc(O)ccc34)[C@@H]1CC[C@@H]2O",
+          "smiles": "C[C@]12CC[C@@H]3c4ccc(O)cc4CC[C@H]3[C@@H]1CC[C@@H]2O",
           "action": "substrate",
-          "data_status": "mock_seed",
-          "source_note": "Endogenous UGT1A1 substrate (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Endogenous UGT1A1 substrate (curated clinical probe; validate in ChEMBL)"
+        },
+        {
+          "name": "LICOAGROCHACONE A",
+          "smiles": "C=CC(C)(C)c1cc(/C=C/C(=O)c2ccc(O)cc2)c(OC)cc1O",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL139702",
+          "assay_chembl_id": "CHEMBL4623296",
+          "standard_type": "IC50",
+          "normalized_value_nM": 970.0,
+          "pchembl_value": 6.01,
+          "source_note": "ChEMBL curated UGT1A1 inhibitor (CHEMBL139702, IC50=970.0 nM, pChEMBL=6.01, assay=CHEMBL4623296)"
+        },
+        {
+          "name": "CHEMBL5179012",
+          "smiles": "COC(=O)N[C@H](C(=O)N[C@@H](Cc1ccccc1)[C@H](CN(Cc1ccc(-c2ccccn2)cc1)NC(=O)[C@@H](NC(=O)OC)C(C)(C)C)OC(=O)OC(OC(=O)[C@H](N)C(C)C)C(C)C)C(C)(C)C",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL5179012",
+          "assay_chembl_id": "CHEMBL5142486",
+          "standard_type": "IC50",
+          "normalized_value_nM": 1000.0,
+          "pchembl_value": 6.0,
+          "source_note": "ChEMBL curated UGT1A1 inhibitor (CHEMBL5179012, IC50=1000.0 nM, pChEMBL=6.00, assay=CHEMBL5142486)"
+        },
+        {
+          "name": "CHEMBL4227228",
+          "smiles": "Cc1ccc(-c2cc(C(=O)N[C@H](C)c3ccc(F)cn3)cc(C3=NO[C@H](c4ccccn4)C3)c2)nc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL4227228",
+          "assay_chembl_id": "CHEMBL4222588",
+          "standard_type": "IC50",
+          "normalized_value_nM": 1000.0,
+          "pchembl_value": 6.0,
+          "source_note": "ChEMBL curated UGT1A1 inhibitor (CHEMBL4227228, IC50=1000.0 nM, pChEMBL=6.00, assay=CHEMBL4222588)"
         }
-      ]
+      ],
+      "organs_data_status": "hpa_ihc_absent_literature_fallback",
+      "ensembl_id": "ENSG00000241635",
+      "target_chembl_id": "CHEMBL1287617",
+      "hpa_metadata": {
+        "gene_symbol": "UGT1A1",
+        "rna_tissue_specificity": "Group enriched",
+        "rna_tissue_distribution": "Detected in some",
+        "tissue_expression_cluster": "Cluster 45: Liver - Metabolism & Coagulation",
+        "ihc_levels": {}
+      }
     },
     {
       "uniprot_id": "P22303",
       "symbol": "AChE",
       "name": "Acetylcholinesterase",
       "role": "toxicity_target",
-      "data_status": "mock_seed",
+      "data_status": "chembl_curated_hpa_fallback",
       "organs": {
         "organ-brain": 1.0,
         "organ-heart": 0.45,
@@ -375,196 +1468,1079 @@
       "reference_ligands": [
         {
           "name": "Donepezil",
-          "smiles": "COc1cc2CC(CC3CCN(Cc4ccccc4)CC3)C(=O)c2cc1OC",
+          "smiles": "COc1cc2c(cc1OC)C(=O)C(CC1CCN(Cc3ccccc3)CC1)C2",
           "action": "inhibitor",
-          "data_status": "mock_seed",
-          "source_note": "Reversible CNS AChE inhibitor (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Reversible CNS AChE inhibitor (curated clinical probe; validate in ChEMBL)"
         },
         {
           "name": "Rivastigmine",
           "smiles": "CCN(C)C(=O)Oc1cccc([C@H](C)N(C)C)c1",
           "action": "inhibitor",
-          "data_status": "mock_seed",
-          "source_note": "Carbamate AChE inhibitor (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Carbamate AChE inhibitor (curated clinical probe; validate in ChEMBL)"
         },
         {
           "name": "Paraoxon",
           "smiles": "CCOP(=O)(OCC)Oc1ccc([N+](=O)[O-])cc1",
           "action": "inhibitor",
-          "data_status": "mock_seed",
-          "source_note": "Organophosphate AChE neurotoxicant (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Organophosphate AChE neurotoxicant (curated clinical probe; validate in ChEMBL)"
         },
         {
           "name": "Acetylcholine",
           "smiles": "CC(=O)OCC[N+](C)(C)C",
           "action": "substrate",
-          "data_status": "mock_seed",
-          "source_note": "Endogenous AChE substrate (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Endogenous AChE substrate (curated clinical probe; validate in ChEMBL)"
+        },
+        {
+          "name": "PHYSOSTIGMINE",
+          "smiles": "CNC(=O)Oc1ccc2c(c1)[C@]1(C)CCN(C)[C@@H]1N2C",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL94",
+          "assay_chembl_id": "CHEMBL645001",
+          "standard_type": "IC50",
+          "normalized_value_nM": 30.0,
+          "pchembl_value": 7.52,
+          "source_note": "ChEMBL curated AChE inhibitor (CHEMBL94, IC50=30.0 nM, pChEMBL=7.52, assay=CHEMBL645001)"
+        },
+        {
+          "name": "EPTASTIGMINE",
+          "smiles": "CCCCCCCNC(=O)Oc1ccc2c(c1)[C@]1(C)CCN(C)[C@@H]1N2C",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL433041",
+          "assay_chembl_id": "CHEMBL645001",
+          "standard_type": "IC50",
+          "normalized_value_nM": 290.0,
+          "pchembl_value": 6.54,
+          "source_note": "ChEMBL curated AChE inhibitor (CHEMBL433041, IC50=290.0 nM, pChEMBL=6.54, assay=CHEMBL645001)"
+        },
+        {
+          "name": "RANITIDINE",
+          "smiles": "CNC(=C[N+](=O)[O-])NCCSCc1ccc(CN(C)C)o1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL1790041",
+          "assay_chembl_id": "CHEMBL636834",
+          "standard_type": "IC50",
+          "normalized_value_nM": 650.0,
+          "pchembl_value": 6.19,
+          "source_note": "ChEMBL curated AChE inhibitor (CHEMBL1790041, IC50=650.0 nM, pChEMBL=6.19, assay=CHEMBL636834)"
+        },
+        {
+          "name": "CHEMBL130666",
+          "smiles": "CSc1nc(-c2ccc(Cl)cc2)nn1C(=O)N1CCCCC1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL130666",
+          "assay_chembl_id": "CHEMBL643384",
+          "standard_type": "IC50",
+          "normalized_value_nM": 26.0,
+          "pchembl_value": 7.58,
+          "source_note": "ChEMBL curated AChE inhibitor (CHEMBL130666, IC50=26.0 nM, pChEMBL=7.58, assay=CHEMBL643384)"
+        },
+        {
+          "name": "CHEMBL154211",
+          "smiles": "N#CC(C#N)=C1NCCN1CCNCc1ccc(CN2CCCCC2)o1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL154211",
+          "assay_chembl_id": "CHEMBL636834",
+          "standard_type": "IC50",
+          "normalized_value_nM": 30.0,
+          "pchembl_value": 7.52,
+          "source_note": "ChEMBL curated AChE inhibitor (CHEMBL154211, IC50=30.0 nM, pChEMBL=7.52, assay=CHEMBL636834)"
+        },
+        {
+          "name": "CHEMBL62664",
+          "smiles": "CN1CC[C@@]2(C)c3cc(OC(=O)NCCCCCCCCCCCN4CCOCC4)ccc3N(C)[C@@H]12",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL62664",
+          "assay_chembl_id": "CHEMBL645001",
+          "standard_type": "IC50",
+          "normalized_value_nM": 40.0,
+          "pchembl_value": 7.4,
+          "source_note": "ChEMBL curated AChE inhibitor (CHEMBL62664, IC50=40.0 nM, pChEMBL=7.40, assay=CHEMBL645001)"
+        },
+        {
+          "name": "CHEMBL335033",
+          "smiles": "CSc1nc(-c2ccc3ccccc3c2)nn1C(=O)N(C)C",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL335033",
+          "assay_chembl_id": "CHEMBL643384",
+          "standard_type": "IC50",
+          "normalized_value_nM": 50.0,
+          "pchembl_value": 7.3,
+          "source_note": "ChEMBL curated AChE inhibitor (CHEMBL335033, IC50=50.0 nM, pChEMBL=7.30, assay=CHEMBL643384)"
+        },
+        {
+          "name": "CHEMBL336524",
+          "smiles": "CCSc1nc(-c2ccc(Cl)cc2)nn1C(=O)N(C)C",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL336524",
+          "assay_chembl_id": "CHEMBL643384",
+          "standard_type": "IC50",
+          "normalized_value_nM": 56.0,
+          "pchembl_value": 7.25,
+          "source_note": "ChEMBL curated AChE inhibitor (CHEMBL336524, IC50=56.0 nM, pChEMBL=7.25, assay=CHEMBL643384)"
+        },
+        {
+          "name": "CHEMBL154972",
+          "smiles": "N#CC(C#N)=C1Nc2ccccc2N1CCNCc1ccc(CN2CCCCC2)o1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL154972",
+          "assay_chembl_id": "CHEMBL636834",
+          "standard_type": "IC50",
+          "normalized_value_nM": 73.0,
+          "pchembl_value": 7.14,
+          "source_note": "ChEMBL curated AChE inhibitor (CHEMBL154972, IC50=73.0 nM, pChEMBL=7.14, assay=CHEMBL636834)"
+        },
+        {
+          "name": "CHEMBL1203534",
+          "smiles": "N#CC(C#N)=C1NCCN1CCNCc1ccc(CN2CC=CCC2)o1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL1203534",
+          "assay_chembl_id": "CHEMBL636834",
+          "standard_type": "IC50",
+          "normalized_value_nM": 95.0,
+          "pchembl_value": 7.02,
+          "source_note": "ChEMBL curated AChE inhibitor (CHEMBL1203534, IC50=95.0 nM, pChEMBL=7.02, assay=CHEMBL636834)"
+        },
+        {
+          "name": "CHEMBL130098",
+          "smiles": "CSc1nc(-c2ccc(Cl)cc2)nn1C(=O)N(C)C",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL130098",
+          "assay_chembl_id": "CHEMBL643384",
+          "standard_type": "IC50",
+          "normalized_value_nM": 100.0,
+          "pchembl_value": 7.0,
+          "source_note": "ChEMBL curated AChE inhibitor (CHEMBL130098, IC50=100.0 nM, pChEMBL=7.00, assay=CHEMBL643384)"
+        },
+        {
+          "name": "CHEMBL336398",
+          "smiles": "O=C(N1CCCCC1)n1nc(-c2ccc(Cl)cc2)nc1SCC1CC1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL336398",
+          "assay_chembl_id": "CHEMBL643384",
+          "standard_type": "IC50",
+          "normalized_value_nM": 100.0,
+          "pchembl_value": 7.0,
+          "source_note": "ChEMBL curated AChE inhibitor (CHEMBL336398, IC50=100.0 nM, pChEMBL=7.00, assay=CHEMBL643384)"
         }
-      ]
+      ],
+      "organs_data_status": "hpa_ihc_absent_literature_fallback",
+      "ensembl_id": "ENSG00000087085",
+      "target_chembl_id": "CHEMBL220",
+      "hpa_metadata": {
+        "gene_symbol": "ACHE",
+        "rna_tissue_specificity": "Group enriched",
+        "rna_tissue_distribution": "Detected in many",
+        "tissue_expression_cluster": "Cluster 19: Skeletal muscle - Striated muscle contraction",
+        "ihc_levels": {}
+      }
     },
     {
       "uniprot_id": "P23219",
       "symbol": "COX-1",
       "name": "Prostaglandin G/H Synthase 1 (PTGS1)",
       "role": "toxicity_target",
-      "data_status": "mock_seed",
+      "data_status": "chembl_hpa_curated",
       "organs": {
-        "organ-gi": 0.95,
-        "organ-kidney": 0.7,
-        "organ-heart": 0.5
+        "organ-brain": 0.65,
+        "organ-gi": 1.0,
+        "organ-kidney": 0.3,
+        "organ-liver": 0.3,
+        "organ-lungs": 1.0
       },
       "reference_ligands": [
         {
           "name": "Aspirin",
           "smiles": "CC(=O)Oc1ccccc1C(=O)O",
           "action": "inhibitor",
-          "data_status": "mock_seed",
-          "source_note": "Irreversible COX-1 inhibitor (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Irreversible COX-1 inhibitor (curated clinical probe; validate in ChEMBL)"
         },
         {
           "name": "Indomethacin",
-          "smiles": "COc1ccc2c(c1)c(CC(=O)O)c(C)n2C(=O)c3ccc(Cl)cc3",
+          "smiles": "COc1ccc2c(c1)c(CC(=O)O)c(C)n2C(=O)c1ccc(Cl)cc1",
           "action": "inhibitor",
-          "data_status": "mock_seed",
-          "source_note": "Non-selective NSAID COX-1 inhibitor (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Non-selective NSAID COX-1 inhibitor (curated clinical probe; validate in ChEMBL)"
         },
         {
           "name": "Ibuprofen",
           "smiles": "CC(C)Cc1ccc(C(C)C(=O)O)cc1",
           "action": "inhibitor",
-          "data_status": "mock_seed",
-          "source_note": "Propionic acid NSAID COX-1 inhibitor (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Propionic acid NSAID COX-1 inhibitor (curated clinical probe; validate in ChEMBL)"
         },
         {
           "name": "Arachidonic acid",
           "smiles": "CCCCC/C=C\\C/C=C\\C/C=C\\C/C=C\\CCCC(=O)O",
           "action": "substrate",
-          "data_status": "mock_seed",
-          "source_note": "Endogenous COX-1 substrate (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Endogenous COX-1 substrate (curated clinical probe; validate in ChEMBL)"
+        },
+        {
+          "name": "DEXKETOPROFEN",
+          "smiles": "C[C@H](C(=O)O)c1cccc(C(=O)c2ccccc2)c1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL75435",
+          "assay_chembl_id": "CHEMBL768736",
+          "standard_type": "IC50",
+          "normalized_value_nM": 1.9,
+          "pchembl_value": 8.72,
+          "source_note": "ChEMBL curated COX-1 inhibitor (CHEMBL75435, IC50=1.9 nM, pChEMBL=8.72, assay=CHEMBL768736)"
+        },
+        {
+          "name": "DUP-697",
+          "smiles": "CS(=O)(=O)c1ccc(-c2cc(Br)sc2-c2ccc(F)cc2)cc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL42485",
+          "assay_chembl_id": "CHEMBL766824",
+          "standard_type": "IC50",
+          "normalized_value_nM": 59.0,
+          "pchembl_value": 7.23,
+          "source_note": "ChEMBL curated COX-1 inhibitor (CHEMBL42485, IC50=59.0 nM, pChEMBL=7.23, assay=CHEMBL766824)"
+        },
+        {
+          "name": "LOXOPROFEN TRANS ALCOHOL",
+          "smiles": "C[C@H](C(=O)O)c1ccc(C[C@H]2CCC[C@@H]2O)cc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL441414",
+          "assay_chembl_id": "CHEMBL763483",
+          "standard_type": "IC50",
+          "normalized_value_nM": 500.0,
+          "pchembl_value": 6.3,
+          "source_note": "ChEMBL curated COX-1 inhibitor (CHEMBL441414, IC50=500.0 nM, pChEMBL=6.30, assay=CHEMBL763483)"
+        },
+        {
+          "name": "CHEMBL143776",
+          "smiles": "Fc1ccc(-c2[nH]c(-c3ccc(F)cc3)c3c2C2CCC3C2)cc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL143776",
+          "assay_chembl_id": "CHEMBL767823",
+          "standard_type": "IC50",
+          "normalized_value_nM": 1.0,
+          "pchembl_value": 9.0,
+          "source_note": "ChEMBL curated COX-1 inhibitor (CHEMBL143776, IC50=1.0 nM, pChEMBL=9.00, assay=CHEMBL767823)"
+        },
+        {
+          "name": "CHEMBL74276",
+          "smiles": "COc1ccc(C(=O)c2ccccc2)cc1C(C)C(=O)O",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL74276",
+          "assay_chembl_id": "CHEMBL768736",
+          "standard_type": "IC50",
+          "normalized_value_nM": 42.0,
+          "pchembl_value": 7.38,
+          "source_note": "ChEMBL curated COX-1 inhibitor (CHEMBL74276, IC50=42.0 nM, pChEMBL=7.38, assay=CHEMBL768736)"
+        },
+        {
+          "name": "CHEMBL274587",
+          "smiles": "CC(C(=O)O)c1cc(C(=O)c2ccccc2)ccc1O",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL274587",
+          "assay_chembl_id": "CHEMBL768736",
+          "standard_type": "IC50",
+          "normalized_value_nM": 51.0,
+          "pchembl_value": 7.29,
+          "source_note": "ChEMBL curated COX-1 inhibitor (CHEMBL274587, IC50=51.0 nM, pChEMBL=7.29, assay=CHEMBL768736)"
+        },
+        {
+          "name": "CHEMBL117528",
+          "smiles": "COc1ccc(-c2c(Cl)ncn2-c2ccc(S(C)(=O)=O)cc2)c(F)c1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL117528",
+          "assay_chembl_id": "CHEMBL768746",
+          "standard_type": "IC50",
+          "normalized_value_nM": 110.0,
+          "pchembl_value": 6.96,
+          "source_note": "ChEMBL curated COX-1 inhibitor (CHEMBL117528, IC50=110.0 nM, pChEMBL=6.96, assay=CHEMBL768746)"
+        },
+        {
+          "name": "CHEMBL325894",
+          "smiles": "CS(=O)(=O)c1ccc(-n2cnc(Cl)c2-c2ccc3c(c2)CCO3)cc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL325894",
+          "assay_chembl_id": "CHEMBL768746",
+          "standard_type": "IC50",
+          "normalized_value_nM": 110.0,
+          "pchembl_value": 6.96,
+          "source_note": "ChEMBL curated COX-1 inhibitor (CHEMBL325894, IC50=110.0 nM, pChEMBL=6.96, assay=CHEMBL768746)"
+        },
+        {
+          "name": "CHEMBL92443",
+          "smiles": "C=C1C(c2ccccc2)=C(c2ccc(S(C)(=O)=O)cc2)C1(C)C",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL92443",
+          "assay_chembl_id": "CHEMBL766824",
+          "standard_type": "IC50",
+          "normalized_value_nM": 120.0,
+          "pchembl_value": 6.92,
+          "source_note": "ChEMBL curated COX-1 inhibitor (CHEMBL92443, IC50=120.0 nM, pChEMBL=6.92, assay=CHEMBL766824)"
+        },
+        {
+          "name": "CHEMBL348390",
+          "smiles": "c1ccc(-c2nn(-c3ccccc3)c3c2CCCCC3)cc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL348390",
+          "assay_chembl_id": "CHEMBL763481",
+          "standard_type": "IC50",
+          "normalized_value_nM": 120.0,
+          "pchembl_value": 6.92,
+          "source_note": "ChEMBL curated COX-1 inhibitor (CHEMBL348390, IC50=120.0 nM, pChEMBL=6.92, assay=CHEMBL763481)"
+        },
+        {
+          "name": "CHEMBL92154",
+          "smiles": "CS(=O)(=O)c1ccc(C2=C(c3ccc(F)cc3)CC3(CC3)C2)cc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL92154",
+          "assay_chembl_id": "CHEMBL766824",
+          "standard_type": "IC50",
+          "normalized_value_nM": 140.0,
+          "pchembl_value": 6.85,
+          "source_note": "ChEMBL curated COX-1 inhibitor (CHEMBL92154, IC50=140.0 nM, pChEMBL=6.85, assay=CHEMBL766824)"
+        },
+        {
+          "name": "CHEMBL18148",
+          "smiles": "CC(C)S(=O)(=O)c1c(O)n(Cc2ccc(F)cc2)c(=O)c2ccccc12",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL18148",
+          "assay_chembl_id": "CHEMBL767744",
+          "standard_type": "IC50",
+          "normalized_value_nM": 250.0,
+          "pchembl_value": 6.6,
+          "source_note": "ChEMBL curated COX-1 inhibitor (CHEMBL18148, IC50=250.0 nM, pChEMBL=6.60, assay=CHEMBL767744)"
         }
-      ]
+      ],
+      "organs_data_status": "hpa_ihc_curated",
+      "ensembl_id": "ENSG00000095303",
+      "target_chembl_id": "CHEMBL221",
+      "hpa_metadata": {
+        "gene_symbol": "PTGS1",
+        "rna_tissue_specificity": "Tissue enhanced",
+        "rna_tissue_distribution": "Detected in many",
+        "tissue_expression_cluster": "Cluster 58: Skin - Keratinization",
+        "ihc_levels": {
+          "organ-lungs": {
+            "Bronchus": "not detected",
+            "Lung": "high"
+          },
+          "organ-brain": {
+            "Caudate": "medium",
+            "Cerebellum": "medium",
+            "Cerebral cortex": "medium",
+            "Hippocampus": "medium"
+          },
+          "organ-gi": {
+            "Colon": "high",
+            "Duodenum": "high",
+            "Rectum": "high",
+            "Small intestine": "high",
+            "Stomach 1": "low",
+            "Stomach 2": "low"
+          },
+          "organ-heart": {
+            "Heart muscle": "not detected"
+          },
+          "organ-kidney": {
+            "Kidney": "low"
+          },
+          "organ-liver": {
+            "Liver": "low"
+          }
+        }
+      }
     },
     {
       "uniprot_id": "P35354",
       "symbol": "COX-2",
       "name": "Prostaglandin G/H Synthase 2 (PTGS2)",
       "role": "toxicity_target",
-      "data_status": "mock_seed",
+      "data_status": "chembl_hpa_curated",
       "organs": {
-        "organ-kidney": 0.85,
-        "organ-heart": 0.75,
-        "organ-brain": 0.5,
-        "organ-lungs": 0.45
+        "organ-gi": 1.0,
+        "organ-lungs": 0.3
       },
       "reference_ligands": [
         {
           "name": "Celecoxib",
           "smiles": "Cc1ccc(-c2cc(C(F)(F)F)nn2-c2ccc(S(N)(=O)=O)cc2)cc1",
           "action": "inhibitor",
-          "data_status": "mock_seed",
-          "source_note": "Selective COX-2 inhibitor (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Selective COX-2 inhibitor (curated clinical probe; validate in ChEMBL)"
         },
         {
           "name": "Rofecoxib",
           "smiles": "CS(=O)(=O)c1ccc(C2=C(c3ccccc3)C(=O)OC2)cc1",
           "action": "inhibitor",
-          "data_status": "mock_seed",
-          "source_note": "Selective COX-2 inhibitor with cardiovascular signal (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Selective COX-2 inhibitor with cardiovascular signal (curated clinical probe; validate in ChEMBL)"
         },
         {
           "name": "Meloxicam",
           "smiles": "Cc1cnc(NC(=O)C2=C(O)c3ccccc3S(=O)(=O)N2C)s1",
           "action": "inhibitor",
-          "data_status": "mock_seed",
-          "source_note": "Preferential COX-2 inhibitor (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Preferential COX-2 inhibitor (curated clinical probe; validate in ChEMBL)"
         },
         {
           "name": "Arachidonic acid",
           "smiles": "CCCCC/C=C\\C/C=C\\C/C=C\\C/C=C\\CCCC(=O)O",
           "action": "substrate",
-          "data_status": "mock_seed",
-          "source_note": "Endogenous COX-2 substrate (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Endogenous COX-2 substrate (curated clinical probe; validate in ChEMBL)"
+        },
+        {
+          "name": "DUP-697",
+          "smiles": "CS(=O)(=O)c1ccc(-c2cc(Br)sc2-c2ccc(F)cc2)cc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL42485",
+          "assay_chembl_id": "CHEMBL763346",
+          "standard_type": "IC50",
+          "normalized_value_nM": 2.1,
+          "pchembl_value": 8.68,
+          "source_note": "ChEMBL curated COX-2 inhibitor (CHEMBL42485, IC50=2.1 nM, pChEMBL=8.68, assay=CHEMBL763346)"
+        },
+        {
+          "name": "INDOMETHACIN",
+          "smiles": "COc1ccc2c(c1)c(CC(=O)O)c(C)n2C(=O)c1ccc(Cl)cc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL6",
+          "assay_chembl_id": "CHEMBL766726",
+          "standard_type": "IC50",
+          "normalized_value_nM": 5.9,
+          "pchembl_value": 8.23,
+          "source_note": "ChEMBL curated COX-2 inhibitor (CHEMBL6, IC50=5.9 nM, pChEMBL=8.23, assay=CHEMBL766726)"
+        },
+        {
+          "name": "CARPROFEN",
+          "smiles": "CC(C(=O)O)c1ccc2c(c1)[nH]c1ccc(Cl)cc12",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL1316",
+          "assay_chembl_id": "CHEMBL822751",
+          "standard_type": "IC50",
+          "normalized_value_nM": 102.0,
+          "pchembl_value": 6.99,
+          "source_note": "ChEMBL curated COX-2 inhibitor (CHEMBL1316, IC50=102.0 nM, pChEMBL=6.99, assay=CHEMBL822751)"
+        },
+        {
+          "name": "LOXOPROFEN TRANS ALCOHOL",
+          "smiles": "C[C@H](C(=O)O)c1ccc(C[C@H]2CCC[C@@H]2O)cc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL441414",
+          "assay_chembl_id": "CHEMBL768962",
+          "standard_type": "IC50",
+          "normalized_value_nM": 390.0,
+          "pchembl_value": 6.41,
+          "source_note": "ChEMBL curated COX-2 inhibitor (CHEMBL441414, IC50=390.0 nM, pChEMBL=6.41, assay=CHEMBL768962)"
+        },
+        {
+          "name": "CHEMBL143776",
+          "smiles": "Fc1ccc(-c2[nH]c(-c3ccc(F)cc3)c3c2C2CCC3C2)cc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL143776",
+          "assay_chembl_id": "CHEMBL769655",
+          "standard_type": "IC50",
+          "normalized_value_nM": 0.08,
+          "pchembl_value": 10.1,
+          "source_note": "ChEMBL curated COX-2 inhibitor (CHEMBL143776, IC50=0.1 nM, pChEMBL=10.10, assay=CHEMBL769655)"
+        },
+        {
+          "name": "CHEMBL92154",
+          "smiles": "CS(=O)(=O)c1ccc(C2=C(c3ccc(F)cc3)CC3(CC3)C2)cc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL92154",
+          "assay_chembl_id": "CHEMBL763346",
+          "standard_type": "IC50",
+          "normalized_value_nM": 1.1,
+          "pchembl_value": 8.96,
+          "source_note": "ChEMBL curated COX-2 inhibitor (CHEMBL92154, IC50=1.1 nM, pChEMBL=8.96, assay=CHEMBL763346)"
+        },
+        {
+          "name": "CHEMBL91118",
+          "smiles": "C=C1CC(c2ccc(S(C)(=O)=O)cc2)=C1c1ccccc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL91118",
+          "assay_chembl_id": "CHEMBL763346",
+          "standard_type": "IC50",
+          "normalized_value_nM": 1.2,
+          "pchembl_value": 8.92,
+          "source_note": "ChEMBL curated COX-2 inhibitor (CHEMBL91118, IC50=1.2 nM, pChEMBL=8.92, assay=CHEMBL763346)"
+        },
+        {
+          "name": "CHEMBL92443",
+          "smiles": "C=C1C(c2ccccc2)=C(c2ccc(S(C)(=O)=O)cc2)C1(C)C",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL92443",
+          "assay_chembl_id": "CHEMBL763346",
+          "standard_type": "IC50",
+          "normalized_value_nM": 2.2,
+          "pchembl_value": 8.66,
+          "source_note": "ChEMBL curated COX-2 inhibitor (CHEMBL92443, IC50=2.2 nM, pChEMBL=8.66, assay=CHEMBL763346)"
+        },
+        {
+          "name": "CHEMBL420987",
+          "smiles": "CC1(C)C(=O)C(c2ccccc2)=C1c1ccc(S(C)(=O)=O)cc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL420987",
+          "assay_chembl_id": "CHEMBL763346",
+          "standard_type": "IC50",
+          "normalized_value_nM": 2.8,
+          "pchembl_value": 8.55,
+          "source_note": "ChEMBL curated COX-2 inhibitor (CHEMBL420987, IC50=2.8 nM, pChEMBL=8.55, assay=CHEMBL763346)"
+        },
+        {
+          "name": "CHEMBL91832",
+          "smiles": "CC1(C)C(=O)C(c2ccc(F)cc2)=C1c1ccc(S(C)(=O)=O)cc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL91832",
+          "assay_chembl_id": "CHEMBL763346",
+          "standard_type": "IC50",
+          "normalized_value_nM": 5.0,
+          "pchembl_value": 8.3,
+          "source_note": "ChEMBL curated COX-2 inhibitor (CHEMBL91832, IC50=5.0 nM, pChEMBL=8.30, assay=CHEMBL763346)"
+        },
+        {
+          "name": "CHEMBL43511",
+          "smiles": "NS(=O)(=O)c1ccc(-n2cccc2-c2ccc(F)cc2)cc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL43511",
+          "assay_chembl_id": "CHEMBL762912",
+          "standard_type": "IC50",
+          "normalized_value_nM": 14.0,
+          "pchembl_value": 7.85,
+          "source_note": "ChEMBL curated COX-2 inhibitor (CHEMBL43511, IC50=14.0 nM, pChEMBL=7.85, assay=CHEMBL762912)"
+        },
+        {
+          "name": "CHEMBL40245",
+          "smiles": "Cc1c(Br)cc(-c2ccc(S(C)(=O)=O)cc2)n1-c1ccc(F)cc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL40245",
+          "assay_chembl_id": "CHEMBL762912",
+          "standard_type": "IC50",
+          "normalized_value_nM": 20.0,
+          "pchembl_value": 7.7,
+          "source_note": "ChEMBL curated COX-2 inhibitor (CHEMBL40245, IC50=20.0 nM, pChEMBL=7.70, assay=CHEMBL762912)"
         }
-      ]
+      ],
+      "organs_data_status": "hpa_ihc_curated",
+      "ensembl_id": "ENSG00000073756",
+      "target_chembl_id": "CHEMBL230",
+      "hpa_metadata": {
+        "gene_symbol": "PTGS2",
+        "rna_tissue_specificity": "Tissue enhanced",
+        "rna_tissue_distribution": "Detected in many",
+        "tissue_expression_cluster": "Cluster 29: Lymphoid tissue & Bone marrow - Innate immune response",
+        "ihc_levels": {
+          "organ-lungs": {
+            "Bronchus": "not detected",
+            "Lung": "low"
+          },
+          "organ-brain": {
+            "Caudate": "not detected",
+            "Cerebellum": "not detected",
+            "Cerebral cortex": "not detected",
+            "Hippocampus": "not detected"
+          },
+          "organ-gi": {
+            "Duodenum": "high",
+            "Rectum": "high",
+            "Small intestine": "high",
+            "Stomach 1": "not detected",
+            "Stomach 2": "not detected"
+          },
+          "organ-heart": {
+            "Heart muscle": "not detected"
+          },
+          "organ-kidney": {
+            "Kidney": "not detected"
+          },
+          "organ-liver": {
+            "Liver": "not detected"
+          }
+        }
+      }
     },
     {
       "uniprot_id": "P21397",
       "symbol": "MAO-A",
       "name": "Monoamine Oxidase A",
       "role": "toxicity_target",
-      "data_status": "mock_seed",
+      "data_status": "chembl_hpa_curated",
       "organs": {
-        "organ-brain": 1.0,
-        "organ-liver": 0.75,
-        "organ-gi": 0.65,
-        "organ-heart": 0.45
+        "organ-brain": 0.65,
+        "organ-gi": 1.0,
+        "organ-heart": 0.65,
+        "organ-kidney": 1.0,
+        "organ-liver": 0.65,
+        "organ-lungs": 1.0
       },
       "reference_ligands": [
         {
           "name": "Moclobemide",
-          "smiles": "O=C(NCCN1CCOCC1)c2ccc(Cl)cc2",
+          "smiles": "O=C(NCCN1CCOCC1)c1ccc(Cl)cc1",
           "action": "inhibitor",
-          "data_status": "mock_seed",
-          "source_note": "Reversible MAO-A inhibitor (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Reversible MAO-A inhibitor (curated clinical probe; validate in ChEMBL)"
         },
         {
           "name": "Clorgyline",
           "smiles": "C#CCN(C)CCCOc1ccc(Cl)cc1Cl",
           "action": "inhibitor",
-          "data_status": "mock_seed",
-          "source_note": "Irreversible selective MAO-A inhibitor (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Irreversible selective MAO-A inhibitor (curated clinical probe; validate in ChEMBL)"
         },
         {
           "name": "Harmine",
-          "smiles": "COc1ccc2c(c1)[nH]c1c(C)nccc21",
+          "smiles": "COc1ccc2c(c1)[nH]c1c(C)nccc12",
           "action": "inhibitor",
-          "data_status": "mock_seed",
-          "source_note": "Beta-carboline MAO-A inhibitor (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Beta-carboline MAO-A inhibitor (curated clinical probe; validate in ChEMBL)"
         },
         {
           "name": "Serotonin",
           "smiles": "NCCc1c[nH]c2ccc(O)cc12",
           "action": "substrate",
-          "data_status": "mock_seed",
-          "source_note": "Endogenous MAO-A substrate (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Endogenous MAO-A substrate (curated clinical probe; validate in ChEMBL)"
+        },
+        {
+          "name": "BROFAROMINE",
+          "smiles": "COc1cc(Br)c2oc(C3CCNCC3)cc2c1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL160347",
+          "assay_chembl_id": "CHEMBL715193",
+          "standard_type": "IC50",
+          "normalized_value_nM": 180.0,
+          "pchembl_value": 6.75,
+          "source_note": "ChEMBL curated MAO-A inhibitor (CHEMBL160347, IC50=180.0 nM, pChEMBL=6.75, assay=CHEMBL715193)"
+        },
+        {
+          "name": "RASAGILINE",
+          "smiles": "C#CCN[C@@H]1CCc2ccccc21",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL887",
+          "assay_chembl_id": "CHEMBL734011",
+          "standard_type": "IC50",
+          "normalized_value_nM": 700.0,
+          "pchembl_value": 6.16,
+          "source_note": "ChEMBL curated MAO-A inhibitor (CHEMBL887, IC50=700.0 nM, pChEMBL=6.16, assay=CHEMBL734011)"
+        },
+        {
+          "name": "XANTHONE",
+          "smiles": "O=c1c2ccccc2oc2ccccc12",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL186784",
+          "assay_chembl_id": "CHEMBL827909",
+          "standard_type": "IC50",
+          "normalized_value_nM": 840.0,
+          "pchembl_value": 6.08,
+          "source_note": "ChEMBL curated MAO-A inhibitor (CHEMBL186784, IC50=840.0 nM, pChEMBL=6.08, assay=CHEMBL827909)"
+        },
+        {
+          "name": "CHEMBL304241",
+          "smiles": "CC(=O)N1N=C(c2ccc(O)cc2)CC1c1cccc(C)c1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL304241",
+          "assay_chembl_id": "CHEMBL730891",
+          "standard_type": "IC50",
+          "normalized_value_nM": 8.0,
+          "pchembl_value": 8.1,
+          "source_note": "ChEMBL curated MAO-A inhibitor (CHEMBL304241, IC50=8.0 nM, pChEMBL=8.10, assay=CHEMBL730891)"
+        },
+        {
+          "name": "CHEMBL303112",
+          "smiles": "COc1ccccc1C1CC(c2ccc(O)cc2O)=NN1C(C)=O",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL303112",
+          "assay_chembl_id": "CHEMBL730891",
+          "standard_type": "IC50",
+          "normalized_value_nM": 8.0,
+          "pchembl_value": 8.1,
+          "source_note": "ChEMBL curated MAO-A inhibitor (CHEMBL303112, IC50=8.0 nM, pChEMBL=8.10, assay=CHEMBL730891)"
+        },
+        {
+          "name": "CHEMBL63223",
+          "smiles": "CC(=O)N1N=C(c2ccc(O)cc2)CC1c1ccccc1Cl",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL63223",
+          "assay_chembl_id": "CHEMBL730891",
+          "standard_type": "IC50",
+          "normalized_value_nM": 8.6,
+          "pchembl_value": 8.07,
+          "source_note": "ChEMBL curated MAO-A inhibitor (CHEMBL63223, IC50=8.6 nM, pChEMBL=8.07, assay=CHEMBL730891)"
+        },
+        {
+          "name": "CHEMBL293004",
+          "smiles": "COc1ccccc1C1CC(c2ccc(O)cc2)=NN1C(C)=O",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL293004",
+          "assay_chembl_id": "CHEMBL730891",
+          "standard_type": "IC50",
+          "normalized_value_nM": 8.8,
+          "pchembl_value": 8.06,
+          "source_note": "ChEMBL curated MAO-A inhibitor (CHEMBL293004, IC50=8.8 nM, pChEMBL=8.06, assay=CHEMBL730891)"
+        },
+        {
+          "name": "CHEMBL62743",
+          "smiles": "CC(=O)N1N=C(c2ccc(O)cc2O)CC1c1ccc(C)cc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL62743",
+          "assay_chembl_id": "CHEMBL730891",
+          "standard_type": "IC50",
+          "normalized_value_nM": 9.0,
+          "pchembl_value": 8.05,
+          "source_note": "ChEMBL curated MAO-A inhibitor (CHEMBL62743, IC50=9.0 nM, pChEMBL=8.05, assay=CHEMBL730891)"
+        },
+        {
+          "name": "CHEMBL65761",
+          "smiles": "COc1ccc(C2CC(c3ccc(O)cc3)=NN2C(C)=O)cc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL65761",
+          "assay_chembl_id": "CHEMBL730891",
+          "standard_type": "IC50",
+          "normalized_value_nM": 9.0,
+          "pchembl_value": 8.05,
+          "source_note": "ChEMBL curated MAO-A inhibitor (CHEMBL65761, IC50=9.0 nM, pChEMBL=8.05, assay=CHEMBL730891)"
+        },
+        {
+          "name": "CHEMBL291647",
+          "smiles": "COc1ccc(C2CC(c3ccc(O)cc3O)=NN2C(C)=O)cc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL291647",
+          "assay_chembl_id": "CHEMBL730891",
+          "standard_type": "IC50",
+          "normalized_value_nM": 9.0,
+          "pchembl_value": 8.05,
+          "source_note": "ChEMBL curated MAO-A inhibitor (CHEMBL291647, IC50=9.0 nM, pChEMBL=8.05, assay=CHEMBL730891)"
+        },
+        {
+          "name": "CHEMBL303594",
+          "smiles": "CC(=O)N1N=C(c2ccc(O)cc2)CC1c1cccc(Cl)c1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL303594",
+          "assay_chembl_id": "CHEMBL730891",
+          "standard_type": "IC50",
+          "normalized_value_nM": 10.0,
+          "pchembl_value": 8.0,
+          "source_note": "ChEMBL curated MAO-A inhibitor (CHEMBL303594, IC50=10.0 nM, pChEMBL=8.00, assay=CHEMBL730891)"
+        },
+        {
+          "name": "CHEMBL418480",
+          "smiles": "CC(=O)N1N=C(c2ccc(O)cc2O)CC1c1ccc(Cl)cc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL418480",
+          "assay_chembl_id": "CHEMBL730891",
+          "standard_type": "IC50",
+          "normalized_value_nM": 10.0,
+          "pchembl_value": 8.0,
+          "source_note": "ChEMBL curated MAO-A inhibitor (CHEMBL418480, IC50=10.0 nM, pChEMBL=8.00, assay=CHEMBL730891)"
         }
-      ]
+      ],
+      "organs_data_status": "hpa_ihc_curated",
+      "ensembl_id": "ENSG00000189221",
+      "target_chembl_id": "CHEMBL1951",
+      "hpa_metadata": {
+        "gene_symbol": "MAOA",
+        "rna_tissue_specificity": "Low tissue specificity",
+        "rna_tissue_distribution": "Detected in many",
+        "tissue_expression_cluster": "Cluster 77: Intestine - Digestion",
+        "ihc_levels": {
+          "organ-lungs": {
+            "Bronchus": "medium",
+            "Lung": "high"
+          },
+          "organ-brain": {
+            "Caudate": "medium",
+            "Cerebellum": "not detected",
+            "Cerebral cortex": "low",
+            "Hippocampus": "medium"
+          },
+          "organ-gi": {
+            "Colon": "high",
+            "Duodenum": "high",
+            "Rectum": "high",
+            "Small intestine": "high",
+            "Stomach 1": "medium",
+            "Stomach 2": "high"
+          },
+          "organ-heart": {
+            "Heart muscle": "medium"
+          },
+          "organ-kidney": {
+            "Kidney": "high"
+          },
+          "organ-liver": {
+            "Liver": "medium"
+          }
+        }
+      }
     },
     {
       "uniprot_id": "P12821",
       "symbol": "ACE",
       "name": "Angiotensin-Converting Enzyme",
       "role": "toxicity_target",
-      "data_status": "mock_seed",
+      "data_status": "chembl_hpa_curated",
       "organs": {
-        "organ-lungs": 1.0,
-        "organ-kidney": 0.85,
-        "organ-heart": 0.65
+        "organ-gi": 1.0,
+        "organ-kidney": 1.0,
+        "organ-lungs": 0.65
       },
       "reference_ligands": [
         {
           "name": "Captopril",
           "smiles": "C[C@H](CS)C(=O)N1CCC[C@H]1C(=O)O",
           "action": "inhibitor",
-          "data_status": "mock_seed",
-          "source_note": "Sulfhydryl ACE inhibitor (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Sulfhydryl ACE inhibitor (curated clinical probe; validate in ChEMBL)"
         },
         {
           "name": "Enalaprilat",
           "smiles": "C[C@H](N[C@@H](CCc1ccccc1)C(=O)O)C(=O)N1CCC[C@H]1C(=O)O",
           "action": "inhibitor",
-          "data_status": "mock_seed",
-          "source_note": "Active dicarboxylate ACE inhibitor (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Active dicarboxylate ACE inhibitor (curated clinical probe; validate in ChEMBL)"
         },
         {
           "name": "Lisinopril",
           "smiles": "NCCCC[C@H](N[C@@H](CCc1ccccc1)C(=O)O)C(=O)N1CCC[C@H]1C(=O)O",
           "action": "inhibitor",
-          "data_status": "mock_seed",
-          "source_note": "Lysine-analog ACE inhibitor (seed; validate in ChEMBL)"
+          "data_status": "fda_probe_curated",
+          "source_note": "Lysine-analog ACE inhibitor (curated clinical probe; validate in ChEMBL)"
+        },
+        {
+          "name": "ENALAPRIL",
+          "smiles": "CCOC(=O)[C@H](CCc1ccccc1)N[C@@H](C)C(=O)N1CCC[C@H]1C(=O)O",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL578",
+          "assay_chembl_id": "CHEMBL644698",
+          "standard_type": "IC50",
+          "normalized_value_nM": 140.0,
+          "pchembl_value": 6.85,
+          "source_note": "ChEMBL curated ACE inhibitor (CHEMBL578, IC50=140.0 nM, pChEMBL=6.85, assay=CHEMBL644698)"
+        },
+        {
+          "name": "CHEMBL299181",
+          "smiles": "C[C@H](NC(=O)[C@@H](CS)Cc1ccccc1)C(=O)N1CCC[C@H]1C(=O)O",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL299181",
+          "assay_chembl_id": "CHEMBL648282",
+          "standard_type": "IC50",
+          "normalized_value_nM": 4.0,
+          "pchembl_value": 8.4,
+          "source_note": "ChEMBL curated ACE inhibitor (CHEMBL299181, IC50=4.0 nM, pChEMBL=8.40, assay=CHEMBL648282)"
+        },
+        {
+          "name": "CHEMBL51389",
+          "smiles": "O=C(O)CN1C(=O)[C@@H](NC(=O)[C@@H](CS)Cc2ccccc2)COc2ccccc21",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL51389",
+          "assay_chembl_id": "CHEMBL648282",
+          "standard_type": "IC50",
+          "normalized_value_nM": 4.4,
+          "pchembl_value": 8.36,
+          "source_note": "ChEMBL curated ACE inhibitor (CHEMBL51389, IC50=4.4 nM, pChEMBL=8.36, assay=CHEMBL648282)"
+        },
+        {
+          "name": "CHEMBL51498",
+          "smiles": "O=C(O)CN1C(=O)[C@@H](NC(=O)[C@@H](CS)Cc2ccccc2)CCc2ccccc21",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL51498",
+          "assay_chembl_id": "CHEMBL648282",
+          "standard_type": "IC50",
+          "normalized_value_nM": 4.8,
+          "pchembl_value": 8.32,
+          "source_note": "ChEMBL curated ACE inhibitor (CHEMBL51498, IC50=4.8 nM, pChEMBL=8.32, assay=CHEMBL648282)"
+        },
+        {
+          "name": "CHEMBL136312",
+          "smiles": "CC(NC(C(=O)O)C1CCCN1C(=O)NC(Cc1ccccc1)C(=O)O)C(=O)N1CCCC1C(=O)O",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL136312",
+          "assay_chembl_id": "CHEMBL645287",
+          "standard_type": "IC50",
+          "normalized_value_nM": 5.4,
+          "pchembl_value": 8.27,
+          "source_note": "ChEMBL curated ACE inhibitor (CHEMBL136312, IC50=5.4 nM, pChEMBL=8.27, assay=CHEMBL645287)"
+        },
+        {
+          "name": "CHEMBL342373",
+          "smiles": "CC(NC(C(=O)O)C1CCCN1C(=O)NCC(=O)O)C(=O)N1CCCC1C(=O)O",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL342373",
+          "assay_chembl_id": "CHEMBL645287",
+          "standard_type": "IC50",
+          "normalized_value_nM": 6.0,
+          "pchembl_value": 8.22,
+          "source_note": "ChEMBL curated ACE inhibitor (CHEMBL342373, IC50=6.0 nM, pChEMBL=8.22, assay=CHEMBL645287)"
+        },
+        {
+          "name": "CHEMBL61566",
+          "smiles": "CCCN1CCC[C@H](NC(=O)[C@@H](S)Cc2ccccc2)C(=O)N1CC(=O)O",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL61566",
+          "assay_chembl_id": "CHEMBL648283",
+          "standard_type": "IC50",
+          "normalized_value_nM": 6.0,
+          "pchembl_value": 8.22,
+          "source_note": "ChEMBL curated ACE inhibitor (CHEMBL61566, IC50=6.0 nM, pChEMBL=8.22, assay=CHEMBL648283)"
+        },
+        {
+          "name": "CHEMBL66481",
+          "smiles": "O=C(N[C@H]1CCC(=O)N2CCC[C@@H](C(=O)O)N2C1=O)[C@@H](S)Cc1ccccc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL66481",
+          "assay_chembl_id": "CHEMBL648283",
+          "standard_type": "IC50",
+          "normalized_value_nM": 7.0,
+          "pchembl_value": 8.15,
+          "source_note": "ChEMBL curated ACE inhibitor (CHEMBL66481, IC50=7.0 nM, pChEMBL=8.15, assay=CHEMBL648283)"
+        },
+        {
+          "name": "CHEMBL274550",
+          "smiles": "NCCCCC(NC(=O)C1CCC1)C(=O)NC(Cc1ccccc1)C(=O)CCC(=O)N1CCCC1C(=O)O",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL274550",
+          "assay_chembl_id": "CHEMBL644578",
+          "standard_type": "IC50",
+          "normalized_value_nM": 7.6,
+          "pchembl_value": 8.12,
+          "source_note": "ChEMBL curated ACE inhibitor (CHEMBL274550, IC50=7.6 nM, pChEMBL=8.12, assay=CHEMBL644578)"
+        },
+        {
+          "name": "CHEMBL65545",
+          "smiles": "O=C(N[C@H]1CCCN2CCC[C@@H](C(=O)O)N2C1=O)[C@@H](S)Cc1ccccc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL65545",
+          "assay_chembl_id": "CHEMBL648283",
+          "standard_type": "IC50",
+          "normalized_value_nM": 8.0,
+          "pchembl_value": 8.1,
+          "source_note": "ChEMBL curated ACE inhibitor (CHEMBL65545, IC50=8.0 nM, pChEMBL=8.10, assay=CHEMBL648283)"
+        },
+        {
+          "name": "CHEMBL434617",
+          "smiles": "CC(NC(C(=O)O)C1CCCN1C(=O)NC(CCCCN)C(=O)N1C(=O)CCC1C(=O)O)C(=O)N1CCCC1C(=O)O",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL434617",
+          "assay_chembl_id": "CHEMBL645287",
+          "standard_type": "IC50",
+          "normalized_value_nM": 8.5,
+          "pchembl_value": 8.07,
+          "source_note": "ChEMBL curated ACE inhibitor (CHEMBL434617, IC50=8.5 nM, pChEMBL=8.07, assay=CHEMBL645287)"
+        },
+        {
+          "name": "CHEMBL62417",
+          "smiles": "CCCN1C(=O)CC[C@H](NC(=O)[C@@H](S)Cc2ccccc2)C(=O)N1CC(=O)O",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL62417",
+          "assay_chembl_id": "CHEMBL648283",
+          "standard_type": "IC50",
+          "normalized_value_nM": 10.0,
+          "pchembl_value": 8.0,
+          "source_note": "ChEMBL curated ACE inhibitor (CHEMBL62417, IC50=10.0 nM, pChEMBL=8.00, assay=CHEMBL648283)"
         }
-      ]
+      ],
+      "organs_data_status": "hpa_ihc_curated",
+      "ensembl_id": "ENSG00000159640",
+      "target_chembl_id": "CHEMBL1808",
+      "hpa_metadata": {
+        "gene_symbol": "ACE",
+        "rna_tissue_specificity": "Tissue enhanced",
+        "rna_tissue_distribution": "Detected in many",
+        "tissue_expression_cluster": "Cluster 7: Small intestine - Absorption and Digestion",
+        "ihc_levels": {
+          "organ-lungs": {
+            "Bronchus": "not detected",
+            "Lung": "medium"
+          },
+          "organ-brain": {
+            "Caudate": "not detected",
+            "Cerebellum": "not detected",
+            "Cerebral cortex": "not detected",
+            "Hippocampus": "not detected"
+          },
+          "organ-gi": {
+            "Colon": "not detected",
+            "Duodenum": "high",
+            "Rectum": "not detected",
+            "Small intestine": "high",
+            "Stomach 1": "not detected",
+            "Stomach 2": "low"
+          },
+          "organ-heart": {
+            "Heart muscle": "not detected"
+          },
+          "organ-kidney": {
+            "Kidney": "high"
+          },
+          "organ-liver": {
+            "Liver": "not detected"
+          }
+        }
+      }
     }
   ]
 }

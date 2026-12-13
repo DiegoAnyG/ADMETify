@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Any, Iterable, Sequence
 
 from rdkit import Chem, DataStructs, rdBase
@@ -153,20 +154,12 @@ def check_applicability_domain(
     }
 
 
-def standardize_smiles(
-    smiles: str,
-    name: str | None = None,
-    radius: int = DEFAULT_MORGAN_RADIUS,
-    fp_size: int = DEFAULT_MORGAN_BITS,
-) -> StandardizedCompound:
-    """Validate, salt-strip, neutralize, canonicalize, and fingerprint a SMILES string."""
-    if not isinstance(smiles, str):
-        raise InvalidSmilesError(f"SMILES must be a string, got {type(smiles).__name__}.")
-
-    cleaned = smiles.strip()
-    if not cleaned:
-        raise InvalidSmilesError("Empty SMILES string.")
-
+@lru_cache(maxsize=2048)
+def _standardize_cached(
+    cleaned: str,
+    radius: int,
+    fp_size: int,
+) -> tuple[str, Chem.Mol, Any, dict[str, float], dict[str, Any]]:
     with rdBase.BlockLogs():
         mol = Chem.MolFromSmiles(cleaned)
         if mol is None or mol.GetNumAtoms() == 0:
@@ -186,6 +179,24 @@ def standardize_smiles(
     fp = compute_morgan_fingerprint(neutral, radius=radius, fp_size=fp_size)
     descriptors = compute_descriptors(neutral)
     ad_status = check_applicability_domain(neutral, descriptors)
+    return canonical, neutral, fp, descriptors, ad_status
+
+
+def standardize_smiles(
+    smiles: str,
+    name: str | None = None,
+    radius: int = DEFAULT_MORGAN_RADIUS,
+    fp_size: int = DEFAULT_MORGAN_BITS,
+) -> StandardizedCompound:
+    """Validate, salt-strip, neutralize, canonicalize, and fingerprint a SMILES string."""
+    if not isinstance(smiles, str):
+        raise InvalidSmilesError(f"SMILES must be a string, got {type(smiles).__name__}.")
+
+    cleaned = smiles.strip()
+    if not cleaned:
+        raise InvalidSmilesError("Empty SMILES string.")
+
+    canonical, neutral, fp, descriptors, ad_status = _standardize_cached(cleaned, radius, fp_size)
     resolved_name = name.strip() if isinstance(name, str) and name.strip() else canonical
 
     return StandardizedCompound(
@@ -194,8 +205,12 @@ def standardize_smiles(
         canonical_smiles=canonical,
         mol=neutral,
         fingerprint=fp,
-        descriptors=descriptors,
-        applicability_domain=ad_status,
+        descriptors=dict(descriptors),
+        applicability_domain={
+            **ad_status,
+            "reasons": list(ad_status["reasons"]),
+            "unsupported_elements": list(ad_status["unsupported_elements"]),
+        },
     )
 
 
