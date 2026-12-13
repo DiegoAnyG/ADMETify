@@ -1,0 +1,299 @@
+{
+  "curation_date": "2026-12-13",
+  "data_source": "ChEMBL Database (IC50 actives pChEMBL >= 6.0; IC50 inactives >= 30,000 nM)",
+  "validation_method": "Bemis-Murcko scaffold GroupKFold (5-fold max, zero scaffold overlap)",
+  "zero_benchmark_leakage_enforced": true,
+  "forbidden_benchmark_compounds_count": 38,
+  "enzymes": {
+    "CYP3A4": {
+      "status": "trained",
+      "target_chembl_id": "CHEMBL340",
+      "n_actives": 172,
+      "n_inactives": 173,
+      "n_ambiguous_excluded": 1,
+      "n_unique_scaffolds": 206,
+      "winning_model": "random_forest",
+      "candidates": {
+        "logistic_l2": {
+          "roc_auc": 0.8902,
+          "pr_auc": 0.9173,
+          "sensitivity": 0.8488,
+          "specificity": 0.8497,
+          "f1": 0.8488,
+          "n_oof_evaluated": 345
+        },
+        "random_forest": {
+          "roc_auc": 0.894,
+          "pr_auc": 0.915,
+          "sensitivity": 0.7384,
+          "specificity": 0.8728,
+          "f1": 0.7913,
+          "n_oof_evaluated": 345
+        }
+      }
+    },
+    "CYP2D6": {
+      "status": "trained",
+      "target_chembl_id": "CHEMBL289",
+      "n_actives": 182,
+      "n_inactives": 182,
+      "n_ambiguous_excluded": 0,
+      "n_unique_scaffolds": 209,
+      "winning_model": "logistic_l2",
+      "candidates": {
+        "logistic_l2": {
+          "roc_auc": 0.9579,
+          "pr_auc": 0.9613,
+          "sensitivity": 0.8516,
+          "specificity": 0.8956,
+          "f1": 0.8708,
+          "n_oof_evaluated": 364
+        },
+        "random_forest": {
+          "roc_auc": 0.9337,
+          "pr_auc": 0.9446,
+          "sensitivity": 0.7527,
+          "specificity": 0.9451,
+          "f1": 0.8328,
+          "n_oof_evaluated": 364
+        }
+      }
+    },
+    "CYP2C9": {
+      "status": "trained",
+      "target_chembl_id": "CHEMBL3397",
+      "n_actives": 186,
+      "n_inactives": 180,
+      "n_ambiguous_excluded": 1,
+      "n_unique_scaffolds": 239,
+      "winning_model": "logistic_l2",
+      "candidates": {
+        "logistic_l2": {
+          "roc_auc": 0.8623,
+          "pr_auc": 0.8368,
+          "sensitivity": 0.8226,
+          "specificity": 0.7611,
+          "f1": 0.801,
+          "n_oof_evaluated": 366
+        },
+        "random_forest": {
+          "roc_auc": 0.8533,
+          "pr_auc": 0.855,
+          "sensitivity": 0.8065,
+          "specificity": 0.7278,
+          "f1": 0.7792,
+          "n_oof_evaluated": 366
+        }
+      }
+    },
+    "CYP1A2": {
+      "status": "trained",
+      "target_chembl_id": "CHEMBL3356",
+      "n_actives": 175,
+      "n_inactives": 181,
+      "n_ambiguous_excluded": 1,
+      "n_unique_scaffolds": 221,
+      "winning_model": "random_forest",
+      "candidates": {
+        "logistic_l2": {
+          "roc_auc": 0.8633,
+          "pr_auc": 0.8546,
+          "sensitivity": 0.7486,
+          "specificity": 0.779,
+          "f1": 0.7572,
+          "n_oof_evaluated": 356
+        },
+        "random_forest": {
+          "roc_auc": 0.8844,
+          "pr_auc": 0.8695,
+          "sensitivity": 0.7714,
+          "specificity": 0.8011,
+          "f1": 0.7803,
+          "n_oof_evaluated": 356
+        }
+      }
+    },
+    "CYP2C19": {
+      "status": "trained",
+      "target_chembl_id": "CHEMBL3622",
+      "n_actives": 183,
+      "n_inactives": 186,
+      "n_ambiguous_excluded": 0,
+      "n_unique_scaffolds": 269,
+      "winning_model": "random_forest",
+      "candidates": {
+        "logistic_l2": {
+          "roc_auc": 0.8221,
+          "pr_auc": 0.8081,
+          "sensitivity": 0.7486,
+          "specificity": 0.7688,
+          "f1": 0.7548,
+          "n_oof_evaluated": 369
+        },
+        "random_forest": {
+          "roc_auc": 0.8261,
+          "pr_auc": 0.824,
+          "sensitivity": 0.694,
+          "specificity": 0.7903,
+          "f1": 0.7278,
+          "n_oof_evaluated": 369
+        }
+      }
+    },
+    "CYP2E1": {
+      "status": "skipped_insufficient_samples",
+      "target_chembl_id": "CHEMBL5281",
+      "n_actives": 8,
+      "n_inactives": 95,
+      "min_required": 15
+    },
+    "UGT1A1": {
+      "status": "skipped_insufficient_samples",
+      "target_chembl_id": "CHEMBL1287617",
+      "n_actives": 4,
+      "n_inactives": 17,
+      "min_required": 15
+    },
+    "AChE": {
+      "status": "trained",
+      "target_chembl_id": "CHEMBL220",
+      "n_actives": 169,
+      "n_inactives": 178,
+      "n_ambiguous_excluded": 0,
+      "n_unique_scaffolds": 170,
+      "winning_model": "logistic_l2",
+      "candidates": {
+        "logistic_l2": {
+          "roc_auc": 0.9621,
+          "pr_auc": 0.9533,
+          "sensitivity": 0.9172,
+          "specificity": 0.8933,
+          "f1": 0.9038,
+          "n_oof_evaluated": 347
+        },
+        "random_forest": {
+          "roc_auc": 0.9591,
+          "pr_auc": 0.9421,
+          "sensitivity": 0.9172,
+          "specificity": 0.8708,
+          "f1": 0.8934,
+          "n_oof_evaluated": 347
+        }
+      }
+    },
+    "COX-1": {
+      "status": "trained",
+      "target_chembl_id": "CHEMBL221",
+      "n_actives": 150,
+      "n_inactives": 183,
+      "n_ambiguous_excluded": 2,
+      "n_unique_scaffolds": 127,
+      "winning_model": "logistic_l2",
+      "candidates": {
+        "logistic_l2": {
+          "roc_auc": 0.9386,
+          "pr_auc": 0.9273,
+          "sensitivity": 0.8267,
+          "specificity": 0.8689,
+          "f1": 0.8322,
+          "n_oof_evaluated": 333
+        },
+        "random_forest": {
+          "roc_auc": 0.9292,
+          "pr_auc": 0.9048,
+          "sensitivity": 0.8133,
+          "specificity": 0.8415,
+          "f1": 0.8106,
+          "n_oof_evaluated": 333
+        }
+      }
+    },
+    "COX-2": {
+      "status": "trained",
+      "target_chembl_id": "CHEMBL230",
+      "n_actives": 177,
+      "n_inactives": 193,
+      "n_ambiguous_excluded": 3,
+      "n_unique_scaffolds": 107,
+      "winning_model": "logistic_l2",
+      "candidates": {
+        "logistic_l2": {
+          "roc_auc": 0.876,
+          "pr_auc": 0.8523,
+          "sensitivity": 0.774,
+          "specificity": 0.8031,
+          "f1": 0.7784,
+          "n_oof_evaluated": 370
+        },
+        "random_forest": {
+          "roc_auc": 0.854,
+          "pr_auc": 0.8196,
+          "sensitivity": 0.6497,
+          "specificity": 0.8394,
+          "f1": 0.7121,
+          "n_oof_evaluated": 370
+        }
+      }
+    },
+    "MAO-A": {
+      "status": "trained",
+      "target_chembl_id": "CHEMBL1951",
+      "n_actives": 176,
+      "n_inactives": 149,
+      "n_ambiguous_excluded": 1,
+      "n_unique_scaffolds": 112,
+      "winning_model": "logistic_l2",
+      "candidates": {
+        "logistic_l2": {
+          "roc_auc": 0.7998,
+          "pr_auc": 0.8416,
+          "sensitivity": 0.7386,
+          "specificity": 0.698,
+          "f1": 0.7407,
+          "n_oof_evaluated": 325
+        },
+        "random_forest": {
+          "roc_auc": 0.7703,
+          "pr_auc": 0.806,
+          "sensitivity": 0.6989,
+          "specificity": 0.651,
+          "f1": 0.7009,
+          "n_oof_evaluated": 325
+        }
+      }
+    },
+    "ACE": {
+      "status": "trained",
+      "target_chembl_id": "CHEMBL1808",
+      "n_actives": 165,
+      "n_inactives": 186,
+      "n_ambiguous_excluded": 2,
+      "n_unique_scaffolds": 197,
+      "winning_model": "logistic_l2",
+      "candidates": {
+        "logistic_l2": {
+          "roc_auc": 0.9709,
+          "pr_auc": 0.9599,
+          "sensitivity": 0.9212,
+          "specificity": 0.9301,
+          "f1": 0.9212,
+          "n_oof_evaluated": 351
+        },
+        "random_forest": {
+          "roc_auc": 0.9586,
+          "pr_auc": 0.9563,
+          "sensitivity": 0.8788,
+          "specificity": 0.8656,
+          "f1": 0.8657,
+          "n_oof_evaluated": 351
+        }
+      }
+    }
+  },
+  "summary": {
+    "trained_enzymes_count": 10,
+    "total_enzymes": 12,
+    "mean_scaffold_cv_roc_auc": 0.8972,
+    "bundle_size_mb": 1.347
+  }
+}

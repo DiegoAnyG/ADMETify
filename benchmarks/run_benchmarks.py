@@ -63,8 +63,10 @@ def check_zero_data_leakage(
 def run_benchmark_suite(
     benchmark_path: Path | str | None = None,
     inactives_path: Path | str | None = None,
+    use_qsar: bool = True,
+    include_qsar_ablation: bool = True,
 ) -> dict[str, Any]:
-    """Run out-of-sample benchmark controls and BBB ADME ablation study."""
+    """Run out-of-sample benchmark controls, BBB ablation, and QSAR vs Tanimoto ablation."""
     target = Path(benchmark_path) if benchmark_path is not None else DEFAULT_BENCHMARK_PATH
     with target.open("r", encoding="utf-8") as handle:
         benchmark_data = json.load(handle)
@@ -75,7 +77,11 @@ def run_benchmark_suite(
         inactives_data = json.loads(inact_target.read_text(encoding="utf-8")).get("inactives", [])
 
     subgraph = load_subgraph()
-    engine = MixtureEngine(subgraph=subgraph, admet_bridge=AdmetBridge(prefer_ml=False))
+    engine = MixtureEngine(
+        subgraph=subgraph,
+        admet_bridge=AdmetBridge(prefer_ml=False),
+        use_qsar=use_qsar,
+    )
     zero_leakage = check_zero_data_leakage(benchmark_data, subgraph, inactives_data=inactives_data)
 
     # 1. Single-compound positives
@@ -251,9 +257,35 @@ def run_benchmark_suite(
         )
     total_inact = len(inactives_data)
 
+    qsar_ablation: dict[str, Any] | None = None
+    if include_qsar_ablation and use_qsar:
+        baseline = run_benchmark_suite(
+            benchmark_path=target,
+            inactives_path=inact_target,
+            use_qsar=False,
+            include_qsar_ablation=False,
+        )
+        qsar_spec = round(inact_true_neg / total_inact, 4) if total_inact else None
+        base_spec = baseline["chembl_inactives"]["specificity"]
+        qsar_ablation = {
+            "qsar_models_loaded": len(engine.qsar_registry.models) if engine.qsar_registry else 0,
+            "qsar_single_sensitivity": round(enzyme_hits / total_single, 4),
+            "tanimoto_single_sensitivity": baseline["single_positives"]["sensitivity"],
+            "qsar_mixture_rate": round(mixture_hits / total_mix, 4),
+            "tanimoto_mixture_rate": baseline["mixture_positives"]["detection_rate"],
+            "qsar_chembl_inactive_specificity": qsar_spec,
+            "tanimoto_chembl_inactive_specificity": base_spec,
+            "specificity_gain": (
+                round(qsar_spec - base_spec, 4)
+                if (qsar_spec is not None and base_spec is not None)
+                else None
+            ),
+        }
+
     return {
         "data_status": engine.subgraph["_metadata"]["data_status"],
         "admet_backend": engine.admet_bridge.backend_name,
+        "use_qsar": use_qsar,
         "zero_leakage": zero_leakage,
         "single_positives": {
             "total": total_single,
@@ -288,13 +320,14 @@ def run_benchmark_suite(
             "details": ood_details,
         },
         "bbb_ablation": bbb_ablation,
+        "qsar_ablation": qsar_ablation,
     }
 
 
 def _print_report(report: dict[str, Any]) -> None:
     print("=== Anthrax Out-of-Sample Scientific Benchmark ===")
     print(f"Subgraph status : {report['data_status']}")
-    print(f"ADMET backend   : {report['admet_backend']}")
+    print(f"ADMET backend   : {report['admet_backend']} | QSAR active: {report['use_qsar']}")
     print(f"Zero leakage    : {'PASS' if report['zero_leakage']['passed'] else 'FAIL'}")
     sp = report["single_positives"]
     print(
@@ -322,6 +355,17 @@ def _print_report(report: dict[str, Any]) -> None:
         f"ablated delta={ab['ablated_brain_score_delta']:+.4f} | "
         f"improved={ab['ablation_improved_separation']}"
     )
+    qa = report.get("qsar_ablation")
+    if qa:
+        gain_str = f"{qa['specificity_gain']:+.1%}" if qa["specificity_gain"] is not None else "N/A"
+        print(
+            f"QSAR vs Tanimoto: ChEMBL inactive specificity "
+            f"{qa['qsar_chembl_inactive_specificity']:.1%} vs "
+            f"{qa['tanimoto_chembl_inactive_specificity']:.1%} ({gain_str}) | "
+            f"Single sens {qa['qsar_single_sensitivity']:.1%} vs "
+            f"{qa['tanimoto_single_sensitivity']:.1%} | "
+            f"Mix {qa['qsar_mixture_rate']:.1%} vs {qa['tanimoto_mixture_rate']:.1%}"
+        )
 
 
 def main() -> None:

@@ -60,12 +60,26 @@ def test_render_body_map_svg_colors_liver_and_updates_scores_without_ns0():
     assert liver_shapes[0].attrib["stroke"] == expected_stroke
     assert by_id["score-organ-liver"].text == f"{liver_score:.2f}"
 
+    brain_score = evaluation["organs"]["organ-brain"]["score"]
+    expected_brain_fill, _ = score_to_colors(brain_score)
     brain_shapes = [
         el
         for el in by_id["organ-brain"].iter()
         if "organ-shape" in el.attrib.get("class", "").split()
     ]
-    assert brain_shapes[0].attrib["fill"] == "#cbd5e1"
+    assert brain_shapes[0].attrib["fill"] == expected_brain_fill
+
+    # Negative control renders unhit organs in neutral slate.
+    neg_entries = parse_smiles_text(PRESET_EXAMPLES["Negative Control (D-Glucose)"]["input_text"])
+    neg_svg = render_body_map_svg(engine.evaluate(neg_entries))
+    neg_root = ET.fromstring(neg_svg)
+    neg_by_id = {elem.attrib["id"]: elem for elem in neg_root.iter() if "id" in elem.attrib}
+    neg_brain_shapes = [
+        el
+        for el in neg_by_id["organ-brain"].iter()
+        if "organ-shape" in el.attrib.get("class", "").split()
+    ]
+    assert neg_brain_shapes[0].attrib["fill"] == "#cbd5e1"
 
 
 def test_render_body_map_svg_ignores_future_unmapped_organs_gracefully():

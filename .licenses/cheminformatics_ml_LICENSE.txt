@@ -1,0 +1,7 @@
+RDKit and scikit-learn License Notification
+Recorded: 2026-12-13
+
+The QSAR modeling workflow in this workspace relies on:
+- RDKit (BSD 3-Clause License, Landrum et al.)
+- scikit-learn (BSD 3-Clause License)
+- ChEMBL Database bioactivity records (https://chembl.gitbook.io/chembl-interface-documentation/about)

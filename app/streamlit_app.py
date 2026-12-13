@@ -120,12 +120,26 @@ def main() -> None:
             value=True,
             help="Automatically falls back to deterministic RDKit physicochemical rules if admet-ai is absent.",
         )
+        use_qsar = st.checkbox(
+            "Use trained ChEMBL QSAR classifiers",
+            value=True,
+            help="Replaces noisy 2D inhibitor Tanimoto matching with scaffold-validated scikit-learn models where available.",
+        )
 
     entries = parse_smiles_text(st.session_state["smiles_input"])
     bridge = AdmetBridge(prefer_ml=prefer_ml)
-    engine = MixtureEngine(admet_bridge=bridge, similarity_threshold=similarity_threshold)
+    engine = MixtureEngine(
+        admet_bridge=bridge,
+        similarity_threshold=similarity_threshold,
+        use_qsar=use_qsar,
+    )
     evaluation = engine.evaluate(entries, strict=False)
 
+    qsar_label = (
+        f"QSAR active ({evaluation['qsar_models_loaded']}/12 enzymes)"
+        if evaluation["use_qsar"] and evaluation["qsar_models_loaded"] > 0
+        else "Tanimoto baseline"
+    )
     if str(evaluation["data_status"]).startswith("chembl_hpa_curated"):
         st.info(
             f"**Curated Provenance (`{evaluation['data_status']}`):** Enzyme inhibitors include "
@@ -133,7 +147,7 @@ def main() -> None:
             "expression weights incorporate **The Human Protein Atlas** IHC profiles (with "
             "documented literature fallback where IHC staining was absent), paired with curated "
             "FDA clinical probe substrates/inducers. "
-            f"Active ADMET backend: **`{evaluation['admet_backend']}`**."
+            f"Classifier mode: **`{qsar_label}`** | ADMET backend: **`{evaluation['admet_backend']}`**."
         )
     else:
         st.warning(

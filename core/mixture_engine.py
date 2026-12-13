@@ -15,8 +15,9 @@ from core.chemistry import (
     match_reference_ligands,
     standardize_batch,
 )
+from core.qsar import DEFAULT_QSAR_THRESHOLD, QsarModelRegistry
 
-ENGINE_VERSION = "0.2.0"
+ENGINE_VERSION = "0.3.0"
 DEFAULT_SUBGRAPH_PATH = Path(__file__).resolve().parent.parent / "data" / "enzymes_subgraph.json"
 DEFAULT_SIMILARITY_THRESHOLD = 0.25
 
@@ -99,20 +100,33 @@ class MixtureEngine:
         subgraph: dict[str, Any] | None = None,
         admet_bridge: AdmetBridge | None = None,
         similarity_threshold: float = DEFAULT_SIMILARITY_THRESHOLD,
+        qsar_registry: QsarModelRegistry | None = None,
+        use_qsar: bool = True,
+        qsar_threshold: float = DEFAULT_QSAR_THRESHOLD,
     ) -> None:
         if not (0.0 <= similarity_threshold <= 1.0):
             raise ValueError("similarity_threshold must be between 0.0 and 1.0.")
+        if not (0.0 <= qsar_threshold <= 1.0):
+            raise ValueError("qsar_threshold must be between 0.0 and 1.0.")
         self.subgraph = subgraph if subgraph is not None else load_subgraph()
         self.admet_bridge = admet_bridge if admet_bridge is not None else AdmetBridge()
         self.similarity_threshold = similarity_threshold
+        self.use_qsar = use_qsar
+        self.qsar_threshold = qsar_threshold
+        if use_qsar and qsar_registry is None:
+            self.qsar_registry = QsarModelRegistry.load()
+        else:
+            self.qsar_registry = qsar_registry
 
     def evaluate(
         self,
         inputs: Iterable[str | tuple[str, str] | dict[str, Any]],
         strict: bool = False,
         use_adme_gates: bool = True,
+        use_qsar: bool | None = None,
     ) -> dict[str, Any]:
         """Evaluate one or more SMILES inputs across enzymes, bioactivation rules, and organs."""
+        effective_use_qsar = self.use_qsar if use_qsar is None else use_qsar
         raw_list = list(inputs)
         valid_compounds, invalid_entries = standardize_batch(raw_list)
         if strict and invalid_entries:
@@ -195,19 +209,73 @@ class MixtureEngine:
                     threshold=self.similarity_threshold,
                 )
                 best_by_action: dict[str, dict[str, Any]] = {}
-                for match in matches:
-                    if match.action not in best_by_action:
-                        best_by_action[match.action] = {
+                qsar_active = (
+                    effective_use_qsar
+                    and self.qsar_registry is not None
+                    and self.qsar_registry.has_model(symbol)
+                )
+
+                if qsar_active:
+                    best_probe_inh_sim = 0.0
+                    for match in matches:
+                        if match.action == "inhibitor":
+                            if match.data_status == "fda_probe_curated" and match.similarity > best_probe_inh_sim:
+                                best_probe_inh_sim = match.similarity
+                            continue
+                        if match.action not in best_by_action:
+                            best_by_action[match.action] = {
+                                "compound_idx": idx,
+                                "compound_name": cmpd.name,
+                                "canonical_smiles": cmpd.canonical_smiles,
+                                "action": match.action,
+                                "affinity_score": match.similarity,
+                                "matched_ligand": match.ligand_name,
+                                "matched_ligand_smiles": match.ligand_smiles,
+                                "source_method": "ecfp4_tanimoto",
+                                "data_status": match.data_status,
+                            }
+
+                    qsar_pred = self.qsar_registry.predict_inhibitor_prob(symbol, cmpd)
+                    assert qsar_pred is not None
+                    near_exact_probe = best_probe_inh_sim >= 0.85
+                    qsar_hit = qsar_pred["in_model_domain"] and qsar_pred["probability"] >= self.qsar_threshold
+                    if qsar_hit or near_exact_probe:
+                        affinity = (
+                            max(qsar_pred["probability"], best_probe_inh_sim)
+                            if near_exact_probe
+                            else qsar_pred["probability"]
+                        )
+                        best_by_action["inhibitor"] = {
                             "compound_idx": idx,
                             "compound_name": cmpd.name,
                             "canonical_smiles": cmpd.canonical_smiles,
-                            "action": match.action,
-                            "affinity_score": match.similarity,
-                            "matched_ligand": match.ligand_name,
-                            "matched_ligand_smiles": match.ligand_smiles,
-                            "source_method": "ecfp4_tanimoto",
-                            "data_status": match.data_status,
+                            "action": "inhibitor",
+                            "affinity_score": float(affinity),
+                            "matched_ligand": (
+                                f"QSAR:{qsar_pred['model_type']} "
+                                f"(CV-AUC={qsar_pred['scaffold_cv_roc_auc']:.2f}, "
+                                f"maxSim={qsar_pred['max_train_tanimoto']:.2f})"
+                            ),
+                            "matched_ligand_smiles": "",
+                            "source_method": (
+                                "qsar_classifier+fda_probe" if near_exact_probe else "qsar_classifier"
+                            ),
+                            "data_status": "chembl_qsar_model",
                         }
+                else:
+                    for match in matches:
+                        if match.action not in best_by_action:
+                            best_by_action[match.action] = {
+                                "compound_idx": idx,
+                                "compound_name": cmpd.name,
+                                "canonical_smiles": cmpd.canonical_smiles,
+                                "action": match.action,
+                                "affinity_score": match.similarity,
+                                "matched_ligand": match.ligand_name,
+                                "matched_ligand_smiles": match.ligand_smiles,
+                                "source_method": "ecfp4_tanimoto",
+                                "data_status": match.data_status,
+                            }
 
                 ml_cyp_prob = admet.cyp_inhibition_probs.get(symbol)
                 if ml_cyp_prob is not None and ml_cyp_prob >= self.similarity_threshold:
@@ -356,6 +424,8 @@ class MixtureEngine:
             "data_status": self.subgraph["_metadata"]["data_status"],
             "admet_backend": self.admet_bridge.backend_name,
             "use_adme_gates": use_adme_gates,
+            "use_qsar": effective_use_qsar,
+            "qsar_models_loaded": len(self.qsar_registry.models) if self.qsar_registry else 0,
             "similarity_threshold": self.similarity_threshold,
             "compound_count": len(valid_compounds),
             "in_domain_count": len(in_domain_compounds),

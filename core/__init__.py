@@ -24,6 +24,13 @@ from core.mixture_engine import (
     combine_risks,
     load_subgraph,
 )
+from core.qsar import (
+    DEFAULT_QSAR_AD_TANIMOTO,
+    DEFAULT_QSAR_THRESHOLD,
+    QsarModelRegistry,
+    featurize_compound,
+    murcko_scaffold_smiles,
+)
 
 __all__ = [
     "AdmetBridge",
@@ -32,11 +39,14 @@ __all__ = [
     "BioactivationAlert",
     "DEFAULT_MORGAN_BITS",
     "DEFAULT_MORGAN_RADIUS",
+    "DEFAULT_QSAR_AD_TANIMOTO",
+    "DEFAULT_QSAR_THRESHOLD",
     "DEFAULT_SIMILARITY_THRESHOLD",
     "ENGINE_VERSION",
     "InvalidSmilesError",
     "LigandMatch",
     "MixtureEngine",
+    "QsarModelRegistry",
     "StandardizedCompound",
     "check_applicability_domain",
     "classify_alert",
@@ -44,8 +54,10 @@ __all__ = [
     "compute_descriptors",
     "compute_morgan_fingerprint",
     "detect_bioactivation_alerts",
+    "featurize_compound",
     "load_subgraph",
     "match_reference_ligands",
+    "murcko_scaffold_smiles",
     "standardize_batch",
     "standardize_smiles",
     "tanimoto_similarity",

@@ -36,7 +36,12 @@ def sweep_thresholds(
 
     results: list[dict[str, Any]] = []
     for thr in thresholds:
-        engine = MixtureEngine(subgraph=subgraph, admet_bridge=bridge, similarity_threshold=thr)
+        engine = MixtureEngine(
+            subgraph=subgraph,
+            admet_bridge=bridge,
+            similarity_threshold=thr,
+            use_qsar=False,
+        )
 
         sp_hits = 0
         top2_hits = 0
