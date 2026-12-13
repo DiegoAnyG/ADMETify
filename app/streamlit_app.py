@@ -76,7 +76,7 @@ def _build_trace_rows(
 
 def main() -> None:
     st.set_page_config(
-        page_title="Anthrax — Holistic Organ & Enzyme Risk Screening",
+        page_title="ADMETify — Holistic Organ & Enzyme Risk Screening",
         layout="wide",
     )
 
@@ -85,7 +85,7 @@ def main() -> None:
     if "smiles_input" not in st.session_state:
         st.session_state["smiles_input"] = PRESET_EXAMPLES[DEFAULT_PRESET_NAME]["input_text"]
 
-    st.title("Anthrax — Holistic Chemical & Mixture Organ-Impact Screen")
+    st.title("ADMETify — Holistic Chemical & Mixture Organ-Impact Screen")
     st.caption(
         "Auditable 3-layer MVP evaluating single compounds and chemical mixtures across a "
         "seed panel of human biotransformation and toxicity-target enzymes."
@@ -125,6 +125,11 @@ def main() -> None:
             value=True,
             help="Replaces noisy 2D inhibitor Tanimoto matching with scaffold-validated scikit-learn models where available.",
         )
+        simulate_metabolites = st.checkbox(
+            "Simulate Phase I metabolites (RDKit rules)",
+            value=True,
+            help="Generates Phase I metabolites (ester hydrolysis, O/N-dealkylation, alcohol oxidation, P=S desulfuration) and scores them jointly.",
+        )
 
     entries = parse_smiles_text(st.session_state["smiles_input"])
     bridge = AdmetBridge(prefer_ml=prefer_ml)
@@ -132,6 +137,7 @@ def main() -> None:
         admet_bridge=bridge,
         similarity_threshold=similarity_threshold,
         use_qsar=use_qsar,
+        simulate_metabolites=simulate_metabolites,
     )
     evaluation = engine.evaluate(entries, strict=False)
 
@@ -140,6 +146,11 @@ def main() -> None:
         if evaluation["use_qsar"] and evaluation["qsar_models_loaded"] > 0
         else "Tanimoto baseline"
     )
+    metab_label = (
+        f"active ({evaluation['summary']['simulated_metabolite_count']} simulated)"
+        if evaluation.get("simulate_metabolites")
+        else "off"
+    )
     if str(evaluation["data_status"]).startswith("chembl_hpa"):
         st.info(
             f"**Curated Provenance (`{evaluation['data_status']}`):** Enzyme inhibitors include "
@@ -147,7 +158,8 @@ def main() -> None:
             "classifiers, and organ expression weights combine **The Human Protein Atlas** (IHC) "
             "and **GTEx** (RNA-seq median TPM across 54 tissues), paired with curated FDA "
             "clinical probe substrates/inducers. "
-            f"Classifier mode: **`{qsar_label}`** | ADMET backend: **`{evaluation['admet_backend']}`**."
+            f"Classifier mode: **`{qsar_label}`** | Phase I metabolism: **`{metab_label}`** | "
+            f"ADMET backend: **`{evaluation['admet_backend']}`**."
         )
     else:
         st.warning(
@@ -166,7 +178,7 @@ def main() -> None:
     if evaluation["out_of_domain_compounds"]:
         ood_lines = "\n".join(f"- {msg}" for msg in evaluation["applicability_domain_warnings"])
         st.error(
-            "**Out-of-Domain Guardrail Triggered:** Anthrax evaluates organic small molecules only "
+            "**Out-of-Domain Guardrail Triggered:** ADMETify evaluates organic small molecules only "
             "(elements `H, B, C, N, O, F, P, S, Cl, Br, I`, `>= 3` heavy atoms, `MW <= 1200 Da`) "
             "and refuses to score excluded compounds as safe:\n\n"
             f"{ood_lines}"
@@ -280,6 +292,25 @@ def main() -> None:
         else:
             st.caption("No enzyme-level contributions exceeded the similarity threshold for this selection.")
 
+        with st.expander("Simulated Phase I Metabolites"):
+            mets = evaluation.get("metabolites", [])
+            if mets:
+                met_rows = [
+                    {
+                        "Parent": m["parent_name"],
+                        "Rule": m["rule_id"],
+                        "Enzymes": ", ".join(m["primary_enzymes"]),
+                        "Prob.": round(float(m["formation_probability"]), 2),
+                        "Metabolite SMILES": m["canonical_smiles"],
+                        "New Bioactivation Alerts": ", ".join(m.get("new_bioactivation_alert_ids", [])) or "None",
+                        "Novel Enzyme Activations": ", ".join(m.get("novel_enzyme_activations", [])) or "None",
+                    }
+                    for m in mets
+                ]
+                st.dataframe(met_rows, use_container_width=True, hide_index=True)
+            else:
+                st.caption("No Phase I metabolites generated for the current input/settings.")
+
         with st.expander("Compound ADME & Physicochemical Descriptors"):
             comp_rows = [
                 {
@@ -302,7 +333,7 @@ def main() -> None:
         st.download_button(
             label="Download Traceable JSON Report",
             data=json.dumps(evaluation, indent=2),
-            file_name="anthrax_evaluation_report.json",
+            file_name="admetify_evaluation_report.json",
             mime="application/json",
             use_container_width=True,
         )

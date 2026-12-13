@@ -1,4 +1,4 @@
-"""Empirical similarity-threshold calibration sweep for Anthrax."""
+"""Empirical similarity-threshold calibration sweep for ADMETify."""
 
 from __future__ import annotations
 
@@ -126,7 +126,7 @@ def main() -> None:
     args = parser.parse_args()
 
     rows = sweep_thresholds()
-    print("=== Anthrax Similarity Threshold Calibration ===")
+    print("=== ADMETify Similarity Threshold Calibration ===")
     print(
         f"{'Thr':>5s} | {'SingleSens':>10s} | {'Top2Acc':>8s} | {'MixRate':>8s} | "
         f"{'BenignSpec':>10s} | {'ChEMBLInactSpec':>15s} | {'F1':>6s}"

@@ -54,6 +54,20 @@ PRESET_EXAMPLES: dict[str, dict[str, str]] = {
         ),
         "input_text": "Dimethylmercury, C[Hg]C",
     },
+    "Phase I Bioactivation (Ethanol -> Acetaldehyde)": {
+        "description": (
+            "Simulates ADH1/CYP2E1 primary alcohol oxidation turning benign ethanol "
+            "into reactive acetaldehyde (hepatic/CNS alert)."
+        ),
+        "input_text": "Ethanol, CCO",
+    },
+    "Pro-toxicant Desulfuration (Parathion -> Paraoxon)": {
+        "description": (
+            "Simulates CYP oxidative desulfuration (P=S -> P=O) converting latent "
+            "parathion into an active AChE inhibitor (paraoxon)."
+        ),
+        "input_text": "Parathion, CCOP(=S)(OCC)Oc1ccc([N+](=O)[O-])cc1",
+    },
 }
 
 DEFAULT_PRESET_NAME = "CYP3A4 Mixture Conflict (Ketoconazole + Midazolam)"

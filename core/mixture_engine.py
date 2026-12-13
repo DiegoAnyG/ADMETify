@@ -15,9 +15,10 @@ from core.chemistry import (
     match_reference_ligands,
     standardize_batch,
 )
+from core.metabolism import SimulatedMetabolite, simulate_phase1_metabolites
 from core.qsar import DEFAULT_QSAR_THRESHOLD, QsarModelRegistry
 
-ENGINE_VERSION = "0.3.0"
+ENGINE_VERSION = "0.4.0"
 DEFAULT_SUBGRAPH_PATH = Path(__file__).resolve().parent.parent / "data" / "enzymes_subgraph.json"
 DEFAULT_SIMILARITY_THRESHOLD = 0.25
 
@@ -28,6 +29,8 @@ CONFLICT_IMPACT_WEIGHT = 0.65
 CONVERGENT_PATHWAY_WEIGHT = 0.20
 INDUCTION_CLEARANCE_WEIGHT = 0.40
 BIOACTIVATION_SYNERGY_WEIGHT = 0.65
+METABOLITE_ENZYME_WEIGHT = 0.70
+METABOLITE_BIOACTIVATION_WEIGHT = 1.0
 
 ALERT_THRESHOLDS: tuple[tuple[float, str], ...] = (
     (0.75, "critical"),
@@ -103,20 +106,141 @@ class MixtureEngine:
         qsar_registry: QsarModelRegistry | None = None,
         use_qsar: bool = True,
         qsar_threshold: float = DEFAULT_QSAR_THRESHOLD,
+        simulate_metabolites: bool = True,
+        max_metabolites_per_compound: int = 6,
     ) -> None:
         if not (0.0 <= similarity_threshold <= 1.0):
             raise ValueError("similarity_threshold must be between 0.0 and 1.0.")
         if not (0.0 <= qsar_threshold <= 1.0):
             raise ValueError("qsar_threshold must be between 0.0 and 1.0.")
+        if max_metabolites_per_compound < 1:
+            raise ValueError("max_metabolites_per_compound must be >= 1.")
         self.subgraph = subgraph if subgraph is not None else load_subgraph()
         self.admet_bridge = admet_bridge if admet_bridge is not None else AdmetBridge()
         self.similarity_threshold = similarity_threshold
         self.use_qsar = use_qsar
         self.qsar_threshold = qsar_threshold
+        self.simulate_metabolites = simulate_metabolites
+        self.max_metabolites_per_compound = max_metabolites_per_compound
         if use_qsar and qsar_registry is None:
             self.qsar_registry = QsarModelRegistry.load()
         else:
             self.qsar_registry = qsar_registry
+
+    @staticmethod
+    def _action_weight(role: str, action: str) -> float:
+        if role == "biotransformation" and action == "substrate":
+            return SUBSTRATE_BASELINE_WEIGHT
+        if role == "biotransformation" and action == "inducer":
+            return INDUCER_BASELINE_WEIGHT
+        return 1.0
+
+    def _score_compound_on_enzyme(
+        self,
+        *,
+        cmpd: StandardizedCompound,
+        idx: int,
+        enz: dict[str, Any],
+        admet: AdmetPrediction,
+        effective_use_qsar: bool,
+    ) -> dict[str, dict[str, Any]]:
+        """Score a single standardized molecule against one enzyme using Tanimoto, QSAR, and ADMET."""
+        symbol = enz["symbol"]
+        ref_ligands: list[dict[str, Any]] = enz.get("reference_ligands", [])
+        matches = match_reference_ligands(
+            cmpd,
+            ref_ligands,
+            threshold=self.similarity_threshold,
+        )
+        best_by_action: dict[str, dict[str, Any]] = {}
+        qsar_active = (
+            effective_use_qsar
+            and self.qsar_registry is not None
+            and self.qsar_registry.has_model(symbol)
+        )
+
+        if qsar_active:
+            best_probe_inh_sim = 0.0
+            for match in matches:
+                if match.action == "inhibitor":
+                    if match.data_status == "fda_probe_curated" and match.similarity > best_probe_inh_sim:
+                        best_probe_inh_sim = match.similarity
+                    continue
+                if match.action not in best_by_action:
+                    best_by_action[match.action] = {
+                        "compound_idx": idx,
+                        "compound_name": cmpd.name,
+                        "canonical_smiles": cmpd.canonical_smiles,
+                        "action": match.action,
+                        "affinity_score": match.similarity,
+                        "matched_ligand": match.ligand_name,
+                        "matched_ligand_smiles": match.ligand_smiles,
+                        "source_method": "ecfp4_tanimoto",
+                        "data_status": match.data_status,
+                    }
+
+            qsar_pred = self.qsar_registry.predict_inhibitor_prob(symbol, cmpd)
+            assert qsar_pred is not None
+            near_exact_probe = best_probe_inh_sim >= 0.85
+            qsar_hit = qsar_pred["in_model_domain"] and qsar_pred["probability"] >= self.qsar_threshold
+            if qsar_hit or near_exact_probe:
+                affinity = (
+                    max(qsar_pred["probability"], best_probe_inh_sim)
+                    if near_exact_probe
+                    else qsar_pred["probability"]
+                )
+                best_by_action["inhibitor"] = {
+                    "compound_idx": idx,
+                    "compound_name": cmpd.name,
+                    "canonical_smiles": cmpd.canonical_smiles,
+                    "action": "inhibitor",
+                    "affinity_score": float(affinity),
+                    "matched_ligand": (
+                        f"QSAR:{qsar_pred['model_type']} "
+                        f"(CV-AUC={qsar_pred['scaffold_cv_roc_auc']:.2f}, "
+                        f"maxSim={qsar_pred['max_train_tanimoto']:.2f})"
+                    ),
+                    "matched_ligand_smiles": "",
+                    "source_method": (
+                        "qsar_classifier+fda_probe" if near_exact_probe else "qsar_classifier"
+                    ),
+                    "data_status": "chembl_qsar_model",
+                }
+        else:
+            for match in matches:
+                if match.action not in best_by_action:
+                    best_by_action[match.action] = {
+                        "compound_idx": idx,
+                        "compound_name": cmpd.name,
+                        "canonical_smiles": cmpd.canonical_smiles,
+                        "action": match.action,
+                        "affinity_score": match.similarity,
+                        "matched_ligand": match.ligand_name,
+                        "matched_ligand_smiles": match.ligand_smiles,
+                        "source_method": "ecfp4_tanimoto",
+                        "data_status": match.data_status,
+                    }
+
+        ml_cyp_prob = admet.cyp_inhibition_probs.get(symbol)
+        if ml_cyp_prob is not None and ml_cyp_prob >= self.similarity_threshold:
+            existing_inh = best_by_action.get("inhibitor")
+            if existing_inh is None:
+                best_by_action["inhibitor"] = {
+                    "compound_idx": idx,
+                    "compound_name": cmpd.name,
+                    "canonical_smiles": cmpd.canonical_smiles,
+                    "action": "inhibitor",
+                    "affinity_score": float(ml_cyp_prob),
+                    "matched_ligand": f"admet_ai:{symbol}_Veith",
+                    "matched_ligand_smiles": "",
+                    "source_method": "admet_ai",
+                    "data_status": admet.data_status,
+                }
+            elif ml_cyp_prob > existing_inh["affinity_score"]:
+                existing_inh["affinity_score"] = float(ml_cyp_prob)
+                existing_inh["source_method"] = "ecfp4_tanimoto+admet_ai"
+
+        return best_by_action
 
     def evaluate(
         self,
@@ -124,9 +248,13 @@ class MixtureEngine:
         strict: bool = False,
         use_adme_gates: bool = True,
         use_qsar: bool | None = None,
+        simulate_metabolites: bool | None = None,
     ) -> dict[str, Any]:
-        """Evaluate one or more SMILES inputs across enzymes, bioactivation rules, and organs."""
+        """Evaluate one or more SMILES inputs across enzymes, bioactivation rules, Phase I metabolites, and organs."""
         effective_use_qsar = self.use_qsar if use_qsar is None else use_qsar
+        effective_simulate_metabolites = (
+            self.simulate_metabolites if simulate_metabolites is None else simulate_metabolites
+        )
         raw_list = list(inputs)
         valid_compounds, invalid_entries = standardize_batch(raw_list)
         if strict and invalid_entries:
@@ -160,6 +288,7 @@ class MixtureEngine:
         organ_contributions: dict[str, list[dict[str, Any]]] = {oid: [] for oid in organs_meta}
         mixture_interactions: list[dict[str, Any]] = []
         compound_hits: list[dict[str, Any]] = []
+        parent_affinity_lookup: dict[tuple[int, str, str], float] = {}
 
         # Score reactive-metabolite structural alerts for in-domain compounds.
         for idx, cmpd in enumerate(in_domain_compounds):
@@ -197,115 +326,25 @@ class MixtureEngine:
             role = enz["role"]
             uniprot_id = enz["uniprot_id"]
             enz_organs: dict[str, float] = enz["organs"]
-            ref_ligands: list[dict[str, Any]] = enz.get("reference_ligands", [])
 
             per_enzyme_hits: dict[int, dict[str, dict[str, Any]]] = {}
 
             for idx, cmpd in enumerate(in_domain_compounds):
                 admet = admet_by_idx[idx]
-                matches = match_reference_ligands(
-                    cmpd,
-                    ref_ligands,
-                    threshold=self.similarity_threshold,
+                best_by_action = self._score_compound_on_enzyme(
+                    cmpd=cmpd,
+                    idx=idx,
+                    enz=enz,
+                    admet=admet,
+                    effective_use_qsar=effective_use_qsar,
                 )
-                best_by_action: dict[str, dict[str, Any]] = {}
-                qsar_active = (
-                    effective_use_qsar
-                    and self.qsar_registry is not None
-                    and self.qsar_registry.has_model(symbol)
-                )
-
-                if qsar_active:
-                    best_probe_inh_sim = 0.0
-                    for match in matches:
-                        if match.action == "inhibitor":
-                            if match.data_status == "fda_probe_curated" and match.similarity > best_probe_inh_sim:
-                                best_probe_inh_sim = match.similarity
-                            continue
-                        if match.action not in best_by_action:
-                            best_by_action[match.action] = {
-                                "compound_idx": idx,
-                                "compound_name": cmpd.name,
-                                "canonical_smiles": cmpd.canonical_smiles,
-                                "action": match.action,
-                                "affinity_score": match.similarity,
-                                "matched_ligand": match.ligand_name,
-                                "matched_ligand_smiles": match.ligand_smiles,
-                                "source_method": "ecfp4_tanimoto",
-                                "data_status": match.data_status,
-                            }
-
-                    qsar_pred = self.qsar_registry.predict_inhibitor_prob(symbol, cmpd)
-                    assert qsar_pred is not None
-                    near_exact_probe = best_probe_inh_sim >= 0.85
-                    qsar_hit = qsar_pred["in_model_domain"] and qsar_pred["probability"] >= self.qsar_threshold
-                    if qsar_hit or near_exact_probe:
-                        affinity = (
-                            max(qsar_pred["probability"], best_probe_inh_sim)
-                            if near_exact_probe
-                            else qsar_pred["probability"]
-                        )
-                        best_by_action["inhibitor"] = {
-                            "compound_idx": idx,
-                            "compound_name": cmpd.name,
-                            "canonical_smiles": cmpd.canonical_smiles,
-                            "action": "inhibitor",
-                            "affinity_score": float(affinity),
-                            "matched_ligand": (
-                                f"QSAR:{qsar_pred['model_type']} "
-                                f"(CV-AUC={qsar_pred['scaffold_cv_roc_auc']:.2f}, "
-                                f"maxSim={qsar_pred['max_train_tanimoto']:.2f})"
-                            ),
-                            "matched_ligand_smiles": "",
-                            "source_method": (
-                                "qsar_classifier+fda_probe" if near_exact_probe else "qsar_classifier"
-                            ),
-                            "data_status": "chembl_qsar_model",
-                        }
-                else:
-                    for match in matches:
-                        if match.action not in best_by_action:
-                            best_by_action[match.action] = {
-                                "compound_idx": idx,
-                                "compound_name": cmpd.name,
-                                "canonical_smiles": cmpd.canonical_smiles,
-                                "action": match.action,
-                                "affinity_score": match.similarity,
-                                "matched_ligand": match.ligand_name,
-                                "matched_ligand_smiles": match.ligand_smiles,
-                                "source_method": "ecfp4_tanimoto",
-                                "data_status": match.data_status,
-                            }
-
-                ml_cyp_prob = admet.cyp_inhibition_probs.get(symbol)
-                if ml_cyp_prob is not None and ml_cyp_prob >= self.similarity_threshold:
-                    existing_inh = best_by_action.get("inhibitor")
-                    if existing_inh is None:
-                        best_by_action["inhibitor"] = {
-                            "compound_idx": idx,
-                            "compound_name": cmpd.name,
-                            "canonical_smiles": cmpd.canonical_smiles,
-                            "action": "inhibitor",
-                            "affinity_score": float(ml_cyp_prob),
-                            "matched_ligand": f"admet_ai:{symbol}_Veith",
-                            "matched_ligand_smiles": "",
-                            "source_method": "admet_ai",
-                            "data_status": admet.data_status,
-                        }
-                    elif ml_cyp_prob > existing_inh["affinity_score"]:
-                        existing_inh["affinity_score"] = float(ml_cyp_prob)
-                        existing_inh["source_method"] = "ecfp4_tanimoto+admet_ai"
 
                 if best_by_action:
                     per_enzyme_hits[idx] = best_by_action
 
                 for action, hit in sorted(best_by_action.items()):
-                    if role == "biotransformation" and action == "substrate":
-                        action_weight = SUBSTRATE_BASELINE_WEIGHT
-                    elif role == "biotransformation" and action == "inducer":
-                        action_weight = INDUCER_BASELINE_WEIGHT
-                    else:
-                        action_weight = 1.0
+                    action_weight = self._action_weight(role, action)
+                    parent_affinity_lookup[(idx, symbol, action)] = float(hit["affinity_score"])
 
                     compound_hits.append(
                         {
@@ -359,6 +398,151 @@ class MixtureEngine:
                     use_adme_gates=use_adme_gates,
                 )
 
+        metabolites_output: list[dict[str, Any]] = []
+        metabolite_hits: list[dict[str, Any]] = []
+        metabolite_bioactivation_count = 0
+        metabolite_activation_hit_count = 0
+
+        if effective_simulate_metabolites:
+            for parent_idx, parent_cmpd in enumerate(in_domain_compounds):
+                parent_alert_ids = {a.alert_id for a in bioactivation_by_idx[parent_idx]}
+                simulated: list[SimulatedMetabolite] = simulate_phase1_metabolites(
+                    parent_cmpd,
+                    max_generations=1,
+                    max_metabolites=self.max_metabolites_per_compound,
+                )
+                for met_idx, met in enumerate(simulated):
+                    met_admet = self.admet_bridge.predict(met.compound)
+                    met_alerts = detect_bioactivation_alerts(met.compound)
+                    new_alerts = [a for a in met_alerts if a.alert_id not in parent_alert_ids]
+                    metabolite_bioactivation_count += len(new_alerts)
+
+                    for alert in new_alerts:
+                        for organ_id, severity in alert.target_organs.items():
+                            if organ_id not in organs_meta:
+                                continue
+                            adme_gate = organs_meta[organ_id]["adme_gate"]
+                            adme_factor = (
+                                float(met_admet.access_factors[adme_gate]) if use_adme_gates else 1.0
+                            )
+                            eff_weight = round(
+                                met.formation_probability * METABOLITE_BIOACTIVATION_WEIGHT, 4
+                            )
+                            contrib = min(1.0, float(severity) * eff_weight * adme_factor)
+                            organ_contributions[organ_id].append(
+                                {
+                                    "rule": "phase1_metabolite_bioactivation",
+                                    "compounds": [f"{met.parent_name} -> {met.rule_id}"],
+                                    "canonical_smiles": [met.canonical_smiles],
+                                    "enzyme": ", ".join(met.primary_enzymes) or "PHASE1_METABOLISM",
+                                    "uniprot_id": "N/A",
+                                    "enzyme_role": "bioactivation",
+                                    "mechanism": alert.reactive_metabolite,
+                                    "matched_ligand": alert.alert_id,
+                                    "affinity_score": round(float(severity), 4),
+                                    "action_weight": eff_weight,
+                                    "tissue_weight": 1.0,
+                                    "adme_gate": adme_gate,
+                                    "adme_factor": round(adme_factor, 4),
+                                    "contribution": round(contrib, 4),
+                                    "source_method": "phase1_metabolite_smarts",
+                                    "data_status": met.data_status,
+                                }
+                            )
+
+                    novel_activations: list[str] = []
+                    for enz in enzymes:
+                        symbol = enz["symbol"]
+                        role = enz["role"]
+                        uniprot_id = enz["uniprot_id"]
+                        enz_organs = enz["organs"]
+
+                        met_by_action = self._score_compound_on_enzyme(
+                            cmpd=met.compound,
+                            idx=met_idx,
+                            enz=enz,
+                            admet=met_admet,
+                            effective_use_qsar=effective_use_qsar,
+                        )
+                        for action, hit in sorted(met_by_action.items()):
+                            parent_aff = parent_affinity_lookup.get((parent_idx, symbol, action))
+                            is_novel = parent_aff is None
+                            is_potency_gain = (
+                                parent_aff is not None
+                                and hit["affinity_score"] >= parent_aff + 0.02
+                            )
+                            if is_novel or is_potency_gain:
+                                metabolite_activation_hit_count += 1
+                                novel_activations.append(f"{symbol} ({action})")
+
+                            metabolite_hits.append(
+                                {
+                                    "parent_compound": met.parent_name,
+                                    "metabolite_name": met.metabolite_name,
+                                    "canonical_smiles": met.canonical_smiles,
+                                    "rule_id": met.rule_id,
+                                    "formation_probability": met.formation_probability,
+                                    "enzyme": symbol,
+                                    "uniprot_id": uniprot_id,
+                                    "role": role,
+                                    "action": action,
+                                    "affinity_score": round(hit["affinity_score"], 4),
+                                    "matched_ligand": hit["matched_ligand"],
+                                    "source_method": hit["source_method"],
+                                    "data_status": hit["data_status"],
+                                    "is_novel_activation": is_novel,
+                                }
+                            )
+
+                            if is_novel or is_potency_gain:
+                                base_action_weight = self._action_weight(role, action)
+                                eff_met_weight = (
+                                    base_action_weight
+                                    * met.formation_probability
+                                    * METABOLITE_ENZYME_WEIGHT
+                                )
+                                for organ_id, tissue_weight in enz_organs.items():
+                                    adme_gate = organs_meta[organ_id]["adme_gate"]
+                                    adme_factor = (
+                                        float(met_admet.access_factors[adme_gate])
+                                        if use_adme_gates
+                                        else 1.0
+                                    )
+                                    score = (
+                                        hit["affinity_score"]
+                                        * eff_met_weight
+                                        * float(tissue_weight)
+                                        * adme_factor
+                                    )
+                                    organ_contributions[organ_id].append(
+                                        {
+                                            "rule": "phase1_metabolite_enzyme_perturbation",
+                                            "compounds": [f"{met.parent_name} -> {met.rule_id}"],
+                                            "canonical_smiles": [met.canonical_smiles],
+                                            "enzyme": symbol,
+                                            "uniprot_id": uniprot_id,
+                                            "enzyme_role": role,
+                                            "mechanism": f"metabolite_{action}",
+                                            "matched_ligand": hit["matched_ligand"],
+                                            "affinity_score": round(hit["affinity_score"], 4),
+                                            "action_weight": round(eff_met_weight, 4),
+                                            "tissue_weight": round(float(tissue_weight), 4),
+                                            "adme_gate": adme_gate,
+                                            "adme_factor": round(adme_factor, 4),
+                                            "contribution": round(min(1.0, score), 4),
+                                            "source_method": f"phase1_metabolite+{hit['source_method']}",
+                                            "data_status": hit["data_status"],
+                                        }
+                                    )
+
+                    metabolites_output.append(
+                        met.to_dict(
+                            bioactivation_alerts=met_alerts,
+                            new_bioactivation_alert_ids=[a.alert_id for a in new_alerts],
+                            novel_enzyme_activations=novel_activations,
+                        )
+                    )
+
         organs_output: dict[str, Any] = {}
         for organ_id, meta in organs_meta.items():
             contribs = sorted(
@@ -394,6 +578,14 @@ class MixtureEngine:
         compound_hits.sort(
             key=lambda item: (-item["affinity_score"], item["enzyme"], item["canonical_smiles"], item["action"])
         )
+        metabolite_hits.sort(
+            key=lambda item: (
+                -(item["affinity_score"] * item["formation_probability"]),
+                item["enzyme"],
+                item["canonical_smiles"],
+                item["action"],
+            )
+        )
 
         highest_organ_id = max(
             organs_output.keys(),
@@ -425,16 +617,19 @@ class MixtureEngine:
             "admet_backend": self.admet_bridge.backend_name,
             "use_adme_gates": use_adme_gates,
             "use_qsar": effective_use_qsar,
+            "simulate_metabolites": effective_simulate_metabolites,
             "qsar_models_loaded": len(self.qsar_registry.models) if self.qsar_registry else 0,
             "similarity_threshold": self.similarity_threshold,
             "compound_count": len(valid_compounds),
             "in_domain_count": len(in_domain_compounds),
             "is_mixture": len(in_domain_compounds) >= 2,
             "compounds": compounds_output,
+            "metabolites": metabolites_output,
             "out_of_domain_compounds": out_of_domain_entries,
             "applicability_domain_warnings": applicability_domain_warnings,
             "invalid_inputs": invalid_entries,
             "compound_hits": compound_hits,
+            "metabolite_hits": metabolite_hits,
             "mixture_interactions": mixture_interactions,
             "organs": organs_output,
             "summary": {
@@ -447,6 +642,9 @@ class MixtureEngine:
                 "induction_interaction_count": induction_count,
                 "out_of_domain_count": len(out_of_domain_entries),
                 "bioactivation_alert_count": bioactivation_count,
+                "simulated_metabolite_count": len(metabolites_output),
+                "metabolite_bioactivation_count": metabolite_bioactivation_count,
+                "metabolite_activation_hit_count": metabolite_activation_hit_count,
             },
         }
 

@@ -57,7 +57,7 @@ class AdmetBridge:
         python_executable: str | None = None,
     ) -> None:
         self.prefer_ml = prefer_ml
-        self.python_executable = python_executable or os.environ.get("ANTHRAX_ADMET_PYTHON")
+        self.python_executable = python_executable or os.environ.get("ADMETIFY_ADMET_PYTHON")
         self._ml_model: Any | None = None
         self._backend = self._detect_backend()
 

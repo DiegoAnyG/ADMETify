@@ -106,6 +106,10 @@ def test_out_of_sample_scientific_benchmark_and_ablation():
         report["bbb_ablation"]["full_brain_score_delta"]
         > report["bbb_ablation"]["ablated_brain_score_delta"]
     )
+    assert report["phase1_metabolism"] is not None
+    assert report["phase1_metabolism"]["total"] >= 5
+    assert report["phase1_metabolism"]["detection_rate"] == 1.0
+    assert report["phase1_metabolism"]["ablation_gain"] >= 0.60
 
 
 def test_chembl_inactives_provenance_and_calibration_tradeoff():

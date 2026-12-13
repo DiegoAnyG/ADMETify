@@ -1,4 +1,4 @@
-"""Out-of-sample scientific benchmark and ADME ablation runner for Anthrax."""
+"""Out-of-sample scientific benchmark and ADME ablation runner for ADMETify."""
 
 from __future__ import annotations
 
@@ -59,6 +59,8 @@ def check_zero_data_leakage(
         _inspect("bbb_differential_pair", item["name"], item["smiles"])
     for item in benchmark_data["out_of_domain_controls"]:
         _inspect("out_of_domain_controls", item["name"], item["smiles"])
+    for item in benchmark_data.get("phase1_metabolism_controls", []):
+        _inspect("phase1_metabolism_controls", item["name"], item["smiles"])
     for item in inactives_data or []:
         _inspect("chembl_inactives", item["name"], item["smiles"])
 
@@ -262,6 +264,97 @@ def run_benchmark_suite(
         )
     total_inact = len(inactives_data)
 
+    # 7. Phase I metabolism activation / bioactivation benchmark & ablation
+    phase1_cases = benchmark_data.get("phase1_metabolism_controls", [])
+    phase1_details: list[dict[str, Any]] = []
+    phase1_passed = 0
+    phase1_without_passed = 0
+    for item in phase1_cases:
+        res_on = engine.evaluate([(item["name"], item["smiles"])], simulate_metabolites=True)
+        res_off = engine.evaluate([(item["name"], item["smiles"])], simulate_metabolites=False)
+
+        exp_met_smi = standardize_smiles(item["expected_metabolite_smiles"]).canonical_smiles
+        matched_met = any(
+            m["canonical_smiles"] == exp_met_smi and m["rule_id"] == item["expected_rule_id"]
+            for m in res_on.get("metabolites", [])
+        )
+
+        exp_alert = item.get("expected_new_bioactivation_alert")
+        alert_ok = True
+        if exp_alert:
+            alert_ok = any(
+                m["canonical_smiles"] == exp_met_smi
+                and exp_alert in m.get("new_bioactivation_alert_ids", [])
+                for m in res_on.get("metabolites", [])
+            )
+
+        exp_enz = item.get("expected_metabolite_enzyme")
+        exp_act = item.get("expected_metabolite_action", "inhibitor")
+        enz_ok = True
+        if exp_enz:
+            enz_ok = any(
+                h["canonical_smiles"] == exp_met_smi
+                and h["enzyme"] == exp_enz
+                and h["action"] == exp_act
+                for h in res_on.get("metabolite_hits", [])
+            )
+
+        organ_id = item["expected_elevated_organ"]
+        score_on = res_on["organs"][organ_id]["score"]
+        score_off = res_off["organs"][organ_id]["score"]
+        score_ok = score_on > score_off if item.get("requires_metabolism_for_risk") else score_on >= 0.20
+
+        passed_on = matched_met and alert_ok and enz_ok and score_ok
+        if passed_on:
+            phase1_passed += 1
+
+        # Evaluate without Phase I simulation: parent alone only passes if it already carries
+        # the downstream alert/enzyme hit AND elevated score >= 0.20 (pro-drugs/pro-toxicants fail).
+        parent_alert_ok = (
+            any(a["alert_id"] == exp_alert for a in res_off["compounds"][0]["bioactivation_alerts"])
+            if exp_alert
+            else True
+        )
+        parent_enz_ok = (
+            any(h["enzyme"] == exp_enz and h["action"] == exp_act for h in res_off["compound_hits"])
+            if exp_enz
+            else True
+        )
+        if parent_alert_ok and parent_enz_ok and score_off >= 0.20:
+            phase1_without_passed += 1
+
+        phase1_details.append(
+            {
+                "name": item["name"],
+                "expected_rule": item["expected_rule_id"],
+                "matched_metabolite": matched_met,
+                "matched_new_alert": alert_ok,
+                "matched_metabolite_enzyme": enz_ok,
+                "organ": organ_id,
+                "score_with_metabolism": score_on,
+                "score_without_metabolism": score_off,
+                "passed": passed_on,
+            }
+        )
+
+    total_phase1 = len(phase1_cases)
+    phase1_rate = round(phase1_passed / total_phase1, 4) if total_phase1 else None
+    phase1_off_rate = round(phase1_without_passed / total_phase1, 4) if total_phase1 else None
+    phase1_summary = (
+        {
+            "total": total_phase1,
+            "detected": phase1_passed,
+            "detection_rate": phase1_rate,
+            "without_metabolism_rate": phase1_off_rate,
+            "ablation_gain": round(phase1_rate - phase1_off_rate, 4)
+            if (phase1_rate is not None and phase1_off_rate is not None)
+            else None,
+            "details": phase1_details,
+        }
+        if total_phase1
+        else None
+    )
+
     qsar_ablation: dict[str, Any] | None = None
     if include_qsar_ablation and use_qsar:
         baseline = run_benchmark_suite(
@@ -326,11 +419,12 @@ def run_benchmark_suite(
         },
         "bbb_ablation": bbb_ablation,
         "qsar_ablation": qsar_ablation,
+        "phase1_metabolism": phase1_summary,
     }
 
 
 def _print_report(report: dict[str, Any]) -> None:
-    print("=== Anthrax Out-of-Sample Scientific Benchmark ===")
+    print("=== ADMETify Out-of-Sample Scientific Benchmark ===")
     print(f"Subgraph status : {report['data_status']}")
     print(f"ADMET backend   : {report['admet_backend']} | QSAR active: {report['use_qsar']}")
     print(f"Zero leakage    : {'PASS' if report['zero_leakage']['passed'] else 'FAIL'}")
@@ -371,10 +465,17 @@ def _print_report(report: dict[str, Any]) -> None:
             f"{qa['tanimoto_single_sensitivity']:.1%} | "
             f"Mix {qa['qsar_mixture_rate']:.1%} vs {qa['tanimoto_mixture_rate']:.1%}"
         )
+    p1 = report.get("phase1_metabolism")
+    if p1:
+        p1_gain = f"{p1['ablation_gain']:+.1%}" if p1["ablation_gain"] is not None else "N/A"
+        print(
+            f"Phase I metab.  : {p1['detected']}/{p1['total']} ({p1['detection_rate']:.1%}) | "
+            f"without metabolism {p1['without_metabolism_rate']:.1%} ({p1_gain})"
+        )
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run Anthrax out-of-sample scientific benchmarks.")
+    parser = argparse.ArgumentParser(description="Run ADMETify out-of-sample scientific benchmarks.")
     parser.add_argument("--benchmark-file", type=Path, default=DEFAULT_BENCHMARK_PATH)
     parser.add_argument("--json-out", type=Path, default=None)
     args = parser.parse_args()

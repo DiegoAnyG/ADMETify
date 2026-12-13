@@ -1,1 +1,1 @@
-"""2D visualization layer and Streamlit web application for Anthrax."""
+"""2D visualization layer and Streamlit web application for ADMETify."""

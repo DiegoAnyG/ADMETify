@@ -1,7 +1,13 @@
-"""Core cheminformatics, ADMET, bioactivation, and mixture evaluation engine for Anthrax."""
+"""Core cheminformatics, ADMET, bioactivation, and mixture evaluation engine for ADMETify."""
 
 from core.admet_bridge import AdmetBridge, AdmetPrediction
 from core.bioactivation import BIOACTIVATION_RULES, BioactivationAlert, detect_bioactivation_alerts
+from core.metabolism import (
+    PHASE1_RULES,
+    Phase1ReactionRule,
+    SimulatedMetabolite,
+    simulate_phase1_metabolites,
+)
 from core.chemistry import (
     DEFAULT_MORGAN_BITS,
     DEFAULT_MORGAN_RADIUS,
@@ -46,7 +52,10 @@ __all__ = [
     "InvalidSmilesError",
     "LigandMatch",
     "MixtureEngine",
+    "PHASE1_RULES",
+    "Phase1ReactionRule",
     "QsarModelRegistry",
+    "SimulatedMetabolite",
     "StandardizedCompound",
     "check_applicability_domain",
     "classify_alert",
@@ -58,6 +67,7 @@ __all__ = [
     "load_subgraph",
     "match_reference_ligands",
     "murcko_scaffold_smiles",
+    "simulate_phase1_metabolites",
     "standardize_batch",
     "standardize_smiles",
     "tanimoto_similarity",

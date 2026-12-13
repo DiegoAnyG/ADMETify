@@ -29,7 +29,7 @@ from core.qsar import (  # noqa: E402
     scaffold_group_cv_evaluate,
 )
 
-DEFAULT_CACHE_DIR = Path("/tmp/anthrax_qsar_v2")
+DEFAULT_CACHE_DIR = Path("/tmp/admetify_qsar_v2")
 DEFAULT_SUBGRAPH_PATH = ROOT / "data" / "enzymes_subgraph.json"
 DEFAULT_CLINICAL_CONTROLS = ROOT / "benchmarks" / "clinical_controls.json"
 DEFAULT_CHEMBL_INACTIVES = ROOT / "benchmarks" / "chembl_inactives.json"
@@ -277,7 +277,7 @@ def train_all_models(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Train calibrated Anthrax ChEMBL QSAR models.")
+    parser = argparse.ArgumentParser(description="Train calibrated ADMETify ChEMBL QSAR models.")
     parser.add_argument("--cache-dir", type=Path, default=DEFAULT_CACHE_DIR)
     args = parser.parse_args()
     report = train_all_models(cache_dir=args.cache_dir)

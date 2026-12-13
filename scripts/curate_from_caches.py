@@ -15,8 +15,8 @@ if str(ROOT) not in sys.path:
 
 from core.chemistry import InvalidSmilesError, standardize_smiles, tanimoto_similarity  # noqa: E402
 
-DEFAULT_CACHE_DIR = Path("/tmp/anthrax_curation")
-DEFAULT_GTEX_DIR = Path("/tmp/anthrax_gtex")
+DEFAULT_CACHE_DIR = Path("/tmp/admetify_curation")
+DEFAULT_GTEX_DIR = Path("/tmp/admetify_gtex")
 DEFAULT_SUBGRAPH_PATH = ROOT / "data" / "enzymes_subgraph.json"
 DEFAULT_BENCHMARK_PATH = ROOT / "benchmarks" / "clinical_controls.json"
 DEFAULT_INACTIVES_PATH = ROOT / "benchmarks" / "chembl_inactives.json"
@@ -478,7 +478,7 @@ def curate_from_caches(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Curate Anthrax subgraph from HPA, GTEx, and ChEMBL caches.")
+    parser = argparse.ArgumentParser(description="Curate ADMETify subgraph from HPA, GTEx, and ChEMBL caches.")
     parser.add_argument("--cache-dir", type=Path, default=DEFAULT_CACHE_DIR)
     parser.add_argument("--gtex-dir", type=Path, default=DEFAULT_GTEX_DIR)
     parser.add_argument("--skip-inactives", action="store_true")

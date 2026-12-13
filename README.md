@@ -14,11 +14,12 @@ An open-source, auditable prototype for holistic multi-organ hazard screening of
 2. **Cheminformatics, Bioactivation, QSAR & Mixture Engine (`core/`)**
    - `core/chemistry.py`: RDKit SMILES validation, salt stripping, neutralization, cached Morgan fingerprints (ECFP4, radius 2, 2048 bits), formal/permanent-charge descriptors, and organic Applicability Domain checks.
    - `core/qsar.py`: 2056-dim ECFP4+descriptor featurization, Murcko scaffold `GroupKFold` evaluation, Platt sigmoid calibration with Brier scoring, and dual OECD Principle 3 Model Applicability Domain gating (`max_train_tanimoto >= 0.20` AND physicochemical descriptor bounding box on `mw`, `logp`, `tpsa`, `heavy_atoms`).
-   - `core/admet_bridge.py`: Modular interface for optional `admet-ai` inference (`ADMETify_ADMET_PYTHON`) with a deterministic RDKit physicochemical fallback (including permanent-charge BBB exclusion).
+   - `core/admet_bridge.py`: Modular interface for optional `admet-ai` inference (`ADMETIFY_ADMET_PYTHON`) with a deterministic RDKit physicochemical fallback (including permanent-charge BBB exclusion).
    - `core/bioactivation.py`: 11 literature-curated RDKit SMARTS rules detecting reactive-metabolite precursors and direct electrophiles.
-   - `core/mixture_engine.py`: Deterministic, order-independent rule engine computing bounded per-organ risk scores `[0.0, 1.0]`, inhibitor+substrate conflicts, CYP induction and bioactivation-induction synergy alerts, shared-pathway accumulation, and full JSON traceability.
+   - `core/metabolism.py`: 12 literature-curated RDKit reaction SMARTS rules for human Phase I biotransformation (ester/amide hydrolysis, oxidative desulfuration, primary alcohol oxidation, aromatic O-dealkylation, secondary/tertiary N-dealkylation, para-aminophenol quinoneimine oxidation, S-oxidation to sulfoxide/sulfone, aryl nitro reduction, and alkene epoxidation), with polyol/OOD guardrails and optional 2-generation cascades.
+   - `core/mixture_engine.py`: Deterministic, order-independent rule engine computing bounded per-organ risk scores `[0.0, 1.0]`, joint parent + Phase I metabolite scoring (with formation-probability weighting and ADME gates), inhibitor+substrate conflicts, CYP induction and bioactivation-induction synergy alerts, shared-pathway accumulation, and full JSON traceability.
 3. **2D Visualization Layer (`assets/` & `app/`)**
-   - `assets/body_map.svg`, `app/svg_renderer.py`, `app/presets.py`, `app/streamlit_app.py`: Dynamic 2D anatomical SVG renderer and Streamlit UI with QSAR toggle, presets, traceability explorer, and JSON export.
+   - `assets/body_map.svg`, `app/svg_renderer.py`, `app/presets.py`, `app/streamlit_app.py`: Dynamic 2D anatomical SVG renderer and Streamlit UI with QSAR toggle, Phase I metabolism toggle & metabolite breakdown expander, presets, traceability explorer, and JSON export.
 
 ## Installation
 
@@ -30,7 +31,7 @@ Optional ML ADMET backend (recommended in an isolated environment):
 
 ```bash
 pip install -r requirements-admet.txt
-export ADMETify_ADMET_PYTHON=/path/to/admet-env/bin/python
+export ADMETIFY_ADMET_PYTHON=/path/to/admet-env/bin/python
 ```
 
 ## Running the Web App, Tests & Benchmarks
@@ -48,6 +49,7 @@ python benchmarks/calibrate_threshold.py
 |---|---:|---:|
 | ChEMBL Confirmed Inactives Specificity (`>= 50 uM`, n=20) | `55.0%` | **`95.0%` (+40.0%)** |
 | Benign Negative Controls Specificity (n=5) | `100.0%` | `100.0%` |
-| Clinical Single-Positive Sensitivity (n=9) | `100.0%` | **`100.0%`** (Top-2 organ accuracy `77.8%`) |
+| Clinical Single-Positive Sensitivity (n=9) | `100.0%` | **`100.0%`** (Top-2 organ accuracy `88.9%`) |
 | Mixture DDI / Induction Detection Rate (n=4) | `100.0%` | `100.0%` |
 | Organometallic Out-of-Domain Rejection (n=3) | `100.0%` | `100.0%` |
+| Phase I Metabolism Activation / Bioactivation (n=5) | `20.0%` (`simulate_metabolites=False`) | **`100.0%` (`+80.0%` ablation gain)** |

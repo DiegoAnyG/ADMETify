@@ -1,6 +1,6 @@
 {
   "_metadata": {
-    "description": "Strictly out-of-sample clinical/toxicological controls for Anthrax verification.",
+    "description": "Strictly out-of-sample clinical/toxicological controls for ADMETify verification.",
     "zero_leakage_policy": "Every compound here must be absent from data/enzymes_subgraph.json reference_ligands.",
     "data_status": "literature_benchmark_curated"
   },
@@ -201,6 +201,60 @@
       "smiles": "[NH3][Pt]([NH3])(Cl)Cl",
       "expected_unsupported": ["Pt"],
       "note": "Platinum coordination complex outside organic small-molecule domain"
+    }
+  ],
+  "phase1_metabolism_controls": [
+    {
+      "name": "Ethanol",
+      "smiles": "CCO",
+      "expected_metabolite_smiles": "CC=O",
+      "expected_rule_id": "primary_alcohol_oxidation",
+      "expected_new_bioactivation_alert": "reactive_aldehyde",
+      "expected_elevated_organ": "organ-liver",
+      "requires_metabolism_for_risk": true,
+      "note": "ADH1 / CYP2E1 oxidation yields electrophilic acetaldehyde"
+    },
+    {
+      "name": "Allyl alcohol",
+      "smiles": "C=CCO",
+      "expected_metabolite_smiles": "C=CC=O",
+      "expected_rule_id": "primary_alcohol_oxidation",
+      "expected_new_bioactivation_alert": "michael_acceptor_enone",
+      "expected_elevated_organ": "organ-liver",
+      "requires_metabolism_for_risk": true,
+      "note": "ADH oxidation yields acrolein (Michael acceptor + reactive aldehyde)"
+    },
+    {
+      "name": "Parathion",
+      "smiles": "CCOP(=S)(OCC)Oc1ccc([N+](=O)[O-])cc1",
+      "expected_metabolite_smiles": "CCOP(=O)(OCC)Oc1ccc([N+](=O)[O-])cc1",
+      "expected_rule_id": "oxidative_desulfuration",
+      "expected_metabolite_enzyme": "AChE",
+      "expected_metabolite_action": "inhibitor",
+      "expected_elevated_organ": "organ-brain",
+      "requires_metabolism_for_risk": true,
+      "note": "CYP oxidative desulfuration converts latent parathion (P=S) into potent paraoxon (P=O) AChE inhibitor"
+    },
+    {
+      "name": "Ramipril",
+      "smiles": "CCOC(=O)[C@H](CCc1ccccc1)N[C@@H](C)C(=O)N1[C@H](C(=O)O)C[C@@H]2CCC[C@@H]21",
+      "expected_metabolite_smiles": "C[C@H](N[C@@H](CCc1ccccc1)C(=O)O)C(=O)N1[C@H](C(=O)O)C[C@@H]2CCC[C@@H]21",
+      "expected_rule_id": "ester_hydrolysis",
+      "expected_metabolite_enzyme": "ACE",
+      "expected_metabolite_action": "inhibitor",
+      "expected_elevated_organ": "organ-lungs",
+      "requires_metabolism_for_risk": false,
+      "note": "Carboxylesterase hydrolysis releases active dicarboxylate ACE inhibitor ramiprilat"
+    },
+    {
+      "name": "Phenacetin",
+      "smiles": "CCOc1ccc(NC(C)=O)cc1",
+      "expected_metabolite_smiles": "CC(=O)Nc1ccc(O)cc1",
+      "expected_rule_id": "aromatic_o_dealkylation",
+      "expected_new_bioactivation_alert": "para_aminophenol",
+      "expected_elevated_organ": "organ-liver",
+      "requires_metabolism_for_risk": false,
+      "note": "CYP O-dealkylation yields acetaminophen exposing the para-aminophenol redox/quinoneimine motif"
     }
   ]
 }
