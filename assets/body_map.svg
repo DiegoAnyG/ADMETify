@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 580" width="100%" role="img" aria-label="2D Anatomical Organ Risk Map">
+  <defs>
+    <style>
+      .silhouette { fill: #f1f5f9; stroke: #94a3b8; stroke-width: 2; stroke-linejoin: round; }
+      .organ-shape { transition: fill 0.25s ease, stroke 0.25s ease; }
+      .leader-line { stroke: #94a3b8; stroke-width: 1.1; stroke-dasharray: 2.5 2.5; fill: none; }
+      .organ-label { font-family: system-ui, -apple-system, sans-serif; font-size: 10px; font-weight: 700; fill: #334155; letter-spacing: 0.4px; }
+      .organ-score { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; font-weight: 700; fill: #0f172a; }
+    </style>
+  </defs>
+
+  <g id="body-silhouette">
+    <!-- Head & Neck -->
+    <ellipse class="silhouette" cx="180" cy="56" rx="31" ry="37" />
+    <path class="silhouette" d="M167,89 L167,114 L193,114 L193,89 Z" />
+    <!-- Torso, Arms & Upper Legs (front anatomical view) -->
+    <path class="silhouette" d="M167,112 C148,116 112,121 101,138 C91,154 83,218 79,282 C77,312 80,336 88,342 C96,346 101,326 103,286 L109,184 L117,186 L114,352 C113,388 118,418 124,442 L130,548 L168,548 L174,438 L186,438 L192,548 L230,548 L236,442 C242,418 247,388 246,352 L243,186 L251,184 L257,286 C259,326 264,346 272,342 C280,336 283,312 281,282 C277,218 269,154 259,138 C248,121 212,116 193,112 Z" />
+  </g>
+
+  <g id="organ-brain" class="organ-group">
+    <title>Brain &amp; CNS: 0.00 (low)</title>
+    <path class="organ-shape" fill="#cbd5e1" stroke="#64748b" stroke-width="1.6" fill-opacity="0.90"
+          d="M179,30 C166,30 156,40 156,52 C156,62 163,70 173,71 L179,71 Z" />
+    <path class="organ-shape" fill="#cbd5e1" stroke="#64748b" stroke-width="1.6" fill-opacity="0.90"
+          d="M181,30 C194,30 204,40 204,52 C204,62 197,70 187,71 L181,71 Z" />
+    <path class="organ-shape" fill="#cbd5e1" stroke="#64748b" stroke-width="1.2" fill-opacity="0.85"
+          d="M175,71 L185,71 L183,81 L177,81 Z" />
+  </g>
+
+  <g id="organ-lungs" class="organ-group">
+    <title>Lungs: 0.00 (low)</title>
+    <!-- Viewer-left (anatomical right lung) -->
+    <path class="organ-shape" fill="#cbd5e1" stroke="#64748b" stroke-width="1.6" fill-opacity="0.90"
+          d="M172,146 C158,144 137,156 130,182 C125,204 125,228 134,236 C145,241 164,236 172,226 Z" />
+    <!-- Viewer-right (anatomical left lung) -->
+    <path class="organ-shape" fill="#cbd5e1" stroke="#64748b" stroke-width="1.6" fill-opacity="0.90"
+          d="M188,146 C202,144 223,156 230,182 C235,204 235,228 226,236 C215,241 196,236 188,226 Z" />
+  </g>
+
+  <g id="organ-heart" class="organ-group">
+    <title>Heart: 0.00 (low)</title>
+    <path class="organ-shape" fill="#cbd5e1" stroke="#64748b" stroke-width="1.6" fill-opacity="0.92"
+          d="M183,182 C177,174 166,177 166,188 C166,200 179,213 189,220 C197,212 206,198 205,186 C204,176 192,174 183,182 Z" />
+  </g>
+
+  <g id="organ-liver" class="organ-group">
+    <title>Liver: 0.00 (low)</title>
+    <path class="organ-shape" fill="#cbd5e1" stroke="#64748b" stroke-width="1.6" fill-opacity="0.90"
+          d="M127,252 C142,243 179,243 197,251 C201,256 196,268 183,275 C166,284 146,294 132,294 C124,293 122,265 127,252 Z" />
+  </g>
+
+  <g id="organ-kidney" class="organ-group">
+    <title>Kidneys: 0.00 (low)</title>
+    <!-- Viewer-left kidney -->
+    <path class="organ-shape" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5" fill-opacity="0.90"
+          d="M135,307 C124,307 121,322 124,337 C127,349 138,351 143,342 C145,336 141,331 142,324 C143,316 144,307 135,307 Z" />
+    <!-- Viewer-right kidney -->
+    <path class="organ-shape" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5" fill-opacity="0.90"
+          d="M225,307 C236,307 239,322 236,337 C233,349 222,351 217,342 C215,336 219,331 218,324 C217,316 216,307 225,307 Z" />
+  </g>
+
+  <g id="organ-gi" class="organ-group">
+    <title>Gastrointestinal Tract: 0.00 (low)</title>
+    <!-- Stomach pouch -->
+    <path class="organ-shape" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5" fill-opacity="0.90"
+          d="M185,268 C198,266 214,274 214,292 C214,308 199,317 183,315 C173,314 168,303 173,294 C178,285 177,270 185,268 Z" />
+    <!-- Intestinal coils -->
+    <path class="organ-shape" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5" fill-opacity="0.90"
+          d="M148,324 C148,317 212,317 212,327 C212,336 150,336 150,347 C150,358 212,358 212,369 C212,380 150,380 150,391 C150,402 204,403 206,412 C207,418 190,423 176,423 C160,423 148,414 148,402 Z" />
+  </g>
+
+  <g id="organ-annotations">
+    <!-- Brain callout -->
+    <line class="leader-line" x1="64" y1="52" x2="154" y2="52" />
+    <text class="organ-label" x="10" y="48">BRAIN</text>
+    <text id="score-organ-brain" class="organ-score" x="10" y="62">0.00</text>
+
+    <!-- Lungs callout -->
+    <line class="leader-line" x1="64" y1="184" x2="128" y2="184" />
+    <text class="organ-label" x="10" y="180">LUNGS</text>
+    <text id="score-organ-lungs" class="organ-score" x="10" y="194">0.00</text>
+
+    <!-- Heart callout -->
+    <line class="leader-line" x1="205" y1="196" x2="296" y2="196" />
+    <text class="organ-label" x="350" y="192" text-anchor="end">HEART</text>
+    <text id="score-organ-heart" class="organ-score" x="350" y="206" text-anchor="end">0.00</text>
+
+    <!-- Liver callout -->
+    <line class="leader-line" x1="64" y1="272" x2="124" y2="272" />
+    <text class="organ-label" x="10" y="268">LIVER</text>
+    <text id="score-organ-liver" class="organ-score" x="10" y="282">0.00</text>
+
+    <!-- Kidney callout -->
+    <line class="leader-line" x1="64" y1="334" x2="122" y2="334" />
+    <text class="organ-label" x="10" y="330">KIDNEY</text>
+    <text id="score-organ-kidney" class="organ-score" x="10" y="344">0.00</text>
+
+    <!-- GI callout -->
+    <line class="leader-line" x1="214" y1="368" x2="296" y2="368" />
+    <text class="organ-label" x="350" y="364" text-anchor="end">GI TRACT</text>
+    <text id="score-organ-gi" class="organ-score" x="350" y="378" text-anchor="end">0.00</text>
+  </g>
+</svg>

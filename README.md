@@ -13,9 +13,10 @@ An open-source, auditable Minimum Viable Prototype (MVP) for holistic multi-orga
    - `core/chemistry.py`: RDKit SMILES validation, salt stripping and neutralization, canonical SMILES, Morgan fingerprints (ECFP4, radius 2, 2048 bits), physicochemical descriptors, and Tanimoto similarity matching.
    - `core/admet_bridge.py`: Modular interface for optional local `admet-ai` inference (`ANTHRAX_ADMET_PYTHON` or direct import) with a deterministic RDKit physicochemical fallback.
    - `core/mixture_engine.py`: Deterministic, order-independent rule engine computing bounded per-organ risk scores `[0.0, 1.0]`, biotransformation conflict alerts (e.g., inhibitor + substrate on the same CYP isoform), shared-pathway accumulation, and full JSON traceability.
-3. **2D Visualization Layer (`assets/` & `app/`)** — *Scheduled for Phase 3*
-   - `assets/body_map.svg`: Clean 2D human silhouette with identifiable organ groups (`organ-brain`, `organ-lungs`, `organ-heart`, `organ-liver`, `organ-kidney`, `organ-gi`).
-   - `app/streamlit_app.py`: Lightweight web interface for single compounds and mixtures, dynamic SVG coloring, and organ-level traceability inspection.
+3. **2D Visualization Layer (`assets/` & `app/`)**
+   - `assets/body_map.svg`: Clean 2D human silhouette with identifiable organ groups (`organ-brain`, `organ-lungs`, `organ-heart`, `organ-liver`, `organ-kidney`, `organ-gi`) and dynamic score callouts.
+   - `app/svg_renderer.py`: Standard-library XML/SVG renderer coloring organs by risk tier and updating interactive hover tooltips.
+   - `app/presets.py` & `app/streamlit_app.py`: Lightweight Streamlit UI with single/mixture SMILES input, curated demo presets, applicability-domain notice, organ traceability tables, and JSON export.
 
 ## Installation
 
@@ -28,6 +29,12 @@ Optional ML ADMET backend (recommended in an isolated environment):
 ```bash
 pip install -r requirements-admet.txt
 export ANTHRAX_ADMET_PYTHON=/path/to/admet-env/bin/python
+```
+
+## Running the Web App
+
+```bash
+streamlit run app/streamlit_app.py
 ```
 
 ## Running Tests

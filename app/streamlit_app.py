@@ -1,0 +1,260 @@
+"""Lightweight Streamlit UI for holistic multi-organ chemical and mixture screening."""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+import streamlit as st
+import streamlit.components.v1 as components
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from app.presets import DEFAULT_PRESET_NAME, PRESET_EXAMPLES, parse_smiles_text  # noqa: E402
+from app.svg_renderer import RISK_LEGEND, render_body_map_svg  # noqa: E402
+from core.admet_bridge import AdmetBridge  # noqa: E402
+from core.mixture_engine import DEFAULT_SIMILARITY_THRESHOLD, MixtureEngine  # noqa: E402
+
+
+def _load_selected_preset() -> None:
+    preset_name = st.session_state.get("selected_preset", DEFAULT_PRESET_NAME)
+    st.session_state["smiles_input"] = PRESET_EXAMPLES[preset_name]["input_text"]
+
+
+def _render_legend_html() -> str:
+    chips = "".join(
+        f'<span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;'
+        f'color:#334155;margin-right:10px;">'
+        f'<span style="width:12px;height:12px;border-radius:3px;display:inline-block;'
+        f'background:{fill};border:1.5px solid {stroke};"></span>{label}</span>'
+        for label, fill, stroke in RISK_LEGEND
+    )
+    return (
+        '<div style="display:flex;flex-wrap:wrap;justify-content:center;padding:8px 4px;'
+        'border-top:1px solid #e2e8f0;margin-top:6px;">'
+        f"{chips}</div>"
+    )
+
+
+def _build_trace_rows(
+    organs: dict[str, Any],
+    selected_organ_id: str,
+) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    target_organs = (
+        [organs[selected_organ_id]]
+        if selected_organ_id != "ALL" and selected_organ_id in organs
+        else sorted(organs.values(), key=lambda o: (-o["score"], o["organ_id"]))
+    )
+
+    for organ in target_organs:
+        for c in organ["contributions"]:
+            rows.append(
+                {
+                    "Organ": organ["label"],
+                    "Compound(s)": " + ".join(c["compounds"]),
+                    "Enzyme": c["enzyme"],
+                    "UniProt": c["uniprot_id"],
+                    "Rule": c["rule"],
+                    "Mechanism": c["mechanism"],
+                    "Matched Ligand": c["matched_ligand"],
+                    "Affinity": round(float(c["affinity_score"]), 3),
+                    "Tissue Weight": round(float(c["tissue_weight"]), 2),
+                    "ADME Gate": c["adme_gate"],
+                    "ADME Factor": round(float(c["adme_factor"]), 3),
+                    "Contribution": round(float(c["contribution"]), 3),
+                    "Data Status": c["data_status"],
+                }
+            )
+    rows.sort(key=lambda r: (-r["Contribution"], r["Organ"], r["Enzyme"]))
+    return rows
+
+
+def main() -> None:
+    st.set_page_config(
+        page_title="Anthrax — Holistic Organ & Enzyme Risk Screening",
+        layout="wide",
+    )
+
+    if "selected_preset" not in st.session_state:
+        st.session_state["selected_preset"] = DEFAULT_PRESET_NAME
+    if "smiles_input" not in st.session_state:
+        st.session_state["smiles_input"] = PRESET_EXAMPLES[DEFAULT_PRESET_NAME]["input_text"]
+
+    st.title("Anthrax — Holistic Chemical & Mixture Organ-Impact Screen")
+    st.caption(
+        "Auditable 3-layer MVP evaluating single compounds and chemical mixtures across a "
+        "seed panel of human biotransformation and toxicity-target enzymes."
+    )
+
+    with st.sidebar:
+        st.header("Input & Parameters")
+        st.selectbox(
+            "Example presets",
+            options=list(PRESET_EXAMPLES.keys()),
+            key="selected_preset",
+        )
+        st.caption(PRESET_EXAMPLES[st.session_state["selected_preset"]]["description"])
+        st.button("Load Preset", on_click=_load_selected_preset, use_container_width=True)
+
+        st.text_area(
+            "Compounds (`Name, SMILES` or bare `SMILES`, one per line)",
+            key="smiles_input",
+            height=150,
+            help="Enter one compound per line. Lines starting with # are ignored.",
+        )
+
+        similarity_threshold = st.slider(
+            "Similarity Threshold (ECFP4 Tanimoto)",
+            min_value=0.10,
+            max_value=0.90,
+            value=DEFAULT_SIMILARITY_THRESHOLD,
+            step=0.05,
+        )
+        prefer_ml = st.checkbox(
+            "Prefer admet-ai ML backend (if installed)",
+            value=True,
+            help="Automatically falls back to deterministic RDKit physicochemical rules if admet-ai is absent.",
+        )
+
+    entries = parse_smiles_text(st.session_state["smiles_input"])
+    bridge = AdmetBridge(prefer_ml=prefer_ml)
+    engine = MixtureEngine(admet_bridge=bridge, similarity_threshold=similarity_threshold)
+    evaluation = engine.evaluate(entries, strict=False)
+
+    st.warning(
+        f"**Mock/Seed Data Notice (`{evaluation['data_status']}`):** Tissue specificity weights and "
+        "reference ligands in `data/enzymes_subgraph.json` are unvalidated MVP seed placeholders. "
+        "Validate or replace with **ChEMBL** and **The Human Protein Atlas** before scientific or clinical use. "
+        f"Active ADMET backend: **`{evaluation['admet_backend']}`**."
+    )
+
+    if evaluation["invalid_inputs"]:
+        bad_msgs = "; ".join(
+            f"{item['name']} ({item['input_smiles']!r})" for item in evaluation["invalid_inputs"]
+        )
+        st.error(f"Invalid SMILES skipped: {bad_msgs}")
+
+    if evaluation["compound_count"] == 0:
+        st.info("Enter at least one valid SMILES string in the sidebar to run the evaluation.")
+        return
+
+    left_col, right_col = st.columns([1.05, 1.35], gap="large")
+
+    with left_col:
+        st.subheader("2D Anatomical Risk Map")
+        svg_markup = render_body_map_svg(evaluation)
+        card_html = (
+            '<div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;'
+            'padding:12px 12px 6px 12px;box-shadow:0 1px 3px rgba(15,23,42,0.06);">'
+            f'<div style="max-width:360px;margin:0 auto;">{svg_markup}</div>'
+            f"{_render_legend_html()}"
+            "</div>"
+        )
+        components.html(card_html, height=645, scrolling=False)
+
+        summary = evaluation["summary"]
+        m1, m2 = st.columns(2)
+        m1.metric("Highest-Risk Organ", summary["highest_risk_organ_label"])
+        m2.metric("Max Organ Score", f"{summary['max_organ_score']:.2f}")
+        m3, m4 = st.columns(2)
+        m3.metric("Overall Alert", summary["overall_alert_level"].upper())
+        m4.metric("Mixture Conflicts", str(summary["conflict_count"]))
+
+    with right_col:
+        if evaluation["summary"]["max_organ_score"] == 0.0:
+            st.info(
+                "**Applicability Domain Notice:** No input compound matched the 12-enzyme seed panel "
+                "above the current ECFP4 Tanimoto threshold. A score of `0.00` means *no structural "
+                "precedent in the current subgraph* — it is **not** proof of biological safety."
+            )
+
+        st.subheader("Mixture Interactions & DDI Alerts")
+        interactions = evaluation["mixture_interactions"]
+        if not evaluation["is_mixture"]:
+            st.caption("Single-compound evaluation active. Add 2 or more SMILES to evaluate mixture interactions.")
+        elif not interactions:
+            st.success("No cross-compound biotransformation conflicts or convergent pathway alerts detected.")
+        else:
+            for item in interactions:
+                if item["type"] == "biotransformation_conflict":
+                    st.error(
+                        f"**Biotransformation Conflict — {item['enzyme']} ({item['uniprot_id']})**\n\n"
+                        f"{item['rationale']}\n\n"
+                        f"- Inhibitor: `{item['inhibitor_compound']}` (sim {item['inhibitor_similarity']:.2f})\n"
+                        f"- Substrate: `{item['substrate_compound']}` (sim {item['substrate_similarity']:.2f})\n"
+                        f"- Affected organs: `{', '.join(item['affected_organs'])}`"
+                    )
+                else:
+                    st.warning(
+                        f"**Shared-Pathway Accumulation — {item['enzyme']} ({item['uniprot_id']})**\n\n"
+                        f"{item['rationale']} "
+                        f"Affected organs: `{', '.join(item['affected_organs'])}`."
+                    )
+
+        st.subheader("Organ Risk Breakdown")
+        organ_rows = [
+            {
+                "Organ": data["label"],
+                "Organ ID": oid,
+                "System": data["physiological_system"],
+                "ADME Gate": data["adme_gate"],
+                "Score": round(float(data["score"]), 4),
+                "Alert": data["alert_level"].upper(),
+                "Contributions": data["contribution_count"],
+            }
+            for oid, data in sorted(
+                evaluation["organs"].items(),
+                key=lambda kv: (-kv[1]["score"], kv[0]),
+            )
+        ]
+        st.dataframe(organ_rows, use_container_width=True, hide_index=True)
+
+        st.subheader("Traceability Explorer")
+        organ_options = ["ALL"] + list(evaluation["organs"].keys())
+        selected_organ = st.selectbox(
+            "Filter trace by organ",
+            options=organ_options,
+            format_func=lambda oid: (
+                "All organs" if oid == "ALL" else f"{evaluation['organs'][oid]['label']} ({oid})"
+            ),
+        )
+        trace_rows = _build_trace_rows(evaluation["organs"], selected_organ)
+        if trace_rows:
+            st.dataframe(trace_rows, use_container_width=True, hide_index=True)
+        else:
+            st.caption("No enzyme-level contributions exceeded the similarity threshold for this selection.")
+
+        with st.expander("Compound ADME & Physicochemical Descriptors"):
+            comp_rows = [
+                {
+                    "Compound": cmpd["name"],
+                    "Canonical SMILES": cmpd["canonical_smiles"],
+                    "Backend": cmpd["admet"]["backend"],
+                    "MW": cmpd["descriptors"]["mw"],
+                    "LogP": cmpd["descriptors"]["logp"],
+                    "TPSA": cmpd["descriptors"]["tpsa"],
+                    "BBB Access": cmpd["admet"]["access_factors"]["bbb_permeability"],
+                    "Hepatic Access": cmpd["admet"]["access_factors"]["hepatic_access"],
+                    "GI Access": cmpd["admet"]["access_factors"]["gi_access"],
+                    "Hep Risk (heur.)": cmpd["admet"]["hepatotoxicity_risk"],
+                }
+                for cmpd in evaluation["compounds"]
+            ]
+            st.dataframe(comp_rows, use_container_width=True, hide_index=True)
+
+        st.download_button(
+            label="Download Traceable JSON Report",
+            data=json.dumps(evaluation, indent=2),
+            file_name="anthrax_evaluation_report.json",
+            mime="application/json",
+            use_container_width=True,
+        )
+
+
+if __name__ == "__main__":
+    main()
