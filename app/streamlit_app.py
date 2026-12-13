@@ -139,8 +139,20 @@ def main() -> None:
         )
         st.error(f"Invalid SMILES skipped: {bad_msgs}")
 
+    if evaluation["out_of_domain_compounds"]:
+        ood_lines = "\n".join(f"- {msg}" for msg in evaluation["applicability_domain_warnings"])
+        st.error(
+            "**Out-of-Domain Guardrail Triggered:** Anthrax evaluates organic small molecules only "
+            "(elements `H, B, C, N, O, F, P, S, Cl, Br, I`, `>= 3` heavy atoms, `MW <= 1200 Da`) "
+            "and refuses to score excluded compounds as safe:\n\n"
+            f"{ood_lines}"
+        )
+
     if evaluation["compound_count"] == 0:
         st.info("Enter at least one valid SMILES string in the sidebar to run the evaluation.")
+        return
+    if evaluation["in_domain_count"] == 0:
+        st.info("All provided compounds lie outside the organic small-molecule applicability domain.")
         return
 
     left_col, right_col = st.columns([1.05, 1.35], gap="large")
@@ -188,6 +200,21 @@ def main() -> None:
                         f"- Inhibitor: `{item['inhibitor_compound']}` (sim {item['inhibitor_similarity']:.2f})\n"
                         f"- Substrate: `{item['substrate_compound']}` (sim {item['substrate_similarity']:.2f})\n"
                         f"- Affected organs: `{', '.join(item['affected_organs'])}`"
+                    )
+                elif item["type"] == "bioactivation_induction_synergy":
+                    st.error(
+                        f"**Bioactivation + Induction Synergy — {item['enzyme']} ({item['uniprot_id']})**\n\n"
+                        f"{item['rationale']}\n\n"
+                        f"- Inducer: `{item['inducer_compound']}` (sim {item['inducer_similarity']:.2f})\n"
+                        f"- Bioactivated substrate: `{item['substrate_compound']}` (sim {item['substrate_similarity']:.2f})\n"
+                        f"- Alerts: `{', '.join(item['bioactivation_alert_ids'])}`\n"
+                        f"- Affected organs: `{', '.join(item['affected_organs'])}`"
+                    )
+                elif item["type"] == "metabolic_induction_clearance":
+                    st.warning(
+                        f"**Metabolic Induction Shift — {item['enzyme']} ({item['uniprot_id']})**\n\n"
+                        f"{item['rationale']} "
+                        f"Affected organs: `{', '.join(item['affected_organs'])}`."
                     )
                 else:
                     st.warning(
@@ -241,6 +268,7 @@ def main() -> None:
                     "BBB Access": cmpd["admet"]["access_factors"]["bbb_permeability"],
                     "Hepatic Access": cmpd["admet"]["access_factors"]["hepatic_access"],
                     "GI Access": cmpd["admet"]["access_factors"]["gi_access"],
+                    "Bioactivation Alerts": len(cmpd["bioactivation_alerts"]),
                     "Hep Risk (heur.)": cmpd["admet"]["hepatotoxicity_risk"],
                 }
                 for cmpd in evaluation["compounds"]

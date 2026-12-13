@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any, Iterable, Sequence
 
 from core.admet_bridge import AdmetBridge, AdmetPrediction
+from core.bioactivation import BioactivationAlert, detect_bioactivation_alerts
 from core.chemistry import (
     InvalidSmilesError,
     StandardizedCompound,
@@ -15,14 +16,17 @@ from core.chemistry import (
     standardize_batch,
 )
 
-ENGINE_VERSION = "0.1.0"
+ENGINE_VERSION = "0.2.0"
 DEFAULT_SUBGRAPH_PATH = Path(__file__).resolve().parent.parent / "data" / "enzymes_subgraph.json"
 DEFAULT_SIMILARITY_THRESHOLD = 0.25
 
 # Weighting constants kept explicit for auditability.
 SUBSTRATE_BASELINE_WEIGHT = 0.35
+INDUCER_BASELINE_WEIGHT = 0.45
 CONFLICT_IMPACT_WEIGHT = 0.65
 CONVERGENT_PATHWAY_WEIGHT = 0.20
+INDUCTION_CLEARANCE_WEIGHT = 0.40
+BIOACTIVATION_SYNERGY_WEIGHT = 0.65
 
 ALERT_THRESHOLDS: tuple[tuple[float, str], ...] = (
     (0.75, "critical"),
@@ -106,15 +110,34 @@ class MixtureEngine:
         self,
         inputs: Iterable[str | tuple[str, str] | dict[str, Any]],
         strict: bool = False,
+        use_adme_gates: bool = True,
     ) -> dict[str, Any]:
-        """Evaluate one or more SMILES inputs across all enzymes and target organs."""
+        """Evaluate one or more SMILES inputs across enzymes, bioactivation rules, and organs."""
         raw_list = list(inputs)
         valid_compounds, invalid_entries = standardize_batch(raw_list)
         if strict and invalid_entries:
             raise InvalidSmilesError(invalid_entries[0]["error"])
 
+        in_domain_compounds: list[StandardizedCompound] = []
+        out_of_domain_entries: list[dict[str, Any]] = []
+        applicability_domain_warnings: list[str] = []
+
+        for cmpd in valid_compounds:
+            if cmpd.applicability_domain.get("in_domain", True):
+                in_domain_compounds.append(cmpd)
+            else:
+                reasons = cmpd.applicability_domain.get("reasons", [])
+                out_of_domain_entries.append(cmpd.to_dict())
+                applicability_domain_warnings.append(
+                    f"{cmpd.name} ({cmpd.canonical_smiles}) excluded from scoring: "
+                    + "; ".join(reasons)
+                )
+
         admet_by_idx: dict[int, AdmetPrediction] = {
-            idx: self.admet_bridge.predict(cmpd) for idx, cmpd in enumerate(valid_compounds)
+            idx: self.admet_bridge.predict(cmpd) for idx, cmpd in enumerate(in_domain_compounds)
+        }
+        bioactivation_by_idx: dict[int, list[BioactivationAlert]] = {
+            idx: detect_bioactivation_alerts(cmpd) for idx, cmpd in enumerate(in_domain_compounds)
         }
 
         organs_meta: dict[str, dict[str, Any]] = self.subgraph["organs"]
@@ -124,6 +147,37 @@ class MixtureEngine:
         mixture_interactions: list[dict[str, Any]] = []
         compound_hits: list[dict[str, Any]] = []
 
+        # Score reactive-metabolite structural alerts for in-domain compounds.
+        for idx, cmpd in enumerate(in_domain_compounds):
+            admet = admet_by_idx[idx]
+            for alert in bioactivation_by_idx[idx]:
+                for organ_id, severity in alert.target_organs.items():
+                    if organ_id not in organs_meta:
+                        continue
+                    adme_gate = organs_meta[organ_id]["adme_gate"]
+                    adme_factor = float(admet.access_factors[adme_gate]) if use_adme_gates else 1.0
+                    contrib = min(1.0, float(severity) * adme_factor)
+                    organ_contributions[organ_id].append(
+                        {
+                            "rule": "reactive_metabolite_bioactivation",
+                            "compounds": [cmpd.name],
+                            "canonical_smiles": [cmpd.canonical_smiles],
+                            "enzyme": ", ".join(alert.primary_enzymes) or "DIRECT_ELECTROPHILE",
+                            "uniprot_id": "N/A",
+                            "enzyme_role": "bioactivation",
+                            "mechanism": alert.reactive_metabolite,
+                            "matched_ligand": alert.alert_id,
+                            "affinity_score": round(float(severity), 4),
+                            "action_weight": 1.0,
+                            "tissue_weight": 1.0,
+                            "adme_gate": adme_gate,
+                            "adme_factor": round(adme_factor, 4),
+                            "contribution": round(contrib, 4),
+                            "source_method": "smarts_bioactivation",
+                            "data_status": alert.data_status,
+                        }
+                    )
+
         for enz in enzymes:
             symbol = enz["symbol"]
             role = enz["role"]
@@ -131,11 +185,9 @@ class MixtureEngine:
             enz_organs: dict[str, float] = enz["organs"]
             ref_ligands: list[dict[str, Any]] = enz.get("reference_ligands", [])
 
-            # Track best hit per (compound_idx, action) so multiple seed ligands
-            # for the same mechanism do not artificially double-count one compound.
             per_enzyme_hits: dict[int, dict[str, dict[str, Any]]] = {}
 
-            for idx, cmpd in enumerate(valid_compounds):
+            for idx, cmpd in enumerate(in_domain_compounds):
                 admet = admet_by_idx[idx]
                 matches = match_reference_ligands(
                     cmpd,
@@ -157,7 +209,6 @@ class MixtureEngine:
                             "data_status": match.data_status,
                         }
 
-                # Optional ML CYP inhibition signal from admet-ai when available.
                 ml_cyp_prob = admet.cyp_inhibition_probs.get(symbol)
                 if ml_cyp_prob is not None and ml_cyp_prob >= self.similarity_threshold:
                     existing_inh = best_by_action.get("inhibitor")
@@ -181,11 +232,13 @@ class MixtureEngine:
                     per_enzyme_hits[idx] = best_by_action
 
                 for action, hit in sorted(best_by_action.items()):
-                    action_weight = (
-                        SUBSTRATE_BASELINE_WEIGHT
-                        if role == "biotransformation" and action == "substrate"
-                        else 1.0
-                    )
+                    if role == "biotransformation" and action == "substrate":
+                        action_weight = SUBSTRATE_BASELINE_WEIGHT
+                    elif role == "biotransformation" and action == "inducer":
+                        action_weight = INDUCER_BASELINE_WEIGHT
+                    else:
+                        action_weight = 1.0
+
                     compound_hits.append(
                         {
                             "compound": cmpd.name,
@@ -202,7 +255,7 @@ class MixtureEngine:
                     )
                     for organ_id, tissue_weight in enz_organs.items():
                         adme_gate = organs_meta[organ_id]["adme_gate"]
-                        adme_factor = float(admet.access_factors[adme_gate])
+                        adme_factor = float(admet.access_factors[adme_gate]) if use_adme_gates else 1.0
                         score = hit["affinity_score"] * action_weight * float(tissue_weight) * adme_factor
                         organ_contributions[organ_id].append(
                             {
@@ -225,15 +278,17 @@ class MixtureEngine:
                             }
                         )
 
-            if len(valid_compounds) >= 2 and len(per_enzyme_hits) >= 2:
+            if len(in_domain_compounds) >= 2 and len(per_enzyme_hits) >= 2:
                 self._apply_mixture_rules(
                     enz=enz,
                     per_enzyme_hits=per_enzyme_hits,
-                    valid_compounds=valid_compounds,
+                    in_domain_compounds=in_domain_compounds,
                     admet_by_idx=admet_by_idx,
+                    bioactivation_by_idx=bioactivation_by_idx,
                     organs_meta=organs_meta,
                     organ_contributions=organ_contributions,
                     mixture_interactions=mixture_interactions,
+                    use_adme_gates=use_adme_gates,
                 )
 
         organs_output: dict[str, Any] = {}
@@ -264,7 +319,7 @@ class MixtureEngine:
                 item["type"],
                 item["enzyme"],
                 ",".join(item.get("affected_organs", [])),
-                str(item.get("inhibitor_smiles", "")),
+                str(item.get("inhibitor_smiles", item.get("inducer_smiles", ""))),
                 str(item.get("substrate_smiles", "")),
             )
         )
@@ -282,21 +337,32 @@ class MixtureEngine:
             {
                 **cmpd.to_dict(),
                 "admet": admet_by_idx[idx].to_dict(),
+                "bioactivation_alerts": [a.to_dict() for a in bioactivation_by_idx[idx]],
             }
-            for idx, cmpd in enumerate(valid_compounds)
+            for idx, cmpd in enumerate(in_domain_compounds)
         ]
 
         conflict_count = sum(1 for m in mixture_interactions if m["type"] == "biotransformation_conflict")
         shared_count = sum(1 for m in mixture_interactions if m["type"] == "shared_pathway_accumulation")
+        induction_count = sum(
+            1
+            for m in mixture_interactions
+            if m["type"] in ("metabolic_induction_clearance", "bioactivation_induction_synergy")
+        )
+        bioactivation_count = sum(len(alerts) for alerts in bioactivation_by_idx.values())
 
         return {
             "engine_version": ENGINE_VERSION,
             "data_status": self.subgraph["_metadata"]["data_status"],
             "admet_backend": self.admet_bridge.backend_name,
+            "use_adme_gates": use_adme_gates,
             "similarity_threshold": self.similarity_threshold,
             "compound_count": len(valid_compounds),
-            "is_mixture": len(valid_compounds) >= 2,
+            "in_domain_count": len(in_domain_compounds),
+            "is_mixture": len(in_domain_compounds) >= 2,
             "compounds": compounds_output,
+            "out_of_domain_compounds": out_of_domain_entries,
+            "applicability_domain_warnings": applicability_domain_warnings,
             "invalid_inputs": invalid_entries,
             "compound_hits": compound_hits,
             "mixture_interactions": mixture_interactions,
@@ -308,6 +374,9 @@ class MixtureEngine:
                 "overall_alert_level": classify_alert(max_organ_score),
                 "conflict_count": conflict_count,
                 "shared_pathway_count": shared_count,
+                "induction_interaction_count": induction_count,
+                "out_of_domain_count": len(out_of_domain_entries),
+                "bioactivation_alert_count": bioactivation_count,
             },
         }
 
@@ -316,11 +385,13 @@ class MixtureEngine:
         *,
         enz: dict[str, Any],
         per_enzyme_hits: dict[int, dict[str, dict[str, Any]]],
-        valid_compounds: list[StandardizedCompound],
+        in_domain_compounds: list[StandardizedCompound],
         admet_by_idx: dict[int, AdmetPrediction],
+        bioactivation_by_idx: dict[int, list[BioactivationAlert]],
         organs_meta: dict[str, dict[str, Any]],
         organ_contributions: dict[str, list[dict[str, Any]]],
         mixture_interactions: list[dict[str, Any]],
+        use_adme_gates: bool,
     ) -> None:
         symbol = enz["symbol"]
         role = enz["role"]
@@ -328,19 +399,20 @@ class MixtureEngine:
         enz_organs: dict[str, float] = enz["organs"]
         affected_organs = sorted(enz_organs.keys())
 
-        # Rule 1: Biotransformation inhibitor + substrate conflict across distinct compounds.
         if role == "biotransformation":
             inhibitor_idxs = [idx for idx, acts in per_enzyme_hits.items() if "inhibitor" in acts]
             substrate_idxs = [idx for idx, acts in per_enzyme_hits.items() if "substrate" in acts]
+            inducer_idxs = [idx for idx, acts in per_enzyme_hits.items() if "inducer" in acts]
 
+            # Rule 1: Inhibitor + substrate biotransformation conflict.
             for inh_idx in inhibitor_idxs:
                 for sub_idx in substrate_idxs:
                     if inh_idx == sub_idx:
                         continue
                     inh_hit = per_enzyme_hits[inh_idx]["inhibitor"]
                     sub_hit = per_enzyme_hits[sub_idx]["substrate"]
-                    inh_cmpd = valid_compounds[inh_idx]
-                    sub_cmpd = valid_compounds[sub_idx]
+                    inh_cmpd = in_domain_compounds[inh_idx]
+                    sub_cmpd = in_domain_compounds[sub_idx]
 
                     severity_base = inh_hit["affinity_score"] * sub_hit["affinity_score"]
                     mixture_interactions.append(
@@ -368,9 +440,12 @@ class MixtureEngine:
 
                     for organ_id, tissue_weight in enz_organs.items():
                         adme_gate = organs_meta[organ_id]["adme_gate"]
-                        inh_adme = admet_by_idx[inh_idx].access_factors[adme_gate]
-                        sub_adme = admet_by_idx[sub_idx].access_factors[adme_gate]
-                        pair_adme = math.sqrt(inh_adme * sub_adme)
+                        if use_adme_gates:
+                            inh_adme = admet_by_idx[inh_idx].access_factors[adme_gate]
+                            sub_adme = admet_by_idx[sub_idx].access_factors[adme_gate]
+                            pair_adme = math.sqrt(inh_adme * sub_adme)
+                        else:
+                            pair_adme = 1.0
                         boost = min(
                             1.0,
                             severity_base * float(tissue_weight) * pair_adme * CONFLICT_IMPACT_WEIGHT,
@@ -399,20 +474,109 @@ class MixtureEngine:
                             }
                         )
 
-        # Rule 2: Convergent shared-pathway accumulation across >= 2 distinct compounds.
+            # Rule 2: Inducer + substrate clearance / bioactivation synergy.
+            for ind_idx in inducer_idxs:
+                for sub_idx in substrate_idxs:
+                    if ind_idx == sub_idx:
+                        continue
+                    ind_hit = per_enzyme_hits[ind_idx]["inducer"]
+                    sub_hit = per_enzyme_hits[sub_idx]["substrate"]
+                    ind_cmpd = in_domain_compounds[ind_idx]
+                    sub_cmpd = in_domain_compounds[sub_idx]
+
+                    matching_alerts = [
+                        a for a in bioactivation_by_idx[sub_idx] if symbol in a.primary_enzymes
+                    ]
+                    severity_base = ind_hit["affinity_score"] * sub_hit["affinity_score"]
+
+                    if matching_alerts:
+                        interaction_type = "bioactivation_induction_synergy"
+                        rule_name = "mixture_bioactivation_induction_synergy"
+                        weight = BIOACTIVATION_SYNERGY_WEIGHT
+                        mechanism_label = "inducer_plus_bioactivated_substrate"
+                        alert_ids = [a.alert_id for a in matching_alerts]
+                        rationale = (
+                            f"{ind_cmpd.name} shows {symbol} induction affinity while {sub_cmpd.name} "
+                            f"carries {symbol}-mediated bioactivation alert(s) ({', '.join(alert_ids)}), "
+                            "amplifying reactive metabolite generation."
+                        )
+                    else:
+                        interaction_type = "metabolic_induction_clearance"
+                        rule_name = "mixture_metabolic_induction_clearance"
+                        weight = INDUCTION_CLEARANCE_WEIGHT
+                        mechanism_label = "inducer_plus_substrate_clearance_shift"
+                        alert_ids = []
+                        rationale = (
+                            f"{ind_cmpd.name} shows {symbol} induction affinity while {sub_cmpd.name} "
+                            f"matches a {symbol} substrate, accelerating metabolic clearance."
+                        )
+
+                    mixture_interactions.append(
+                        {
+                            "type": interaction_type,
+                            "rule": rule_name,
+                            "enzyme": symbol,
+                            "uniprot_id": uniprot_id,
+                            "inducer_compound": ind_cmpd.name,
+                            "inducer_smiles": ind_cmpd.canonical_smiles,
+                            "inducer_similarity": round(ind_hit["affinity_score"], 4),
+                            "substrate_compound": sub_cmpd.name,
+                            "substrate_smiles": sub_cmpd.canonical_smiles,
+                            "substrate_similarity": round(sub_hit["affinity_score"], 4),
+                            "bioactivation_alert_ids": alert_ids,
+                            "affected_organs": affected_organs,
+                            "severity_index": round(min(1.0, severity_base * weight), 4),
+                            "rationale": rationale,
+                            "data_status": enz.get("data_status", "mock_seed"),
+                        }
+                    )
+
+                    for organ_id, tissue_weight in enz_organs.items():
+                        adme_gate = organs_meta[organ_id]["adme_gate"]
+                        if use_adme_gates:
+                            ind_adme = admet_by_idx[ind_idx].access_factors[adme_gate]
+                            sub_adme = admet_by_idx[sub_idx].access_factors[adme_gate]
+                            pair_adme = math.sqrt(ind_adme * sub_adme)
+                        else:
+                            pair_adme = 1.0
+                        boost = min(1.0, severity_base * float(tissue_weight) * pair_adme * weight)
+                        organ_contributions[organ_id].append(
+                            {
+                                "rule": rule_name,
+                                "compounds": [ind_cmpd.name, sub_cmpd.name],
+                                "canonical_smiles": [
+                                    ind_cmpd.canonical_smiles,
+                                    sub_cmpd.canonical_smiles,
+                                ],
+                                "enzyme": symbol,
+                                "uniprot_id": uniprot_id,
+                                "enzyme_role": role,
+                                "mechanism": mechanism_label,
+                                "matched_ligand": f"{ind_hit['matched_ligand']} + {sub_hit['matched_ligand']}",
+                                "affinity_score": round(severity_base, 4),
+                                "action_weight": weight,
+                                "tissue_weight": round(float(tissue_weight), 4),
+                                "adme_gate": adme_gate,
+                                "adme_factor": round(pair_adme, 4),
+                                "contribution": round(boost, 4),
+                                "source_method": "mixture_rule",
+                                "data_status": enz.get("data_status", "mock_seed"),
+                            }
+                        )
+
+        # Rule 3: Convergent shared-pathway accumulation across >= 2 distinct compounds.
         active_entries: list[tuple[int, dict[str, Any]]] = []
         for idx, acts in per_enzyme_hits.items():
-            # Prioritize non-substrate actions; include substrate only on toxicity targets.
             if "inhibitor" in acts:
                 active_entries.append((idx, acts["inhibitor"]))
             elif role == "toxicity_target" and "substrate" in acts:
                 active_entries.append((idx, acts["substrate"]))
 
         if len(active_entries) >= 2:
-            active_entries.sort(key=lambda item: valid_compounds[item[0]].canonical_smiles)
+            active_entries.sort(key=lambda item: in_domain_compounds[item[0]].canonical_smiles)
             mean_affinity = sum(hit["affinity_score"] for _, hit in active_entries) / len(active_entries)
-            names = [valid_compounds[idx].name for idx, _ in active_entries]
-            smiles_list = [valid_compounds[idx].canonical_smiles for idx, _ in active_entries]
+            names = [in_domain_compounds[idx].name for idx, _ in active_entries]
+            smiles_list = [in_domain_compounds[idx].canonical_smiles for idx, _ in active_entries]
 
             mixture_interactions.append(
                 {
@@ -434,9 +598,12 @@ class MixtureEngine:
 
             for organ_id, tissue_weight in enz_organs.items():
                 adme_gate = organs_meta[organ_id]["adme_gate"]
-                adme_mean = sum(
-                    admet_by_idx[idx].access_factors[adme_gate] for idx, _ in active_entries
-                ) / len(active_entries)
+                adme_mean = (
+                    sum(admet_by_idx[idx].access_factors[adme_gate] for idx, _ in active_entries)
+                    / len(active_entries)
+                    if use_adme_gates
+                    else 1.0
+                )
                 accum = min(
                     1.0,
                     mean_affinity * float(tissue_weight) * adme_mean * CONVERGENT_PATHWAY_WEIGHT,

@@ -13,7 +13,8 @@
     ],
     "valid_ligand_actions": [
       "inhibitor",
-      "substrate"
+      "substrate",
+      "inducer"
     ]
   },
   "organs": {
@@ -87,6 +88,20 @@
           "action": "substrate",
           "data_status": "mock_seed",
           "source_note": "Lactone prodrug CYP3A4 substrate (seed; validate in ChEMBL)"
+        },
+        {
+          "name": "Carbamazepine",
+          "smiles": "NC(=O)N1c2ccccc2C=Cc2ccccc21",
+          "action": "inducer",
+          "data_status": "mock_seed",
+          "source_note": "Prototypical anticonvulsant CYP3A4 inducer via PXR/CAR (seed; validate in ChEMBL/FDA)"
+        },
+        {
+          "name": "Rifampicin",
+          "smiles": "CO[C@H]1/C=C/O[C@@]2(C)Oc3c(C)c(O)c4c(O)c(c(/C=N/N5CCN(C)CC5)c(O)c4c3C2=O)NC(=O)/C(C)=C\\C=C\\[C@H](C)[C@H](O)[C@@H](C)[C@@H](O)[C@@H](C)[C@H](OC(C)=O)[C@@H]1C",
+          "action": "inducer",
+          "data_status": "mock_seed",
+          "source_note": "Prototypical strong CYP3A4 inducer via PXR (seed; validate in ChEMBL/FDA)"
         }
       ]
     },
@@ -293,6 +308,13 @@
           "action": "substrate",
           "data_status": "mock_seed",
           "source_note": "Prototypical CYP2E1 probe substrate (seed; validate in ChEMBL)"
+        },
+        {
+          "name": "Isoniazid",
+          "smiles": "NNC(=O)c1ccncc1",
+          "action": "inducer",
+          "data_status": "mock_seed",
+          "source_note": "CYP2E1 inducer and reactive-metabolite hepatotoxin (seed; validate in ChEMBL/FDA)"
         }
       ]
     },

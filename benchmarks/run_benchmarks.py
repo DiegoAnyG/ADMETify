@@ -1,0 +1,294 @@
+"""Out-of-sample scientific benchmark and ADME ablation runner for Anthrax."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from core.admet_bridge import AdmetBridge  # noqa: E402
+from core.chemistry import standardize_smiles  # noqa: E402
+from core.mixture_engine import MixtureEngine, load_subgraph  # noqa: E402
+
+DEFAULT_BENCHMARK_PATH = Path(__file__).resolve().parent / "clinical_controls.json"
+
+
+def _collect_seed_smiles(subgraph: dict[str, Any]) -> set[str]:
+    seed: set[str] = set()
+    for enz in subgraph["enzymes"]:
+        for lig in enz.get("reference_ligands", []):
+            seed.add(standardize_smiles(lig["smiles"], name=lig["name"]).canonical_smiles)
+    return seed
+
+
+def check_zero_data_leakage(
+    benchmark_data: dict[str, Any],
+    subgraph: dict[str, Any],
+) -> dict[str, Any]:
+    """Ensure no benchmark compound appears in the enzyme subgraph seed ligands."""
+    seed_smiles = _collect_seed_smiles(subgraph)
+    leaked: list[dict[str, str]] = []
+
+    def _inspect(section: str, name: str, smiles: str) -> None:
+        canonical = standardize_smiles(smiles, name=name).canonical_smiles
+        if canonical in seed_smiles:
+            leaked.append({"section": section, "name": name, "canonical_smiles": canonical})
+
+    for item in benchmark_data["single_positives"]:
+        _inspect("single_positives", item["name"], item["smiles"])
+    for mix in benchmark_data["mixture_positives"]:
+        for cmpd in mix["compounds"]:
+            _inspect("mixture_positives", cmpd["name"], cmpd["smiles"])
+    for item in benchmark_data["negative_controls"]:
+        _inspect("negative_controls", item["name"], item["smiles"])
+    for key in ("cns_positive", "peripheral_control"):
+        item = benchmark_data["bbb_differential_pair"][key]
+        _inspect("bbb_differential_pair", item["name"], item["smiles"])
+    for item in benchmark_data["out_of_domain_controls"]:
+        _inspect("out_of_domain_controls", item["name"], item["smiles"])
+
+    return {"passed": len(leaked) == 0, "leaked_compounds": leaked}
+
+
+def run_benchmark_suite(benchmark_path: Path | str | None = None) -> dict[str, Any]:
+    """Run out-of-sample benchmark controls and BBB ADME ablation study."""
+    target = Path(benchmark_path) if benchmark_path is not None else DEFAULT_BENCHMARK_PATH
+    with target.open("r", encoding="utf-8") as handle:
+        benchmark_data = json.load(handle)
+
+    subgraph = load_subgraph()
+    engine = MixtureEngine(subgraph=subgraph, admet_bridge=AdmetBridge(prefer_ml=False))
+    zero_leakage = check_zero_data_leakage(benchmark_data, subgraph)
+
+    # 1. Single-compound positives
+    single_details: list[dict[str, Any]] = []
+    enzyme_hits = 0
+    top2_hits = 0
+    for case in benchmark_data["single_positives"]:
+        res = engine.evaluate([(case["name"], case["smiles"])])
+        matched_enzyme = any(
+            h["enzyme"] == case["expected_enzyme"] and h["action"] == case["expected_action"]
+            for h in res["compound_hits"]
+        )
+        ranked_organs = [
+            oid
+            for oid, _ in sorted(
+                res["organs"].items(),
+                key=lambda kv: (-kv[1]["score"], kv[0]),
+            )
+        ]
+        top2 = ranked_organs[:2]
+        organ_hit = any(oid in top2 for oid in case["expected_primary_organs"])
+
+        expected_bio = case.get("expected_bioactivation_alert")
+        bio_ok = True
+        if expected_bio:
+            bio_ids = [a["alert_id"] for a in res["compounds"][0]["bioactivation_alerts"]]
+            bio_ok = expected_bio in bio_ids
+
+        if matched_enzyme and bio_ok:
+            enzyme_hits += 1
+        if organ_hit:
+            top2_hits += 1
+
+        single_details.append(
+            {
+                "name": case["name"],
+                "expected_enzyme": f"{case['expected_enzyme']} ({case['expected_action']})",
+                "matched_enzyme": matched_enzyme and bio_ok,
+                "top2_organs": top2,
+                "top2_hit": organ_hit,
+                "max_score": res["summary"]["max_organ_score"],
+            }
+        )
+
+    total_single = len(benchmark_data["single_positives"])
+
+    # 2. Mixture positives
+    mixture_details: list[dict[str, Any]] = []
+    mixture_hits = 0
+    for mix in benchmark_data["mixture_positives"]:
+        entries = [(c["name"], c["smiles"]) for c in mix["compounds"]]
+        res = engine.evaluate(entries)
+        detected_rule = any(
+            i["type"] == mix["expected_interaction_type"] and i["enzyme"] == mix["expected_enzyme"]
+            for i in res["mixture_interactions"]
+        )
+        elevated_score = res["organs"][mix["expected_elevated_organ"]]["score"]
+        passed = detected_rule and elevated_score >= 0.25
+        if passed:
+            mixture_hits += 1
+        mixture_details.append(
+            {
+                "name": mix["name"],
+                "expected_interaction": f"{mix['expected_interaction_type']} ({mix['expected_enzyme']})",
+                "detected_rule": detected_rule,
+                "elevated_organ": mix["expected_elevated_organ"],
+                "elevated_score": elevated_score,
+                "passed": passed,
+            }
+        )
+    total_mix = len(benchmark_data["mixture_positives"])
+
+    # 3. Negative controls
+    neg_details: list[dict[str, Any]] = []
+    true_negatives = 0
+    for item in benchmark_data["negative_controls"]:
+        res = engine.evaluate([(item["name"], item["smiles"])])
+        ok = (
+            res["in_domain_count"] == 1
+            and res["summary"]["max_organ_score"] < 0.25
+            and res["summary"]["bioactivation_alert_count"] == 0
+            and res["summary"]["conflict_count"] == 0
+        )
+        if ok:
+            true_negatives += 1
+        neg_details.append(
+            {
+                "name": item["name"],
+                "max_organ_score": res["summary"]["max_organ_score"],
+                "bioactivation_alerts": res["summary"]["bioactivation_alert_count"],
+                "passed": ok,
+            }
+        )
+    total_neg = len(benchmark_data["negative_controls"])
+
+    # 4. Out-of-domain guardrail controls
+    ood_details: list[dict[str, Any]] = []
+    ood_rejected = 0
+    for item in benchmark_data["out_of_domain_controls"]:
+        res = engine.evaluate([(item["name"], item["smiles"])])
+        excluded = res["out_of_domain_compounds"]
+        ok = (
+            res["in_domain_count"] == 0
+            and len(excluded) == 1
+            and set(item["expected_unsupported"]).issubset(
+                set(excluded[0]["applicability_domain"]["unsupported_elements"])
+            )
+        )
+        if ok:
+            ood_rejected += 1
+        ood_details.append(
+            {
+                "name": item["name"],
+                "in_domain_count": res["in_domain_count"],
+                "unsupported_elements": (
+                    excluded[0]["applicability_domain"]["unsupported_elements"] if excluded else []
+                ),
+                "passed": ok,
+            }
+        )
+    total_ood = len(benchmark_data["out_of_domain_controls"])
+
+    # 5. BBB differential ablation study (full ADME gates vs use_adme_gates=False)
+    cns = benchmark_data["bbb_differential_pair"]["cns_positive"]
+    periph = benchmark_data["bbb_differential_pair"]["peripheral_control"]
+
+    full_cns = engine.evaluate([(cns["name"], cns["smiles"])], use_adme_gates=True)
+    full_periph = engine.evaluate([(periph["name"], periph["smiles"])], use_adme_gates=True)
+    abl_cns = engine.evaluate([(cns["name"], cns["smiles"])], use_adme_gates=False)
+    abl_periph = engine.evaluate([(periph["name"], periph["smiles"])], use_adme_gates=False)
+
+    full_cns_brain = full_cns["organs"]["organ-brain"]["score"]
+    full_periph_brain = full_periph["organs"]["organ-brain"]["score"]
+    abl_cns_brain = abl_cns["organs"]["organ-brain"]["score"]
+    abl_periph_brain = abl_periph["organs"]["organ-brain"]["score"]
+
+    full_delta = round(full_cns_brain - full_periph_brain, 4)
+    abl_delta = round(abl_cns_brain - abl_periph_brain, 4)
+
+    bbb_ablation = {
+        "cns_compound": cns["name"],
+        "peripheral_compound": periph["name"],
+        "cns_bbb_access": full_cns["compounds"][0]["admet"]["access_factors"]["bbb_permeability"],
+        "peripheral_bbb_access": full_periph["compounds"][0]["admet"]["access_factors"]["bbb_permeability"],
+        "full_cns_brain_score": full_cns_brain,
+        "full_peripheral_brain_score": full_periph_brain,
+        "full_brain_score_delta": full_delta,
+        "ablated_cns_brain_score": abl_cns_brain,
+        "ablated_peripheral_brain_score": abl_periph_brain,
+        "ablated_brain_score_delta": abl_delta,
+        "ablation_improved_separation": full_delta > abl_delta,
+    }
+
+    return {
+        "data_status": engine.subgraph["_metadata"]["data_status"],
+        "admet_backend": engine.admet_bridge.backend_name,
+        "zero_leakage": zero_leakage,
+        "single_positives": {
+            "total": total_single,
+            "enzyme_detected": enzyme_hits,
+            "sensitivity": round(enzyme_hits / total_single, 4),
+            "top2_organ_hits": top2_hits,
+            "top2_organ_accuracy": round(top2_hits / total_single, 4),
+            "details": single_details,
+        },
+        "mixture_positives": {
+            "total": total_mix,
+            "detected": mixture_hits,
+            "detection_rate": round(mixture_hits / total_mix, 4),
+            "details": mixture_details,
+        },
+        "negative_controls": {
+            "total": total_neg,
+            "true_negatives": true_negatives,
+            "specificity": round(true_negatives / total_neg, 4),
+            "details": neg_details,
+        },
+        "out_of_domain": {
+            "total": total_ood,
+            "rejected": ood_rejected,
+            "rejection_rate": round(ood_rejected / total_ood, 4),
+            "details": ood_details,
+        },
+        "bbb_ablation": bbb_ablation,
+    }
+
+
+def _print_report(report: dict[str, Any]) -> None:
+    print("=== Anthrax Out-of-Sample Scientific Benchmark ===")
+    print(f"Subgraph status : {report['data_status']}")
+    print(f"ADMET backend   : {report['admet_backend']}")
+    print(f"Zero leakage    : {'PASS' if report['zero_leakage']['passed'] else 'FAIL'}")
+    sp = report["single_positives"]
+    print(
+        f"Single positives: {sp['enzyme_detected']}/{sp['total']} enzyme sensitivity "
+        f"({sp['sensitivity']:.1%}) | {sp['top2_organ_hits']}/{sp['total']} Top-2 organ accuracy "
+        f"({sp['top2_organ_accuracy']:.1%})"
+    )
+    mp = report["mixture_positives"]
+    print(f"Mixture DDI/ind : {mp['detected']}/{mp['total']} ({mp['detection_rate']:.1%})")
+    nc = report["negative_controls"]
+    print(f"Negative ctrls  : {nc['true_negatives']}/{nc['total']} specificity ({nc['specificity']:.1%})")
+    ood = report["out_of_domain"]
+    print(f"Out-of-domain   : {ood['rejected']}/{ood['total']} rejected ({ood['rejection_rate']:.1%})")
+    ab = report["bbb_ablation"]
+    print(
+        f"BBB ablation    : full delta={ab['full_brain_score_delta']:+.4f} "
+        f"({ab['cns_compound']}={ab['full_cns_brain_score']:.2f} vs "
+        f"{ab['peripheral_compound']}={ab['full_peripheral_brain_score']:.2f}) | "
+        f"ablated delta={ab['ablated_brain_score_delta']:+.4f} | "
+        f"improved={ab['ablation_improved_separation']}"
+    )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Run Anthrax out-of-sample scientific benchmarks.")
+    parser.add_argument("--benchmark-file", type=Path, default=DEFAULT_BENCHMARK_PATH)
+    parser.add_argument("--json-out", type=Path, default=None)
+    args = parser.parse_args()
+
+    report = run_benchmark_suite(args.benchmark_file)
+    _print_report(report)
+    if args.json_out is not None:
+        args.json_out.write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

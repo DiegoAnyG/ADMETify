@@ -37,6 +37,23 @@ PRESET_EXAMPLES: dict[str, dict[str, str]] = {
         ),
         "input_text": "D-Glucose, OC[C@H]1OC(O)[C@H](O)[C@@H](O)[C@@H]1O",
     },
+    "Bioactivation + Induction (Isoniazid + Phenacetin)": {
+        "description": (
+            "Demonstrates CYP2E1 induction paired with a para-alkoxyacetanilide bioactivation "
+            "substrate forming hepatotoxic/nephrotoxic reactive intermediates."
+        ),
+        "input_text": (
+            "Isoniazid, NNC(=O)c1ccncc1\n"
+            "Phenacetin, CCOc1ccc(NC(C)=O)cc1"
+        ),
+    },
+    "Out-of-Domain Guardrail (Dimethylmercury)": {
+        "description": (
+            "Heavy-metal organometallic control rejected by the organic small-molecule "
+            "applicability domain instead of being misleadingly scored as safe."
+        ),
+        "input_text": "Dimethylmercury, C[Hg]C",
+    },
 }
 
 DEFAULT_PRESET_NAME = "CYP3A4 Mixture Conflict (Ketoconazole + Midazolam)"

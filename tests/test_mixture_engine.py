@@ -44,7 +44,7 @@ def test_enzymes_subgraph_schema_and_mock_seed_integrity():
             assert 0.0 <= weight <= 1.0
         for lig in enz["reference_ligands"]:
             assert lig["data_status"] == "mock_seed"
-            assert lig["action"] in ("inhibitor", "substrate")
+            assert lig["action"] in ("inhibitor", "substrate", "inducer")
             standardize_smiles(lig["smiles"], name=lig["name"])
 
 

@@ -1,12 +1,14 @@
-"""Core cheminformatics, ADMET, and mixture evaluation engine for Anthrax."""
+"""Core cheminformatics, ADMET, bioactivation, and mixture evaluation engine for Anthrax."""
 
 from core.admet_bridge import AdmetBridge, AdmetPrediction
+from core.bioactivation import BIOACTIVATION_RULES, BioactivationAlert, detect_bioactivation_alerts
 from core.chemistry import (
     DEFAULT_MORGAN_BITS,
     DEFAULT_MORGAN_RADIUS,
     InvalidSmilesError,
     LigandMatch,
     StandardizedCompound,
+    check_applicability_domain,
     compute_descriptors,
     compute_morgan_fingerprint,
     match_reference_ligands,
@@ -26,6 +28,8 @@ from core.mixture_engine import (
 __all__ = [
     "AdmetBridge",
     "AdmetPrediction",
+    "BIOACTIVATION_RULES",
+    "BioactivationAlert",
     "DEFAULT_MORGAN_BITS",
     "DEFAULT_MORGAN_RADIUS",
     "DEFAULT_SIMILARITY_THRESHOLD",
@@ -34,10 +38,12 @@ __all__ = [
     "LigandMatch",
     "MixtureEngine",
     "StandardizedCompound",
+    "check_applicability_domain",
     "classify_alert",
     "combine_risks",
     "compute_descriptors",
     "compute_morgan_fingerprint",
+    "detect_bioactivation_alerts",
     "load_subgraph",
     "match_reference_ligands",
     "standardize_batch",

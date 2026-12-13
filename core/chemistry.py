@@ -11,9 +11,15 @@ from rdkit.Chem.MolStandardize import rdMolStandardize
 
 DEFAULT_MORGAN_RADIUS = 2
 DEFAULT_MORGAN_BITS = 2048
+ALLOWED_ORGANIC_ATOMIC_NUMS: frozenset[int] = frozenset(
+    {1, 5, 6, 7, 8, 9, 15, 16, 17, 35, 53}
+)
+MIN_HEAVY_ATOMS = 3
+MAX_MOLECULAR_WEIGHT = 1200.0
 
 _FRAGMENT_CHOOSER = rdMolStandardize.LargestFragmentChooser()
 _UNCHARGER = rdMolStandardize.Uncharger()
+_PERM_CHARGE_N_SMARTS = Chem.MolFromSmarts("[#7+;H0;!$([N+]-[O-])]")
 _MORGAN_GENERATORS: dict[tuple[int, int], Any] = {}
 
 
@@ -31,6 +37,7 @@ class StandardizedCompound:
     mol: Chem.Mol
     fingerprint: Any
     descriptors: dict[str, float]
+    applicability_domain: dict[str, Any]
 
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-serializable summary without RDKit C++ objects."""
@@ -39,6 +46,7 @@ class StandardizedCompound:
             "input_smiles": self.input_smiles,
             "canonical_smiles": self.canonical_smiles,
             "descriptors": dict(self.descriptors),
+            "applicability_domain": dict(self.applicability_domain),
         }
 
 
@@ -101,7 +109,47 @@ def compute_descriptors(mol: Chem.Mol) -> dict[str, float]:
         "hba": int(Descriptors.NumHAcceptors(mol)),
         "rotatable_bonds": int(Descriptors.NumRotatableBonds(mol)),
         "heavy_atoms": int(mol.GetNumHeavyAtoms()),
+        "formal_charge": int(Chem.GetFormalCharge(mol)),
+        "permanent_charge_atoms": int(len(mol.GetSubstructMatches(_PERM_CHARGE_N_SMARTS))),
         "qed": round(float(QED.qed(mol)), 4),
+    }
+
+
+def check_applicability_domain(
+    mol: Chem.Mol,
+    descriptors: dict[str, float],
+) -> dict[str, Any]:
+    """Verify whether a standardized structure lies inside the organic small-molecule domain."""
+    reasons: list[str] = []
+    unsupported = sorted(
+        {
+            atom.GetSymbol()
+            for atom in mol.GetAtoms()
+            if atom.GetAtomicNum() not in ALLOWED_ORGANIC_ATOMIC_NUMS
+        }
+    )
+    if unsupported:
+        reasons.append(
+            "Unsupported non-organic / heavy-metal elements for small-molecule domain: "
+            + ", ".join(unsupported)
+        )
+
+    has_carbon = any(atom.GetAtomicNum() == 6 for atom in mol.GetAtoms())
+    if not has_carbon:
+        reasons.append("No carbon atoms present (inorganic compound outside organic small-molecule domain).")
+
+    if int(descriptors.get("heavy_atoms", 0)) < MIN_HEAVY_ATOMS:
+        reasons.append(f"Molecule too small (< {MIN_HEAVY_ATOMS} heavy atoms) for 2D ECFP4 screening.")
+
+    if float(descriptors.get("mw", 0.0)) > MAX_MOLECULAR_WEIGHT:
+        reasons.append(f"Molecular weight exceeds small-molecule limit (> {MAX_MOLECULAR_WEIGHT:.0f} Da).")
+
+    in_domain = len(reasons) == 0
+    return {
+        "in_domain": in_domain,
+        "status": "in_domain" if in_domain else "out_of_domain",
+        "reasons": reasons,
+        "unsupported_elements": unsupported,
     }
 
 
@@ -137,6 +185,7 @@ def standardize_smiles(
 
     fp = compute_morgan_fingerprint(neutral, radius=radius, fp_size=fp_size)
     descriptors = compute_descriptors(neutral)
+    ad_status = check_applicability_domain(neutral, descriptors)
     resolved_name = name.strip() if isinstance(name, str) and name.strip() else canonical
 
     return StandardizedCompound(
@@ -146,6 +195,7 @@ def standardize_smiles(
         mol=neutral,
         fingerprint=fp,
         descriptors=descriptors,
+        applicability_domain=ad_status,
     )
 
 

@@ -1,0 +1,251 @@
+"""Literature-curated SMARTS structural alerts for reactive metabolite bioactivation."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+from rdkit import Chem
+
+from core.chemistry import StandardizedCompound
+
+
+@dataclass(frozen=True)
+class BioactivationRule:
+    """Definition of a reactive-metabolite structural alert rule."""
+
+    alert_id: str
+    name: str
+    smarts: str
+    pattern: Chem.Mol
+    reactive_metabolite: str
+    primary_enzymes: tuple[str, ...]
+    target_organs: dict[str, float]
+    mechanism_note: str
+    literature_reference: str
+    data_status: str = "literature_smarts_rule"
+
+
+@dataclass(frozen=True)
+class BioactivationAlert:
+    """Triggered reactive-metabolite bioactivation alert for a standardized compound."""
+
+    alert_id: str
+    name: str
+    reactive_metabolite: str
+    primary_enzymes: tuple[str, ...]
+    target_organs: dict[str, float]
+    mechanism_note: str
+    literature_reference: str
+    data_status: str
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return a JSON-serializable dictionary representation."""
+        return {
+            "alert_id": self.alert_id,
+            "name": self.name,
+            "reactive_metabolite": self.reactive_metabolite,
+            "primary_enzymes": list(self.primary_enzymes),
+            "target_organs": dict(self.target_organs),
+            "mechanism_note": self.mechanism_note,
+            "literature_reference": self.literature_reference,
+            "data_status": self.data_status,
+        }
+
+
+def _compile_rule(
+    *,
+    alert_id: str,
+    name: str,
+    smarts: str,
+    reactive_metabolite: str,
+    primary_enzymes: tuple[str, ...],
+    target_organs: dict[str, float],
+    mechanism_note: str,
+    literature_reference: str,
+) -> BioactivationRule:
+    pattern = Chem.MolFromSmarts(smarts)
+    if pattern is None:
+        raise ValueError(f"Invalid SMARTS pattern for bioactivation rule {alert_id!r}: {smarts!r}")
+    return BioactivationRule(
+        alert_id=alert_id,
+        name=name,
+        smarts=smarts,
+        pattern=pattern,
+        reactive_metabolite=reactive_metabolite,
+        primary_enzymes=primary_enzymes,
+        target_organs=target_organs,
+        mechanism_note=mechanism_note,
+        literature_reference=literature_reference,
+    )
+
+
+BIOACTIVATION_RULES: tuple[BioactivationRule, ...] = (
+    _compile_rule(
+        alert_id="para_aminophenol",
+        name="Para-aminophenol / Para-acetamidophenol motif",
+        smarts="[#7;H2,H1;!$([N+])]-c1ccc([#8;H1])cc1",
+        reactive_metabolite="Quinoneimine (e.g., NAPQI-like electrophile)",
+        primary_enzymes=("CYP2E1", "CYP3A4"),
+        target_organs={"organ-liver": 0.40},
+        mechanism_note=(
+            "Two-electron oxidation yields electrophilic quinoneimine intermediates that "
+            "deplete glutathione and form hepatic protein adducts."
+        ),
+        literature_reference="Kalgutkar et al. (2005) Curr. Drug Metab.; Dahlin et al. (1984) PNAS",
+    ),
+    _compile_rule(
+        alert_id="para_alkoxyacetanilide",
+        name="Para-alkoxyacetanilide bioactivation precursor",
+        smarts="CC(=O)Nc1ccc(O[#6])cc1",
+        reactive_metabolite="O-dealkylation to para-aminophenol / quinoneimine",
+        primary_enzymes=("CYP2E1", "CYP1A2"),
+        target_organs={"organ-liver": 0.35, "organ-kidney": 0.25},
+        mechanism_note=(
+            "Oxidative O-dealkylation generates acetaminophen/para-aminophenol species "
+            "susceptible to reactive quinoneimine and nephrotoxic p-aminophenol formation."
+        ),
+        literature_reference="Kalgutkar et al. (2005) Curr. Drug Metab.; Stepan et al. (2011) Chem. Res. Toxicol.",
+    ),
+    _compile_rule(
+        alert_id="catechol_hydroquinone",
+        name="Catechol / Hydroquinone redox motif",
+        smarts="c1cc([OH])c([OH])cc1",
+        reactive_metabolite="Ortho-quinone / semiquinone electrophile",
+        primary_enzymes=("CYP3A4", "CYP2E1"),
+        target_organs={"organ-liver": 0.30},
+        mechanism_note=(
+            "Oxidation produces Michael-acceptor ortho-quinones and reactive oxygen species "
+            "via redox cycling."
+        ),
+        literature_reference="Bolton et al. (2000) Chem. Res. Toxicol.; Kalgutkar et al. (2005)",
+    ),
+    _compile_rule(
+        alert_id="primary_aniline",
+        name="Primary aromatic amine (aniline)",
+        smarts="[NX3;H2]c1ccccc1",
+        reactive_metabolite="N-hydroxylamine / nitrosoarene reactive intermediate",
+        primary_enzymes=("CYP1A2", "CYP2E1"),
+        target_organs={"organ-liver": 0.35, "organ-kidney": 0.20},
+        mechanism_note=(
+            "N-hydroxylation followed by conjugation can yield nitrenium ions and covalent "
+            "protein/DNA adducts."
+        ),
+        literature_reference="Stepan et al. (2011) Chem. Res. Toxicol.; Kalgutkar et al. (2005)",
+    ),
+    _compile_rule(
+        alert_id="furan_ring",
+        name="Furan heterocycle",
+        smarts="c1ccoc1",
+        reactive_metabolite="Furan epoxide / cis-enedial reactive intermediate",
+        primary_enzymes=("CYP3A4", "CYP2E1"),
+        target_organs={"organ-liver": 0.35, "organ-lungs": 0.25},
+        mechanism_note=(
+            "CYP-mediated ring epoxidation opens to a reactive cis-2-ene-1,4-dialdehyde "
+            "that cross-links cellular nucleophiles."
+        ),
+        literature_reference="Peterson (2013) Chem. Res. Toxicol.; Kalgutkar et al. (2005)",
+    ),
+    _compile_rule(
+        alert_id="thiophene_ring",
+        name="Thiophene heterocycle",
+        smarts="c1ccsc1",
+        reactive_metabolite="Thiophene-S-oxide / thiophene epoxide",
+        primary_enzymes=("CYP2C9", "CYP3A4"),
+        target_organs={"organ-liver": 0.30},
+        mechanism_note=(
+            "Oxidative bioactivation forms electrophilic S-oxide or epoxide intermediates "
+            "capable of mechanism-based CYP inactivation and covalent binding."
+        ),
+        literature_reference="Dansette et al. (2005) Chem. Res. Toxicol.; Stepan et al. (2011)",
+    ),
+    _compile_rule(
+        alert_id="nitroaromatic",
+        name="Nitroaromatic group",
+        smarts="[$([NX3](=O)=O),$([NX3+](=O)[O-])]c1ccccc1",
+        reactive_metabolite="Nitroso / N-hydroxylamine redox intermediates",
+        primary_enzymes=("CYP2E1", "CYP3A4"),
+        target_organs={"organ-liver": 0.30},
+        mechanism_note=(
+            "Nitroreduction generates reactive nitroso and hydroxylamine metabolites "
+            "linked to idiosyncratic hepatotoxicity and oxidative stress."
+        ),
+        literature_reference="Boelsterli et al. (2006) Drug Metab. Rev.; Stepan et al. (2011)",
+    ),
+    _compile_rule(
+        alert_id="hydrazine_hydrazide",
+        name="Hydrazine / Hydrazide motif",
+        smarts="[NX3;H2,H1][NX3;H2,H1]",
+        reactive_metabolite="Acyl / alkyl radical and diazonium intermediates",
+        primary_enzymes=("CYP2E1",),
+        target_organs={"organ-liver": 0.40},
+        mechanism_note=(
+            "Metabolic activation yields reactive radical/acylating intermediates and "
+            "elevated hepatocellular injury risk (e.g., isoniazid-like motif)."
+        ),
+        literature_reference="Metushi et al. (2011) Hepatology; Kalgutkar et al. (2005)",
+    ),
+    _compile_rule(
+        alert_id="michael_acceptor_enone",
+        name="Alpha,beta-unsaturated carbonyl (Michael acceptor)",
+        smarts="[#6]=[#6]-[CX3]=O",
+        reactive_metabolite="Direct soft electrophile (GSH / cysteine thiol adduct)",
+        primary_enzymes=(),
+        target_organs={"organ-liver": 0.35, "organ-gi": 0.25},
+        mechanism_note=(
+            "Conjugated enone undergoes 1,4-addition with cellular thiols, depleting "
+            "glutathione and modifying cysteine residues directly."
+        ),
+        literature_reference="Aptula & Roberts (2006) Chem. Res. Toxicol.; Kalgutkar et al. (2005)",
+    ),
+    _compile_rule(
+        alert_id="reactive_aldehyde",
+        name="Reactive aldehyde motif",
+        smarts="[CX3H1](=O)[#6,#1]",
+        reactive_metabolite="Direct electrophilic Schiff-base / protein adduct former",
+        primary_enzymes=(),
+        target_organs={"organ-liver": 0.35, "organ-brain": 0.25},
+        mechanism_note=(
+            "Aldehyde carbonyl reacts directly with lysine amines and DNA bases when "
+            "aldehyde dehydrogenase detoxification is exceeded."
+        ),
+        literature_reference="O'Brien et al. (2005) Chem.-Biol. Interact.; Stepan et al. (2011)",
+    ),
+    _compile_rule(
+        alert_id="epoxide_aziridine",
+        name="Strained epoxide / aziridine ring",
+        smarts="[OX2,NX3]1[#6][#6]1",
+        reactive_metabolite="Direct alkylating electrophile",
+        primary_enzymes=(),
+        target_organs={"organ-liver": 0.40, "organ-lungs": 0.30},
+        mechanism_note=(
+            "Three-membered strained heterocycle reacts directly with nucleophilic protein "
+            "and nucleic acid sites."
+        ),
+        literature_reference="Kalgutkar et al. (2005) Curr. Drug Metab.",
+    ),
+)
+
+
+def detect_bioactivation_alerts(compound: StandardizedCompound) -> list[BioactivationAlert]:
+    """Detect reactive-metabolite structural alerts for an in-domain compound."""
+    if not compound.applicability_domain.get("in_domain", True):
+        return []
+
+    alerts: list[BioactivationAlert] = []
+    for rule in BIOACTIVATION_RULES:
+        if compound.mol.HasSubstructMatch(rule.pattern):
+            alerts.append(
+                BioactivationAlert(
+                    alert_id=rule.alert_id,
+                    name=rule.name,
+                    reactive_metabolite=rule.reactive_metabolite,
+                    primary_enzymes=rule.primary_enzymes,
+                    target_organs=dict(rule.target_organs),
+                    mechanism_note=rule.mechanism_note,
+                    literature_reference=rule.literature_reference,
+                    data_status=rule.data_status,
+                )
+            )
+    alerts.sort(key=lambda item: item.alert_id)
+    return alerts
