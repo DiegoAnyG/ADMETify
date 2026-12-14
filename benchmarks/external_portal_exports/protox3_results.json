@@ -1,0 +1,231 @@
+{
+  "portal_url": "https://tox.charite.de/protox3/index.php?site=compound_input",
+  "status": "completed_10_priority_stopped_at_server_rate_limit",
+  "rate_limit_notice": "You reached the limit of allowed queries. Please wait at least 10 min before trying again. Due to server overload we temporary have to implement a limit of use.",
+  "models": [
+    "dili",
+    "neuro",
+    "nephro",
+    "respi",
+    "cardio",
+    "carcino",
+    "mutagen",
+    "cyto",
+    "bbb",
+    "clinical",
+    "sr_are",
+    "mie_ache"
+  ],
+  "compounds": {
+    "Benzofuroxan": {
+      "smiles": "[O-][n+]1onc2ccccc21",
+      "predicted_ld50_mg_kg": 2884,
+      "toxicity_class": 5,
+      "average_similarity_pct": 32.13,
+      "prediction_accuracy_pct": 23.0,
+      "models": {
+        "dili": {"target": "Hepatotoxicity", "prediction": "Active", "probability": 0.51},
+        "neuro": {"target": "Neurotoxicity", "prediction": "Inactive", "probability": 0.51},
+        "nephro": {"target": "Nephrotoxicity", "prediction": "Inactive", "probability": 0.64},
+        "respi": {"target": "Respiratory toxicity", "prediction": "Inactive", "probability": 0.56},
+        "cardio": {"target": "Cardiotoxicity", "prediction": "Inactive", "probability": 0.76},
+        "carcino": {"target": "Carcinogenicity", "prediction": "Active", "probability": 0.60},
+        "mutagen": {"target": "Mutagenicity", "prediction": "Inactive", "probability": 0.56},
+        "cyto": {"target": "Cytotoxicity", "prediction": "Inactive", "probability": 0.75},
+        "bbb": {"target": "BBB-barrier", "prediction": "Active", "probability": 0.91},
+        "clinical": {"target": "Clinical toxicity", "prediction": "Inactive", "probability": 0.63},
+        "sr_are": {"target": "nrf2/ARE", "prediction": "Inactive", "probability": 0.84},
+        "mie_ache": {"target": "AChE", "prediction": "Inactive", "probability": 0.65}
+      }
+    },
+    "5_Nitrobenzofuroxan": {
+      "smiles": "O=[N+]([O-])c1ccc2no[n+]([O-])c2c1",
+      "predicted_ld50_mg_kg": 2884,
+      "toxicity_class": 5,
+      "average_similarity_pct": 25.94,
+      "prediction_accuracy_pct": 12.0,
+      "models": {
+        "dili": {"target": "Hepatotoxicity", "prediction": "Active", "probability": 0.54},
+        "neuro": {"target": "Neurotoxicity", "prediction": "Inactive", "probability": 0.69},
+        "nephro": {"target": "Nephrotoxicity", "prediction": "Inactive", "probability": 0.60},
+        "respi": {"target": "Respiratory toxicity", "prediction": "Inactive", "probability": 0.54},
+        "cardio": {"target": "Cardiotoxicity", "prediction": "Inactive", "probability": 0.78},
+        "carcino": {"target": "Carcinogenicity", "prediction": "Active", "probability": 0.82},
+        "mutagen": {"target": "Mutagenicity", "prediction": "Active", "probability": 0.96},
+        "cyto": {"target": "Cytotoxicity", "prediction": "Inactive", "probability": 0.68},
+        "bbb": {"target": "BBB-barrier", "prediction": "Active", "probability": 0.80},
+        "clinical": {"target": "Clinical toxicity", "prediction": "Inactive", "probability": 0.58},
+        "sr_are": {"target": "nrf2/ARE", "prediction": "Inactive", "probability": 0.83},
+        "mie_ache": {"target": "AChE", "prediction": "Inactive", "probability": 0.68}
+      }
+    },
+    "Acetaminophen": {
+      "smiles": "CC(=O)Nc1ccc(O)cc1",
+      "predicted_ld50_mg_kg": 338,
+      "toxicity_class": 4,
+      "average_similarity_pct": 100.0,
+      "prediction_accuracy_pct": 100.0,
+      "models": {
+        "dili": {"target": "Hepatotoxicity", "prediction": "Active", "probability": 0.74},
+        "neuro": {"target": "Neurotoxicity", "prediction": "Active", "probability": 0.80},
+        "nephro": {"target": "Nephrotoxicity", "prediction": "Active", "probability": 0.57},
+        "respi": {"target": "Respiratory toxicity", "prediction": "Active", "probability": 0.52},
+        "cardio": {"target": "Cardiotoxicity", "prediction": "Inactive", "probability": 0.89},
+        "carcino": {"target": "Carcinogenicity", "prediction": "Inactive", "probability": 0.51},
+        "mutagen": {"target": "Mutagenicity", "prediction": "Inactive", "probability": 0.90},
+        "cyto": {"target": "Cytotoxicity", "prediction": "Inactive", "probability": 0.82},
+        "bbb": {"target": "BBB-barrier", "prediction": "Active", "probability": 0.90},
+        "clinical": {"target": "Clinical toxicity", "prediction": "Active", "probability": 0.58},
+        "sr_are": {"target": "nrf2/ARE", "prediction": "Inactive", "probability": 0.98},
+        "mie_ache": {"target": "AChE", "prediction": "Active", "probability": 0.74}
+      }
+    },
+    "Troglitazone": {
+      "smiles": "Cc1c(C)c2c(c(C)c1O)CCC(C)(COc1ccc(CC3SC(=O)NC3=O)cc1)O2",
+      "predicted_ld50_mg_kg": 2150,
+      "toxicity_class": 5,
+      "average_similarity_pct": 56.4,
+      "prediction_accuracy_pct": 67.38,
+      "models": {
+        "dili": {"target": "Hepatotoxicity", "prediction": "Inactive", "probability": 0.62},
+        "neuro": {"target": "Neurotoxicity", "prediction": "Inactive", "probability": 0.55},
+        "nephro": {"target": "Nephrotoxicity", "prediction": "Inactive", "probability": 0.51},
+        "respi": {"target": "Respiratory toxicity", "prediction": "Active", "probability": 0.90},
+        "cardio": {"target": "Cardiotoxicity", "prediction": "Inactive", "probability": 0.53},
+        "carcino": {"target": "Carcinogenicity", "prediction": "Inactive", "probability": 0.62},
+        "mutagen": {"target": "Mutagenicity", "prediction": "Inactive", "probability": 0.58},
+        "cyto": {"target": "Cytotoxicity", "prediction": "Inactive", "probability": 0.61},
+        "bbb": {"target": "BBB-barrier", "prediction": "Active", "probability": 0.57},
+        "clinical": {"target": "Clinical toxicity", "prediction": "Active", "probability": 0.60},
+        "sr_are": {"target": "nrf2/ARE", "prediction": "Inactive", "probability": 0.91},
+        "mie_ache": {"target": "AChE", "prediction": "Inactive", "probability": 0.86}
+      }
+    },
+    "Bosentan": {
+      "smiles": "COc1ccccc1Oc1c(NS(=O)(=O)c2ccc(C(C)(C)C)cc2)nc(-c2ncccn2)nc1OCCO",
+      "predicted_ld50_mg_kg": 4680,
+      "toxicity_class": 5,
+      "average_similarity_pct": 54.71,
+      "prediction_accuracy_pct": 67.38,
+      "models": {
+        "dili": {"target": "Hepatotoxicity", "prediction": "Active", "probability": 0.81},
+        "neuro": {"target": "Neurotoxicity", "prediction": "Inactive", "probability": 0.63},
+        "nephro": {"target": "Nephrotoxicity", "prediction": "Inactive", "probability": 0.52},
+        "respi": {"target": "Respiratory toxicity", "prediction": "Active", "probability": 0.80},
+        "cardio": {"target": "Cardiotoxicity", "prediction": "Inactive", "probability": 0.70},
+        "carcino": {"target": "Carcinogenicity", "prediction": "Inactive", "probability": 0.56},
+        "mutagen": {"target": "Mutagenicity", "prediction": "Inactive", "probability": 0.74},
+        "cyto": {"target": "Cytotoxicity", "prediction": "Inactive", "probability": 0.76},
+        "bbb": {"target": "BBB-barrier", "prediction": "Inactive", "probability": 0.63},
+        "clinical": {"target": "Clinical toxicity", "prediction": "Inactive", "probability": 0.62},
+        "sr_are": {"target": "nrf2/ARE", "prediction": "Inactive", "probability": 0.97},
+        "mie_ache": {"target": "AChE", "prediction": "Inactive", "probability": 0.92}
+      }
+    },
+    "Astemizole": {
+      "smiles": "COc1ccc(CCN2CCC(Nc3nc4ccccc4n3Cc3ccc(F)cc3)CC2)cc1",
+      "predicted_ld50_mg_kg": 2560,
+      "toxicity_class": 5,
+      "average_similarity_pct": 100.0,
+      "prediction_accuracy_pct": 100.0,
+      "models": {
+        "dili": {"target": "Hepatotoxicity", "prediction": "Inactive", "probability": 0.57},
+        "neuro": {"target": "Neurotoxicity", "prediction": "Active", "probability": 0.90},
+        "nephro": {"target": "Nephrotoxicity", "prediction": "Inactive", "probability": 0.74},
+        "respi": {"target": "Respiratory toxicity", "prediction": "Active", "probability": 0.94},
+        "cardio": {"target": "Cardiotoxicity", "prediction": "Inactive", "probability": 0.81},
+        "carcino": {"target": "Carcinogenicity", "prediction": "Inactive", "probability": 0.52},
+        "mutagen": {"target": "Mutagenicity", "prediction": "Active", "probability": 0.57},
+        "cyto": {"target": "Cytotoxicity", "prediction": "Inactive", "probability": 0.53},
+        "bbb": {"target": "BBB-barrier", "prediction": "Inactive", "probability": 0.77},
+        "clinical": {"target": "Clinical toxicity", "prediction": "Active", "probability": 0.84},
+        "sr_are": {"target": "nrf2/ARE", "prediction": "Inactive", "probability": 0.94},
+        "mie_ache": {"target": "AChE", "prediction": "Inactive", "probability": 0.52}
+      }
+    },
+    "Valdecoxib": {
+      "smiles": "Cc1onc(-c2ccccc2)c1-c1ccc(S(N)(=O)=O)cc1",
+      "predicted_ld50_mg_kg": 6081,
+      "toxicity_class": 6,
+      "average_similarity_pct": 47.38,
+      "prediction_accuracy_pct": 54.26,
+      "models": {
+        "dili": {"target": "Hepatotoxicity", "prediction": "Inactive", "probability": 0.54},
+        "neuro": {"target": "Neurotoxicity", "prediction": "Inactive", "probability": 0.69},
+        "nephro": {"target": "Nephrotoxicity", "prediction": "Inactive", "probability": 0.50},
+        "respi": {"target": "Respiratory toxicity", "prediction": "Active", "probability": 0.68},
+        "cardio": {"target": "Cardiotoxicity", "prediction": "Inactive", "probability": 0.83},
+        "carcino": {"target": "Carcinogenicity", "prediction": "Active", "probability": 0.50},
+        "mutagen": {"target": "Mutagenicity", "prediction": "Inactive", "probability": 0.81},
+        "cyto": {"target": "Cytotoxicity", "prediction": "Inactive", "probability": 0.83},
+        "bbb": {"target": "BBB-barrier", "prediction": "Active", "probability": 0.90},
+        "clinical": {"target": "Clinical toxicity", "prediction": "Active", "probability": 0.54},
+        "sr_are": {"target": "nrf2/ARE", "prediction": "Inactive", "probability": 0.99},
+        "mie_ache": {"target": "AChE", "prediction": "Inactive", "probability": 0.89}
+      }
+    },
+    "Diclofenac": {
+      "smiles": "O=C(O)Cc1ccccc1Nc1c(Cl)cccc1Cl",
+      "predicted_ld50_mg_kg": 53,
+      "toxicity_class": 3,
+      "average_similarity_pct": 100.0,
+      "prediction_accuracy_pct": 100.0,
+      "models": {
+        "dili": {"target": "Hepatotoxicity", "prediction": "Active", "probability": 0.81},
+        "neuro": {"target": "Neurotoxicity", "prediction": "Active", "probability": 0.75},
+        "nephro": {"target": "Nephrotoxicity", "prediction": "Active", "probability": 0.58},
+        "respi": {"target": "Respiratory toxicity", "prediction": "Active", "probability": 0.86},
+        "cardio": {"target": "Cardiotoxicity", "prediction": "Active", "probability": 0.52},
+        "carcino": {"target": "Carcinogenicity", "prediction": "Inactive", "probability": 0.64},
+        "mutagen": {"target": "Mutagenicity", "prediction": "Inactive", "probability": 0.78},
+        "cyto": {"target": "Cytotoxicity", "prediction": "Inactive", "probability": 0.74},
+        "bbb": {"target": "BBB-barrier", "prediction": "Active", "probability": 0.78},
+        "clinical": {"target": "Clinical toxicity", "prediction": "Active", "probability": 0.61},
+        "sr_are": {"target": "nrf2/ARE", "prediction": "Inactive", "probability": 0.93},
+        "mie_ache": {"target": "AChE", "prediction": "Inactive", "probability": 0.92}
+      }
+    },
+    "Neostigmine": {
+      "smiles": "CN(C)C(=O)Oc1cccc([N+](C)(C)C)c1",
+      "predicted_ld50_mg_kg": 7,
+      "toxicity_class": 2,
+      "average_similarity_pct": 100.0,
+      "prediction_accuracy_pct": 100.0,
+      "models": {
+        "dili": {"target": "Hepatotoxicity", "prediction": "Inactive", "probability": 0.68},
+        "neuro": {"target": "Neurotoxicity", "prediction": "Active", "probability": 0.61},
+        "nephro": {"target": "Nephrotoxicity", "prediction": "Inactive", "probability": 0.54},
+        "respi": {"target": "Respiratory toxicity", "prediction": "Active", "probability": 0.84},
+        "cardio": {"target": "Cardiotoxicity", "prediction": "Inactive", "probability": 0.65},
+        "carcino": {"target": "Carcinogenicity", "prediction": "Inactive", "probability": 0.78},
+        "mutagen": {"target": "Mutagenicity", "prediction": "Inactive", "probability": 0.58},
+        "cyto": {"target": "Cytotoxicity", "prediction": "Inactive", "probability": 0.66},
+        "bbb": {"target": "BBB-barrier", "prediction": "Active", "probability": 0.84},
+        "clinical": {"target": "Clinical toxicity", "prediction": "Inactive", "probability": 0.75},
+        "sr_are": {"target": "nrf2/ARE", "prediction": "Inactive", "probability": 0.98},
+        "mie_ache": {"target": "AChE", "prediction": "Inactive", "probability": 0.66}
+      }
+    },
+    "Methyl_paraoxon": {
+      "smiles": "COP(=O)(OC)Oc1ccc([N+](=O)[O-])cc1",
+      "predicted_ld50_mg_kg": 2,
+      "toxicity_class": 1,
+      "average_similarity_pct": 76.93,
+      "prediction_accuracy_pct": 69.26,
+      "models": {
+        "dili": {"target": "Hepatotoxicity", "prediction": "Inactive", "probability": 0.53},
+        "neuro": {"target": "Neurotoxicity", "prediction": "Inactive", "probability": 0.86},
+        "nephro": {"target": "Nephrotoxicity", "prediction": "Inactive", "probability": 0.60},
+        "respi": {"target": "Respiratory toxicity", "prediction": "Inactive", "probability": 0.95},
+        "cardio": {"target": "Cardiotoxicity", "prediction": "Inactive", "probability": 0.53},
+        "carcino": {"target": "Carcinogenicity", "prediction": "Inactive", "probability": 0.70},
+        "mutagen": {"target": "Mutagenicity", "prediction": "Active", "probability": 0.82},
+        "cyto": {"target": "Cytotoxicity", "prediction": "Inactive", "probability": 0.72},
+        "bbb": {"target": "BBB-barrier", "prediction": "Active", "probability": 0.65},
+        "clinical": {"target": "Clinical toxicity", "prediction": "Inactive", "probability": 0.72},
+        "sr_are": {"target": "nrf2/ARE", "prediction": "Inactive", "probability": 0.98},
+        "mie_ache": {"target": "AChE", "prediction": "Inactive", "probability": 0.59}
+      }
+    }
+  }
+}

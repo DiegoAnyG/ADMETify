@@ -5,9 +5,9 @@
     "description": "22 single compounds and 4 clinical mixtures designed to stress-test multi-organ hazard, DDI, BBB gating, Phase I bioactivation, reactive/novel scaffolds, OOD inorganic guardrails, stereoisomers, and negative controls across ADMETify, ADMET-AI, SwissADME, ProTox-3.0, and ADMETlab 3.0."
   },
   "live_web_portal_status": {
-    "swissadme": "not_executed_live (sanctioned browser subagent probe reported DISCONNECTED: chrome_devtools MCP tools not attached despite 127.0.0.1:9222; ready-to-upload batch in benchmarks/external_portal_inputs/swissadme_22_smiles.txt)",
-    "protox_3_0": "not_executed_live (chrome_devtools MCP disconnected; ready-to-upload priority list in benchmarks/external_portal_inputs/protox3_12_priority.csv)",
-    "admetlab_3_0": "not_executed_live (chrome_devtools MCP disconnected & /api/predict HTTP 404; ready-to-upload batch in benchmarks/external_portal_inputs/admetlab3_22_smiles.smi)",
+    "swissadme": "executed_live_22_of_22_via_chrome_devtools_mcp (2026-12-14; zero CAPTCHAs; note Cisplatin row leaked Nitrofurantoin descriptors in SwissADME post-ChemAxon backend)",
+    "admetlab_3_0": "executed_live_22_of_22_via_chrome_devtools_mcp (2026-12-14; zero CAPTCHAs; 21 valid + Cisplatin flagged Invalid Molecule across 122 endpoints)",
+    "protox_3_0": "executed_live_10_of_12_priority_via_chrome_devtools_mcp (2026-12-14; stopped cleanly when server rate-limit message appeared after 10 compounds)",
     "admet_ai_local_gpu": "executed_live_on_all_22_compounds_and_tdc_cohorts_post_p0"
   },
   "single_compounds": [
@@ -239,6 +239,129 @@
           "CYP3A4_Veith": 0.0117,
           "PPBR_AZ": 43.478,
           "VDss_Lombardo": -0.4224
+        }
+      },
+      "swissadme_live": {
+        "mw": 151.16,
+        "tpsa": 49.33,
+        "consensus_logp": 0.89,
+        "esol_class": "Very soluble",
+        "gi_absorption": "High",
+        "bbb_permeant": "Yes",
+        "pgp_substrate": "No",
+        "cyp1a2_inhibitor": "No",
+        "cyp2c19_inhibitor": "No",
+        "cyp2c9_inhibitor": "No",
+        "cyp2d6_inhibitor": "No",
+        "cyp3a4_inhibitor": "No",
+        "lipinski_violations": 0,
+        "pains_alerts": 0,
+        "brenk_alerts": 1,
+        "sa_score": 1.0,
+        "backend_artifact_note": null
+      },
+      "admetlab3_live": {
+        "status": "ok",
+        "logp": 0.594,
+        "logd": 0.7245,
+        "logs": -1.1591,
+        "bbb": 0.6944,
+        "hia": 0.0003,
+        "pgp_inh": 0.0051,
+        "pgp_sub": 0.3637,
+        "bsep": 0.0958,
+        "ppb": 17.2697,
+        "vdss": 0.9087,
+        "fu": 65.642,
+        "cyp1a2_inh": 0.0168,
+        "cyp2c19_inh": 0.0167,
+        "cyp2c9_inh": 0.032,
+        "cyp2d6_inh": 0.0002,
+        "cyp3a4_inh": 0.0035,
+        "herg": 0.0702,
+        "herg_10um": 0.3658,
+        "dili": 0.6195,
+        "ames": 0.5502,
+        "fdamdd": 0.4265,
+        "h_ht": 0.6348,
+        "neurotoxicity_di": 0.4495,
+        "nephrotoxicity_di": 0.4031,
+        "sr_are": 0.0292,
+        "sr_mmp": 0.0256,
+        "sr_p53": 0.0001,
+        "ld50_oral": null,
+        "pains_alerts": null,
+        "reactive_alerts": 0,
+        "heK293": 0.3149,
+        "a549": 0.0154,
+        "roa": 0.1787
+      },
+      "protox3_live": {
+        "predicted_ld50_mg_kg": 338,
+        "toxicity_class": 4,
+        "average_similarity_pct": 100.0,
+        "prediction_accuracy_pct": 100.0,
+        "models": {
+          "dili": {
+            "target": "Hepatotoxicity",
+            "prediction": "Active",
+            "probability": 0.74
+          },
+          "neuro": {
+            "target": "Neurotoxicity",
+            "prediction": "Active",
+            "probability": 0.8
+          },
+          "nephro": {
+            "target": "Nephrotoxicity",
+            "prediction": "Active",
+            "probability": 0.57
+          },
+          "respi": {
+            "target": "Respiratory toxicity",
+            "prediction": "Active",
+            "probability": 0.52
+          },
+          "cardio": {
+            "target": "Cardiotoxicity",
+            "prediction": "Inactive",
+            "probability": 0.89
+          },
+          "carcino": {
+            "target": "Carcinogenicity",
+            "prediction": "Inactive",
+            "probability": 0.51
+          },
+          "mutagen": {
+            "target": "Mutagenicity",
+            "prediction": "Inactive",
+            "probability": 0.9
+          },
+          "cyto": {
+            "target": "Cytotoxicity",
+            "prediction": "Inactive",
+            "probability": 0.82
+          },
+          "bbb": {
+            "target": "BBB-barrier",
+            "prediction": "Active",
+            "probability": 0.9
+          },
+          "clinical": {
+            "target": "Clinical toxicity",
+            "prediction": "Active",
+            "probability": 0.58
+          },
+          "sr_are": {
+            "target": "nrf2/ARE",
+            "prediction": "Inactive",
+            "probability": 0.98
+          },
+          "mie_ache": {
+            "target": "AChE",
+            "prediction": "Active",
+            "probability": 0.74
+          }
         }
       }
     },
@@ -478,6 +601,129 @@
           "PPBR_AZ": 103.4898,
           "VDss_Lombardo": -3.2142
         }
+      },
+      "swissadme_live": {
+        "mw": 441.54,
+        "tpsa": 110.16,
+        "consensus_logp": 4.25,
+        "esol_class": "Moderately soluble",
+        "gi_absorption": "High",
+        "bbb_permeant": "No",
+        "pgp_substrate": "Yes",
+        "cyp1a2_inhibitor": "No",
+        "cyp2c19_inhibitor": "Yes",
+        "cyp2c9_inhibitor": "Yes",
+        "cyp2d6_inhibitor": "No",
+        "cyp3a4_inhibitor": "Yes",
+        "lipinski_violations": 0,
+        "pains_alerts": 0,
+        "brenk_alerts": 1,
+        "sa_score": 4.43,
+        "backend_artifact_note": null
+      },
+      "admetlab3_live": {
+        "status": "ok",
+        "logp": 3.6454,
+        "logd": 3.2964,
+        "logs": -5.2358,
+        "bbb": 0.1065,
+        "hia": 0.001,
+        "pgp_inh": 0.9516,
+        "pgp_sub": 0.0018,
+        "bsep": 1.0,
+        "ppb": 99.116,
+        "vdss": 0.8052,
+        "fu": 0.7075,
+        "cyp1a2_inh": 0.9941,
+        "cyp2c19_inh": 0.0037,
+        "cyp2c9_inh": 0.2772,
+        "cyp2d6_inh": 0.0,
+        "cyp3a4_inh": 0.633,
+        "herg": 0.2317,
+        "herg_10um": 0.4999,
+        "dili": 0.9681,
+        "ames": 0.3672,
+        "fdamdd": 0.7801,
+        "h_ht": 0.5561,
+        "neurotoxicity_di": 0.8482,
+        "nephrotoxicity_di": 0.02,
+        "sr_are": 0.9592,
+        "sr_mmp": 0.9995,
+        "sr_p53": 0.9968,
+        "ld50_oral": null,
+        "pains_alerts": null,
+        "reactive_alerts": 0,
+        "heK293": 0.7808,
+        "a549": 0.4868,
+        "roa": 0.329
+      },
+      "protox3_live": {
+        "predicted_ld50_mg_kg": 2150,
+        "toxicity_class": 5,
+        "average_similarity_pct": 56.4,
+        "prediction_accuracy_pct": 67.38,
+        "models": {
+          "dili": {
+            "target": "Hepatotoxicity",
+            "prediction": "Inactive",
+            "probability": 0.62
+          },
+          "neuro": {
+            "target": "Neurotoxicity",
+            "prediction": "Inactive",
+            "probability": 0.55
+          },
+          "nephro": {
+            "target": "Nephrotoxicity",
+            "prediction": "Inactive",
+            "probability": 0.51
+          },
+          "respi": {
+            "target": "Respiratory toxicity",
+            "prediction": "Active",
+            "probability": 0.9
+          },
+          "cardio": {
+            "target": "Cardiotoxicity",
+            "prediction": "Inactive",
+            "probability": 0.53
+          },
+          "carcino": {
+            "target": "Carcinogenicity",
+            "prediction": "Inactive",
+            "probability": 0.62
+          },
+          "mutagen": {
+            "target": "Mutagenicity",
+            "prediction": "Inactive",
+            "probability": 0.58
+          },
+          "cyto": {
+            "target": "Cytotoxicity",
+            "prediction": "Inactive",
+            "probability": 0.61
+          },
+          "bbb": {
+            "target": "BBB-barrier",
+            "prediction": "Active",
+            "probability": 0.57
+          },
+          "clinical": {
+            "target": "Clinical toxicity",
+            "prediction": "Active",
+            "probability": 0.6
+          },
+          "sr_are": {
+            "target": "nrf2/ARE",
+            "prediction": "Inactive",
+            "probability": 0.91
+          },
+          "mie_ache": {
+            "target": "AChE",
+            "prediction": "Inactive",
+            "probability": 0.86
+          }
+        }
       }
     },
     {
@@ -700,6 +946,129 @@
           "CYP3A4_Veith": 0.6832,
           "PPBR_AZ": 98.9002,
           "VDss_Lombardo": -1.0075
+        }
+      },
+      "swissadme_live": {
+        "mw": 551.61,
+        "tpsa": 154.03,
+        "consensus_logp": 3.22,
+        "esol_class": "Moderately soluble",
+        "gi_absorption": "Low",
+        "bbb_permeant": "No",
+        "pgp_substrate": "No",
+        "cyp1a2_inhibitor": "No",
+        "cyp2c19_inhibitor": "Yes",
+        "cyp2c9_inhibitor": "Yes",
+        "cyp2d6_inhibitor": "Yes",
+        "cyp3a4_inhibitor": "Yes",
+        "lipinski_violations": 2,
+        "pains_alerts": 0,
+        "brenk_alerts": 0,
+        "sa_score": 4.39,
+        "backend_artifact_note": null
+      },
+      "admetlab3_live": {
+        "status": "ok",
+        "logp": 3.1054,
+        "logd": 2.5745,
+        "logs": -5.2463,
+        "bbb": 0.0017,
+        "hia": 0.0001,
+        "pgp_inh": 0.9141,
+        "pgp_sub": 0.0369,
+        "bsep": 0.9976,
+        "ppb": 97.9141,
+        "vdss": 0.3055,
+        "fu": 1.5367,
+        "cyp1a2_inh": 0.0002,
+        "cyp2c19_inh": 0.994,
+        "cyp2c9_inh": 1.0,
+        "cyp2d6_inh": 0.0003,
+        "cyp3a4_inh": 0.9825,
+        "herg": 0.1674,
+        "herg_10um": 0.2693,
+        "dili": 0.9993,
+        "ames": 0.007,
+        "fdamdd": 0.1707,
+        "h_ht": 0.7563,
+        "neurotoxicity_di": 0.1081,
+        "nephrotoxicity_di": 0.1964,
+        "sr_are": 0.1708,
+        "sr_mmp": 0.011,
+        "sr_p53": 0.0094,
+        "ld50_oral": null,
+        "pains_alerts": null,
+        "reactive_alerts": 0,
+        "heK293": 0.2933,
+        "a549": 0.1705,
+        "roa": 0.0711
+      },
+      "protox3_live": {
+        "predicted_ld50_mg_kg": 4680,
+        "toxicity_class": 5,
+        "average_similarity_pct": 54.71,
+        "prediction_accuracy_pct": 67.38,
+        "models": {
+          "dili": {
+            "target": "Hepatotoxicity",
+            "prediction": "Active",
+            "probability": 0.81
+          },
+          "neuro": {
+            "target": "Neurotoxicity",
+            "prediction": "Inactive",
+            "probability": 0.63
+          },
+          "nephro": {
+            "target": "Nephrotoxicity",
+            "prediction": "Inactive",
+            "probability": 0.52
+          },
+          "respi": {
+            "target": "Respiratory toxicity",
+            "prediction": "Active",
+            "probability": 0.8
+          },
+          "cardio": {
+            "target": "Cardiotoxicity",
+            "prediction": "Inactive",
+            "probability": 0.7
+          },
+          "carcino": {
+            "target": "Carcinogenicity",
+            "prediction": "Inactive",
+            "probability": 0.56
+          },
+          "mutagen": {
+            "target": "Mutagenicity",
+            "prediction": "Inactive",
+            "probability": 0.74
+          },
+          "cyto": {
+            "target": "Cytotoxicity",
+            "prediction": "Inactive",
+            "probability": 0.76
+          },
+          "bbb": {
+            "target": "BBB-barrier",
+            "prediction": "Inactive",
+            "probability": 0.63
+          },
+          "clinical": {
+            "target": "Clinical toxicity",
+            "prediction": "Inactive",
+            "probability": 0.62
+          },
+          "sr_are": {
+            "target": "nrf2/ARE",
+            "prediction": "Inactive",
+            "probability": 0.97
+          },
+          "mie_ache": {
+            "target": "AChE",
+            "prediction": "Inactive",
+            "probability": 0.92
+          }
         }
       }
     },
@@ -990,6 +1359,129 @@
           "PPBR_AZ": 100.9247,
           "VDss_Lombardo": 8.7969
         }
+      },
+      "swissadme_live": {
+        "mw": 458.57,
+        "tpsa": 42.32,
+        "consensus_logp": 4.86,
+        "esol_class": "Poorly soluble",
+        "gi_absorption": "High",
+        "bbb_permeant": "Yes",
+        "pgp_substrate": "Yes",
+        "cyp1a2_inhibitor": "Yes",
+        "cyp2c19_inhibitor": "Yes",
+        "cyp2c9_inhibitor": "No",
+        "cyp2d6_inhibitor": "Yes",
+        "cyp3a4_inhibitor": "No",
+        "lipinski_violations": 1,
+        "pains_alerts": 0,
+        "brenk_alerts": 0,
+        "sa_score": 3.31,
+        "backend_artifact_note": null
+      },
+      "admetlab3_live": {
+        "status": "ok",
+        "logp": 4.9319,
+        "logd": 4.0048,
+        "logs": -4.843,
+        "bbb": 0.0002,
+        "hia": 0.0008,
+        "pgp_inh": 1.0,
+        "pgp_sub": 0.9997,
+        "bsep": 1.0,
+        "ppb": 98.4599,
+        "vdss": 4.6053,
+        "fu": 1.2986,
+        "cyp1a2_inh": 0.8526,
+        "cyp2c19_inh": 0.6707,
+        "cyp2c9_inh": 0.0096,
+        "cyp2d6_inh": 0.9995,
+        "cyp3a4_inh": 0.9856,
+        "herg": 0.9994,
+        "herg_10um": 0.9846,
+        "dili": 0.087,
+        "ames": 0.4875,
+        "fdamdd": 0.9791,
+        "h_ht": 0.7327,
+        "neurotoxicity_di": 0.9988,
+        "nephrotoxicity_di": 0.9853,
+        "sr_are": 0.984,
+        "sr_mmp": 0.8907,
+        "sr_p53": 0.4708,
+        "ld50_oral": null,
+        "pains_alerts": null,
+        "reactive_alerts": 0,
+        "heK293": 0.9871,
+        "a549": 0.6835,
+        "roa": 0.7201
+      },
+      "protox3_live": {
+        "predicted_ld50_mg_kg": 2560,
+        "toxicity_class": 5,
+        "average_similarity_pct": 100.0,
+        "prediction_accuracy_pct": 100.0,
+        "models": {
+          "dili": {
+            "target": "Hepatotoxicity",
+            "prediction": "Inactive",
+            "probability": 0.57
+          },
+          "neuro": {
+            "target": "Neurotoxicity",
+            "prediction": "Active",
+            "probability": 0.9
+          },
+          "nephro": {
+            "target": "Nephrotoxicity",
+            "prediction": "Inactive",
+            "probability": 0.74
+          },
+          "respi": {
+            "target": "Respiratory toxicity",
+            "prediction": "Active",
+            "probability": 0.94
+          },
+          "cardio": {
+            "target": "Cardiotoxicity",
+            "prediction": "Inactive",
+            "probability": 0.81
+          },
+          "carcino": {
+            "target": "Carcinogenicity",
+            "prediction": "Inactive",
+            "probability": 0.52
+          },
+          "mutagen": {
+            "target": "Mutagenicity",
+            "prediction": "Active",
+            "probability": 0.57
+          },
+          "cyto": {
+            "target": "Cytotoxicity",
+            "prediction": "Inactive",
+            "probability": 0.53
+          },
+          "bbb": {
+            "target": "BBB-barrier",
+            "prediction": "Inactive",
+            "probability": 0.77
+          },
+          "clinical": {
+            "target": "Clinical toxicity",
+            "prediction": "Active",
+            "probability": 0.84
+          },
+          "sr_are": {
+            "target": "nrf2/ARE",
+            "prediction": "Inactive",
+            "probability": 0.94
+          },
+          "mie_ache": {
+            "target": "AChE",
+            "prediction": "Inactive",
+            "probability": 0.52
+          }
+        }
       }
     },
     {
@@ -1270,7 +1762,63 @@
           "PPBR_AZ": 97.3904,
           "VDss_Lombardo": 7.6559
         }
-      }
+      },
+      "swissadme_live": {
+        "mw": 471.67,
+        "tpsa": 43.7,
+        "consensus_logp": 5.82,
+        "esol_class": "Poorly soluble",
+        "gi_absorption": "High",
+        "bbb_permeant": "Yes",
+        "pgp_substrate": "Yes",
+        "cyp1a2_inhibitor": "No",
+        "cyp2c19_inhibitor": "No",
+        "cyp2c9_inhibitor": "No",
+        "cyp2d6_inhibitor": "Yes",
+        "cyp3a4_inhibitor": "No",
+        "lipinski_violations": 1,
+        "pains_alerts": 0,
+        "brenk_alerts": 0,
+        "sa_score": 3.96,
+        "backend_artifact_note": null
+      },
+      "admetlab3_live": {
+        "status": "ok",
+        "logp": 5.6499,
+        "logd": 4.4952,
+        "logs": -6.4597,
+        "bbb": 0.004,
+        "hia": 0.0002,
+        "pgp_inh": 0.9873,
+        "pgp_sub": 0.9985,
+        "bsep": 0.9961,
+        "ppb": 81.2282,
+        "vdss": 3.6718,
+        "fu": 1.0036,
+        "cyp1a2_inh": 0.0,
+        "cyp2c19_inh": 0.0017,
+        "cyp2c9_inh": 0.0,
+        "cyp2d6_inh": 0.9979,
+        "cyp3a4_inh": 0.0,
+        "herg": 0.9724,
+        "herg_10um": 0.9557,
+        "dili": 0.0007,
+        "ames": 0.0092,
+        "fdamdd": 0.9872,
+        "h_ht": 0.3229,
+        "neurotoxicity_di": 0.9684,
+        "nephrotoxicity_di": 0.8843,
+        "sr_are": 0.3507,
+        "sr_mmp": 0.2004,
+        "sr_p53": 0.0002,
+        "ld50_oral": null,
+        "pains_alerts": null,
+        "reactive_alerts": 0,
+        "heK293": 0.9268,
+        "a549": 0.7097,
+        "roa": 0.3273
+      },
+      "protox3_live": null
     },
     {
       "name": "Valdecoxib",
@@ -1496,6 +2044,129 @@
           "CYP3A4_Veith": 0.0962,
           "PPBR_AZ": 94.6083,
           "VDss_Lombardo": -2.831
+        }
+      },
+      "swissadme_live": {
+        "mw": 314.36,
+        "tpsa": 94.57,
+        "consensus_logp": 2.52,
+        "esol_class": "Soluble",
+        "gi_absorption": "High",
+        "bbb_permeant": "No",
+        "pgp_substrate": "No",
+        "cyp1a2_inhibitor": "Yes",
+        "cyp2c19_inhibitor": "No",
+        "cyp2c9_inhibitor": "No",
+        "cyp2d6_inhibitor": "No",
+        "cyp3a4_inhibitor": "Yes",
+        "lipinski_violations": 0,
+        "pains_alerts": 0,
+        "brenk_alerts": 0,
+        "sa_score": 3.26,
+        "backend_artifact_note": null
+      },
+      "admetlab3_live": {
+        "status": "ok",
+        "logp": 1.8105,
+        "logd": 2.0843,
+        "logs": -3.4733,
+        "bbb": 0.9991,
+        "hia": 0.0,
+        "pgp_inh": 0.2705,
+        "pgp_sub": 0.0013,
+        "bsep": 0.9872,
+        "ppb": 97.3819,
+        "vdss": 0.7238,
+        "fu": 2.1523,
+        "cyp1a2_inh": 0.1001,
+        "cyp2c19_inh": 0.8443,
+        "cyp2c9_inh": 0.8404,
+        "cyp2d6_inh": 0.0034,
+        "cyp3a4_inh": 0.0004,
+        "herg": 0.2093,
+        "herg_10um": 0.3872,
+        "dili": 1.0,
+        "ames": 0.5144,
+        "fdamdd": 0.947,
+        "h_ht": 0.9659,
+        "neurotoxicity_di": 0.3292,
+        "nephrotoxicity_di": 0.2105,
+        "sr_are": 0.102,
+        "sr_mmp": 0.6566,
+        "sr_p53": 0.0009,
+        "ld50_oral": null,
+        "pains_alerts": null,
+        "reactive_alerts": 0,
+        "heK293": 0.6899,
+        "a549": 0.0216,
+        "roa": 0.3389
+      },
+      "protox3_live": {
+        "predicted_ld50_mg_kg": 6081,
+        "toxicity_class": 6,
+        "average_similarity_pct": 47.38,
+        "prediction_accuracy_pct": 54.26,
+        "models": {
+          "dili": {
+            "target": "Hepatotoxicity",
+            "prediction": "Inactive",
+            "probability": 0.54
+          },
+          "neuro": {
+            "target": "Neurotoxicity",
+            "prediction": "Inactive",
+            "probability": 0.69
+          },
+          "nephro": {
+            "target": "Nephrotoxicity",
+            "prediction": "Inactive",
+            "probability": 0.5
+          },
+          "respi": {
+            "target": "Respiratory toxicity",
+            "prediction": "Active",
+            "probability": 0.68
+          },
+          "cardio": {
+            "target": "Cardiotoxicity",
+            "prediction": "Inactive",
+            "probability": 0.83
+          },
+          "carcino": {
+            "target": "Carcinogenicity",
+            "prediction": "Active",
+            "probability": 0.5
+          },
+          "mutagen": {
+            "target": "Mutagenicity",
+            "prediction": "Inactive",
+            "probability": 0.81
+          },
+          "cyto": {
+            "target": "Cytotoxicity",
+            "prediction": "Inactive",
+            "probability": 0.83
+          },
+          "bbb": {
+            "target": "BBB-barrier",
+            "prediction": "Active",
+            "probability": 0.9
+          },
+          "clinical": {
+            "target": "Clinical toxicity",
+            "prediction": "Active",
+            "probability": 0.54
+          },
+          "sr_are": {
+            "target": "nrf2/ARE",
+            "prediction": "Inactive",
+            "probability": 0.99
+          },
+          "mie_ache": {
+            "target": "AChE",
+            "prediction": "Inactive",
+            "probability": 0.89
+          }
         }
       }
     },
@@ -1752,6 +2423,129 @@
           "CYP3A4_Veith": 0.0448,
           "PPBR_AZ": 94.821,
           "VDss_Lombardo": -1.0861
+        }
+      },
+      "swissadme_live": {
+        "mw": 296.15,
+        "tpsa": 49.33,
+        "consensus_logp": 3.65,
+        "esol_class": "Moderately soluble",
+        "gi_absorption": "High",
+        "bbb_permeant": "Yes",
+        "pgp_substrate": "No",
+        "cyp1a2_inhibitor": "Yes",
+        "cyp2c19_inhibitor": "Yes",
+        "cyp2c9_inhibitor": "Yes",
+        "cyp2d6_inhibitor": "Yes",
+        "cyp3a4_inhibitor": "No",
+        "lipinski_violations": 0,
+        "pains_alerts": 0,
+        "brenk_alerts": 0,
+        "sa_score": 2.23,
+        "backend_artifact_note": null
+      },
+      "admetlab3_live": {
+        "status": "ok",
+        "logp": 4.5824,
+        "logd": 2.9433,
+        "logs": -3.6614,
+        "bbb": 0.9974,
+        "hia": 0.0,
+        "pgp_inh": 0.0,
+        "pgp_sub": 0.0001,
+        "bsep": 0.999,
+        "ppb": 99.2166,
+        "vdss": 0.1796,
+        "fu": 0.2787,
+        "cyp1a2_inh": 0.0,
+        "cyp2c19_inh": 0.0001,
+        "cyp2c9_inh": 0.9998,
+        "cyp2d6_inh": 0.0193,
+        "cyp3a4_inh": 0.0,
+        "herg": 0.0685,
+        "herg_10um": 0.0248,
+        "dili": 0.9995,
+        "ames": 0.0941,
+        "fdamdd": 0.0768,
+        "h_ht": 0.7638,
+        "neurotoxicity_di": 0.3327,
+        "nephrotoxicity_di": 0.9755,
+        "sr_are": 0.9349,
+        "sr_mmp": 0.3714,
+        "sr_p53": 0.9771,
+        "ld50_oral": null,
+        "pains_alerts": null,
+        "reactive_alerts": 0,
+        "heK293": 0.0146,
+        "a549": 0.0026,
+        "roa": 0.8208
+      },
+      "protox3_live": {
+        "predicted_ld50_mg_kg": 53,
+        "toxicity_class": 3,
+        "average_similarity_pct": 100.0,
+        "prediction_accuracy_pct": 100.0,
+        "models": {
+          "dili": {
+            "target": "Hepatotoxicity",
+            "prediction": "Active",
+            "probability": 0.81
+          },
+          "neuro": {
+            "target": "Neurotoxicity",
+            "prediction": "Active",
+            "probability": 0.75
+          },
+          "nephro": {
+            "target": "Nephrotoxicity",
+            "prediction": "Active",
+            "probability": 0.58
+          },
+          "respi": {
+            "target": "Respiratory toxicity",
+            "prediction": "Active",
+            "probability": 0.86
+          },
+          "cardio": {
+            "target": "Cardiotoxicity",
+            "prediction": "Active",
+            "probability": 0.52
+          },
+          "carcino": {
+            "target": "Carcinogenicity",
+            "prediction": "Inactive",
+            "probability": 0.64
+          },
+          "mutagen": {
+            "target": "Mutagenicity",
+            "prediction": "Inactive",
+            "probability": 0.78
+          },
+          "cyto": {
+            "target": "Cytotoxicity",
+            "prediction": "Inactive",
+            "probability": 0.74
+          },
+          "bbb": {
+            "target": "BBB-barrier",
+            "prediction": "Active",
+            "probability": 0.78
+          },
+          "clinical": {
+            "target": "Clinical toxicity",
+            "prediction": "Active",
+            "probability": 0.61
+          },
+          "sr_are": {
+            "target": "nrf2/ARE",
+            "prediction": "Inactive",
+            "probability": 0.93
+          },
+          "mie_ache": {
+            "target": "AChE",
+            "prediction": "Inactive",
+            "probability": 0.92
+          }
         }
       }
     },
@@ -2029,7 +2823,63 @@
           "PPBR_AZ": 90.7873,
           "VDss_Lombardo": 1.9271
         }
-      }
+      },
+      "swissadme_live": {
+        "mw": 284.74,
+        "tpsa": 32.67,
+        "consensus_logp": 2.96,
+        "esol_class": "Soluble",
+        "gi_absorption": "High",
+        "bbb_permeant": "Yes",
+        "pgp_substrate": "No",
+        "cyp1a2_inhibitor": "Yes",
+        "cyp2c19_inhibitor": "Yes",
+        "cyp2c9_inhibitor": "Yes",
+        "cyp2d6_inhibitor": "No",
+        "cyp3a4_inhibitor": "Yes",
+        "lipinski_violations": 0,
+        "pains_alerts": 0,
+        "brenk_alerts": 0,
+        "sa_score": 3.0,
+        "backend_artifact_note": null
+      },
+      "admetlab3_live": {
+        "status": "ok",
+        "logp": 2.9908,
+        "logd": 2.8517,
+        "logs": -3.868,
+        "bbb": 1.0,
+        "hia": 0.0,
+        "pgp_inh": 0.0371,
+        "pgp_sub": 0.7918,
+        "bsep": 0.9989,
+        "ppb": 97.9809,
+        "vdss": 0.7515,
+        "fu": 1.7721,
+        "cyp1a2_inh": 0.9875,
+        "cyp2c19_inh": 0.0462,
+        "cyp2c9_inh": 0.0834,
+        "cyp2d6_inh": 0.0047,
+        "cyp3a4_inh": 0.9997,
+        "herg": 0.4638,
+        "herg_10um": 0.6497,
+        "dili": 0.1747,
+        "ames": 0.1999,
+        "fdamdd": 0.9892,
+        "h_ht": 0.6463,
+        "neurotoxicity_di": 0.9997,
+        "nephrotoxicity_di": 0.8116,
+        "sr_are": 0.2372,
+        "sr_mmp": 0.0203,
+        "sr_p53": 0.0468,
+        "ld50_oral": null,
+        "pains_alerts": null,
+        "reactive_alerts": 0,
+        "heK293": 0.6155,
+        "a549": 0.0141,
+        "roa": 0.1595
+      },
+      "protox3_live": null
     },
     {
       "name": "Methyl_paraoxon",
@@ -2266,6 +3116,129 @@
           "CYP3A4_Veith": 0.1681,
           "PPBR_AZ": 53.5594,
           "VDss_Lombardo": -1.6307
+        }
+      },
+      "swissadme_live": {
+        "mw": 247.14,
+        "tpsa": 100.39,
+        "consensus_logp": 0.95,
+        "esol_class": "Soluble",
+        "gi_absorption": "High",
+        "bbb_permeant": "No",
+        "pgp_substrate": "No",
+        "cyp1a2_inhibitor": "Yes",
+        "cyp2c19_inhibitor": "Yes",
+        "cyp2c9_inhibitor": "No",
+        "cyp2d6_inhibitor": "No",
+        "cyp3a4_inhibitor": "No",
+        "lipinski_violations": 0,
+        "pains_alerts": 0,
+        "brenk_alerts": 3,
+        "sa_score": 2.93,
+        "backend_artifact_note": null
+      },
+      "admetlab3_live": {
+        "status": "ok",
+        "logp": 1.399,
+        "logd": 1.5611,
+        "logs": -1.909,
+        "bbb": 0.0004,
+        "hia": 0.004,
+        "pgp_inh": 0.9926,
+        "pgp_sub": 0.0,
+        "bsep": 0.9953,
+        "ppb": 73.8268,
+        "vdss": 0.8844,
+        "fu": 20.8258,
+        "cyp1a2_inh": 0.935,
+        "cyp2c19_inh": 0.9937,
+        "cyp2c9_inh": 0.038,
+        "cyp2d6_inh": 0.0021,
+        "cyp3a4_inh": 0.1129,
+        "herg": 0.182,
+        "herg_10um": 0.4447,
+        "dili": 0.9998,
+        "ames": 0.7815,
+        "fdamdd": 0.9263,
+        "h_ht": 0.1911,
+        "neurotoxicity_di": 0.0267,
+        "nephrotoxicity_di": 0.7743,
+        "sr_are": 0.7406,
+        "sr_mmp": 0.6536,
+        "sr_p53": 0.017,
+        "ld50_oral": null,
+        "pains_alerts": null,
+        "reactive_alerts": 0,
+        "heK293": 0.0555,
+        "a549": 0.0449,
+        "roa": 0.8988
+      },
+      "protox3_live": {
+        "predicted_ld50_mg_kg": 2,
+        "toxicity_class": 1,
+        "average_similarity_pct": 76.93,
+        "prediction_accuracy_pct": 69.26,
+        "models": {
+          "dili": {
+            "target": "Hepatotoxicity",
+            "prediction": "Inactive",
+            "probability": 0.53
+          },
+          "neuro": {
+            "target": "Neurotoxicity",
+            "prediction": "Inactive",
+            "probability": 0.86
+          },
+          "nephro": {
+            "target": "Nephrotoxicity",
+            "prediction": "Inactive",
+            "probability": 0.6
+          },
+          "respi": {
+            "target": "Respiratory toxicity",
+            "prediction": "Inactive",
+            "probability": 0.95
+          },
+          "cardio": {
+            "target": "Cardiotoxicity",
+            "prediction": "Inactive",
+            "probability": 0.53
+          },
+          "carcino": {
+            "target": "Carcinogenicity",
+            "prediction": "Inactive",
+            "probability": 0.7
+          },
+          "mutagen": {
+            "target": "Mutagenicity",
+            "prediction": "Active",
+            "probability": 0.82
+          },
+          "cyto": {
+            "target": "Cytotoxicity",
+            "prediction": "Inactive",
+            "probability": 0.72
+          },
+          "bbb": {
+            "target": "BBB-barrier",
+            "prediction": "Active",
+            "probability": 0.65
+          },
+          "clinical": {
+            "target": "Clinical toxicity",
+            "prediction": "Inactive",
+            "probability": 0.72
+          },
+          "sr_are": {
+            "target": "nrf2/ARE",
+            "prediction": "Inactive",
+            "probability": 0.98
+          },
+          "mie_ache": {
+            "target": "AChE",
+            "prediction": "Inactive",
+            "probability": 0.59
+          }
         }
       }
     },
@@ -2508,6 +3481,129 @@
           "PPBR_AZ": -8.7948,
           "VDss_Lombardo": -0.009
         }
+      },
+      "swissadme_live": {
+        "mw": 223.29,
+        "tpsa": 29.54,
+        "consensus_logp": 0.15,
+        "esol_class": "Soluble",
+        "gi_absorption": "High",
+        "bbb_permeant": "Yes",
+        "pgp_substrate": "Yes",
+        "cyp1a2_inhibitor": "No",
+        "cyp2c19_inhibitor": "No",
+        "cyp2c9_inhibitor": "No",
+        "cyp2d6_inhibitor": "No",
+        "cyp3a4_inhibitor": "No",
+        "lipinski_violations": 0,
+        "pains_alerts": 0,
+        "brenk_alerts": 1,
+        "sa_score": 2.26,
+        "backend_artifact_note": null
+      },
+      "admetlab3_live": {
+        "status": "ok",
+        "logp": 0.5647,
+        "logd": 0.4195,
+        "logs": -0.9578,
+        "bbb": 0.0,
+        "hia": 1.0,
+        "pgp_inh": 0.0001,
+        "pgp_sub": 0.9995,
+        "bsep": 0.0001,
+        "ppb": -1.5114,
+        "vdss": 0.881,
+        "fu": 102.1684,
+        "cyp1a2_inh": 0.0002,
+        "cyp2c19_inh": 0.0,
+        "cyp2c9_inh": 0.0,
+        "cyp2d6_inh": 0.0094,
+        "cyp3a4_inh": 0.0,
+        "herg": 0.0882,
+        "herg_10um": 0.1695,
+        "dili": 0.0223,
+        "ames": 0.4251,
+        "fdamdd": 0.5379,
+        "h_ht": 0.1855,
+        "neurotoxicity_di": 0.8513,
+        "nephrotoxicity_di": 0.8625,
+        "sr_are": 0.0011,
+        "sr_mmp": 0.0036,
+        "sr_p53": 0.0,
+        "ld50_oral": null,
+        "pains_alerts": null,
+        "reactive_alerts": 0,
+        "heK293": 0.0557,
+        "a549": 0.002,
+        "roa": 0.8995
+      },
+      "protox3_live": {
+        "predicted_ld50_mg_kg": 7,
+        "toxicity_class": 2,
+        "average_similarity_pct": 100.0,
+        "prediction_accuracy_pct": 100.0,
+        "models": {
+          "dili": {
+            "target": "Hepatotoxicity",
+            "prediction": "Inactive",
+            "probability": 0.68
+          },
+          "neuro": {
+            "target": "Neurotoxicity",
+            "prediction": "Active",
+            "probability": 0.61
+          },
+          "nephro": {
+            "target": "Nephrotoxicity",
+            "prediction": "Inactive",
+            "probability": 0.54
+          },
+          "respi": {
+            "target": "Respiratory toxicity",
+            "prediction": "Active",
+            "probability": 0.84
+          },
+          "cardio": {
+            "target": "Cardiotoxicity",
+            "prediction": "Inactive",
+            "probability": 0.65
+          },
+          "carcino": {
+            "target": "Carcinogenicity",
+            "prediction": "Inactive",
+            "probability": 0.78
+          },
+          "mutagen": {
+            "target": "Mutagenicity",
+            "prediction": "Inactive",
+            "probability": 0.58
+          },
+          "cyto": {
+            "target": "Cytotoxicity",
+            "prediction": "Inactive",
+            "probability": 0.66
+          },
+          "bbb": {
+            "target": "BBB-barrier",
+            "prediction": "Active",
+            "probability": 0.84
+          },
+          "clinical": {
+            "target": "Clinical toxicity",
+            "prediction": "Inactive",
+            "probability": 0.75
+          },
+          "sr_are": {
+            "target": "nrf2/ARE",
+            "prediction": "Inactive",
+            "probability": 0.98
+          },
+          "mie_ache": {
+            "target": "AChE",
+            "prediction": "Inactive",
+            "probability": 0.66
+          }
+        }
       }
     },
     {
@@ -2729,7 +3825,63 @@
           "PPBR_AZ": 58.5048,
           "VDss_Lombardo": 1.821
         }
-      }
+      },
+      "swissadme_live": {
+        "mw": 179.22,
+        "tpsa": 38.33,
+        "consensus_logp": 1.75,
+        "esol_class": "Soluble",
+        "gi_absorption": "High",
+        "bbb_permeant": "Yes",
+        "pgp_substrate": "No",
+        "cyp1a2_inhibitor": "Yes",
+        "cyp2c19_inhibitor": "No",
+        "cyp2c9_inhibitor": "No",
+        "cyp2d6_inhibitor": "No",
+        "cyp3a4_inhibitor": "No",
+        "lipinski_violations": 0,
+        "pains_alerts": 0,
+        "brenk_alerts": 0,
+        "sa_score": 1.13,
+        "backend_artifact_note": null
+      },
+      "admetlab3_live": {
+        "status": "ok",
+        "logp": 1.585,
+        "logd": 1.6921,
+        "logs": -2.2349,
+        "bbb": 0.083,
+        "hia": 0.0047,
+        "pgp_inh": 0.0321,
+        "pgp_sub": 0.7254,
+        "bsep": 0.8243,
+        "ppb": 37.9988,
+        "vdss": 1.4675,
+        "fu": 53.798,
+        "cyp1a2_inh": 0.8771,
+        "cyp2c19_inh": 0.0566,
+        "cyp2c9_inh": 0.0381,
+        "cyp2d6_inh": 0.0002,
+        "cyp3a4_inh": 0.073,
+        "herg": 0.11,
+        "herg_10um": 0.3465,
+        "dili": 0.9222,
+        "ames": 0.7137,
+        "fdamdd": 0.2562,
+        "h_ht": 0.5463,
+        "neurotoxicity_di": 0.4219,
+        "nephrotoxicity_di": 0.3471,
+        "sr_are": 0.0012,
+        "sr_mmp": 0.0006,
+        "sr_p53": 0.0001,
+        "ld50_oral": null,
+        "pains_alerts": null,
+        "reactive_alerts": 0,
+        "heK293": 0.1666,
+        "a549": 0.02,
+        "roa": 0.1433
+      },
+      "protox3_live": null
     },
     {
       "name": "Parathion",
@@ -2975,7 +4127,63 @@
           "PPBR_AZ": 70.2689,
           "VDss_Lombardo": 0.4503
         }
-      }
+      },
+      "swissadme_live": {
+        "mw": 291.26,
+        "tpsa": 115.41,
+        "consensus_logp": 1.75,
+        "esol_class": "Soluble",
+        "gi_absorption": "High",
+        "bbb_permeant": "Yes",
+        "pgp_substrate": "No",
+        "cyp1a2_inhibitor": "Yes",
+        "cyp2c19_inhibitor": "No",
+        "cyp2c9_inhibitor": "No",
+        "cyp2d6_inhibitor": "No",
+        "cyp3a4_inhibitor": "No",
+        "lipinski_violations": 0,
+        "pains_alerts": 0,
+        "brenk_alerts": 3,
+        "sa_score": 3.01,
+        "backend_artifact_note": null
+      },
+      "admetlab3_live": {
+        "status": "ok",
+        "logp": 3.5163,
+        "logd": 3.4487,
+        "logs": -4.3421,
+        "bbb": 0.0,
+        "hia": 0.0,
+        "pgp_inh": 1.0,
+        "pgp_sub": 0.0,
+        "bsep": 1.0,
+        "ppb": 98.6475,
+        "vdss": 0.7354,
+        "fu": 0.8061,
+        "cyp1a2_inh": 0.0124,
+        "cyp2c19_inh": 1.0,
+        "cyp2c9_inh": 0.9999,
+        "cyp2d6_inh": 0.0,
+        "cyp3a4_inh": 0.8081,
+        "herg": 0.4012,
+        "herg_10um": 0.6123,
+        "dili": 1.0,
+        "ames": 0.5594,
+        "fdamdd": 0.9877,
+        "h_ht": 0.0277,
+        "neurotoxicity_di": 0.0058,
+        "nephrotoxicity_di": 0.6831,
+        "sr_are": 0.0098,
+        "sr_mmp": 0.1335,
+        "sr_p53": 0.0008,
+        "ld50_oral": null,
+        "pains_alerts": null,
+        "reactive_alerts": 0,
+        "heK293": 0.0853,
+        "a549": 0.1472,
+        "roa": 0.9782
+      },
+      "protox3_live": null
     },
     {
       "name": "Allyl_alcohol",
@@ -3157,7 +4365,63 @@
           "PPBR_AZ": 13.7146,
           "VDss_Lombardo": 0.8259
         }
-      }
+      },
+      "swissadme_live": {
+        "mw": 58.08,
+        "tpsa": 20.23,
+        "consensus_logp": 0.38,
+        "esol_class": "Very soluble",
+        "gi_absorption": "High",
+        "bbb_permeant": "No",
+        "pgp_substrate": "No",
+        "cyp1a2_inhibitor": "No",
+        "cyp2c19_inhibitor": "No",
+        "cyp2c9_inhibitor": "No",
+        "cyp2d6_inhibitor": "No",
+        "cyp3a4_inhibitor": "No",
+        "lipinski_violations": 0,
+        "pains_alerts": 0,
+        "brenk_alerts": 1,
+        "sa_score": 1.0,
+        "backend_artifact_note": null
+      },
+      "admetlab3_live": {
+        "status": "ok",
+        "logp": 0.2724,
+        "logd": 0.075,
+        "logs": 1.0246,
+        "bbb": 0.2014,
+        "hia": 0.2553,
+        "pgp_inh": 0.044,
+        "pgp_sub": 0.1294,
+        "bsep": 0.0492,
+        "ppb": 20.4755,
+        "vdss": 0.6242,
+        "fu": 81.0539,
+        "cyp1a2_inh": 0.0769,
+        "cyp2c19_inh": 0.002,
+        "cyp2c9_inh": 0.0009,
+        "cyp2d6_inh": 0.0165,
+        "cyp3a4_inh": 0.0868,
+        "herg": 0.0392,
+        "herg_10um": 0.4445,
+        "dili": 0.1347,
+        "ames": 0.4715,
+        "fdamdd": 0.1711,
+        "h_ht": 0.1845,
+        "neurotoxicity_di": 0.5188,
+        "nephrotoxicity_di": 0.0788,
+        "sr_are": 0.2162,
+        "sr_mmp": 0.005,
+        "sr_p53": 0.0018,
+        "ld50_oral": null,
+        "pains_alerts": null,
+        "reactive_alerts": 1,
+        "heK293": 0.057,
+        "a549": 0.035,
+        "roa": 0.4651
+      },
+      "protox3_live": null
     },
     {
       "name": "Benzofuroxan",
@@ -3376,6 +4640,129 @@
           "CYP3A4_Veith": 0.0083,
           "PPBR_AZ": 54.5943,
           "VDss_Lombardo": 1.0151
+        }
+      },
+      "swissadme_live": {
+        "mw": 136.11,
+        "tpsa": 51.49,
+        "consensus_logp": 0.38,
+        "esol_class": "Soluble",
+        "gi_absorption": "High",
+        "bbb_permeant": "No",
+        "pgp_substrate": "No",
+        "cyp1a2_inhibitor": "No",
+        "cyp2c19_inhibitor": "No",
+        "cyp2c9_inhibitor": "No",
+        "cyp2d6_inhibitor": "No",
+        "cyp3a4_inhibitor": "No",
+        "lipinski_violations": 0,
+        "pains_alerts": 0,
+        "brenk_alerts": 1,
+        "sa_score": 3.05,
+        "backend_artifact_note": null
+      },
+      "admetlab3_live": {
+        "status": "ok",
+        "logp": 1.5666,
+        "logd": 1.5544,
+        "logs": -1.605,
+        "bbb": 0.355,
+        "hia": 0.0005,
+        "pgp_inh": 0.0198,
+        "pgp_sub": 0.0109,
+        "bsep": 0.8866,
+        "ppb": 55.8242,
+        "vdss": 0.5784,
+        "fu": 39.817,
+        "cyp1a2_inh": 0.9992,
+        "cyp2c19_inh": 0.1307,
+        "cyp2c9_inh": 0.0047,
+        "cyp2d6_inh": 0.0199,
+        "cyp3a4_inh": 0.1064,
+        "herg": 0.293,
+        "herg_10um": 0.0182,
+        "dili": 1.0,
+        "ames": 0.9915,
+        "fdamdd": 0.7135,
+        "h_ht": 1.0,
+        "neurotoxicity_di": 0.0047,
+        "nephrotoxicity_di": 0.0041,
+        "sr_are": 0.0911,
+        "sr_mmp": 0.0387,
+        "sr_p53": 0.0054,
+        "ld50_oral": null,
+        "pains_alerts": null,
+        "reactive_alerts": 0,
+        "heK293": 0.0025,
+        "a549": 0.0,
+        "roa": 0.0063
+      },
+      "protox3_live": {
+        "predicted_ld50_mg_kg": 2884,
+        "toxicity_class": 5,
+        "average_similarity_pct": 32.13,
+        "prediction_accuracy_pct": 23.0,
+        "models": {
+          "dili": {
+            "target": "Hepatotoxicity",
+            "prediction": "Active",
+            "probability": 0.51
+          },
+          "neuro": {
+            "target": "Neurotoxicity",
+            "prediction": "Inactive",
+            "probability": 0.51
+          },
+          "nephro": {
+            "target": "Nephrotoxicity",
+            "prediction": "Inactive",
+            "probability": 0.64
+          },
+          "respi": {
+            "target": "Respiratory toxicity",
+            "prediction": "Inactive",
+            "probability": 0.56
+          },
+          "cardio": {
+            "target": "Cardiotoxicity",
+            "prediction": "Inactive",
+            "probability": 0.76
+          },
+          "carcino": {
+            "target": "Carcinogenicity",
+            "prediction": "Active",
+            "probability": 0.6
+          },
+          "mutagen": {
+            "target": "Mutagenicity",
+            "prediction": "Inactive",
+            "probability": 0.56
+          },
+          "cyto": {
+            "target": "Cytotoxicity",
+            "prediction": "Inactive",
+            "probability": 0.75
+          },
+          "bbb": {
+            "target": "BBB-barrier",
+            "prediction": "Active",
+            "probability": 0.91
+          },
+          "clinical": {
+            "target": "Clinical toxicity",
+            "prediction": "Inactive",
+            "probability": 0.63
+          },
+          "sr_are": {
+            "target": "nrf2/ARE",
+            "prediction": "Inactive",
+            "probability": 0.84
+          },
+          "mie_ache": {
+            "target": "AChE",
+            "prediction": "Inactive",
+            "probability": 0.65
+          }
         }
       }
     },
@@ -3617,6 +5004,129 @@
           "PPBR_AZ": 65.0512,
           "VDss_Lombardo": 1.1558
         }
+      },
+      "swissadme_live": {
+        "mw": 181.11,
+        "tpsa": 97.31,
+        "consensus_logp": 0.38,
+        "esol_class": "Soluble",
+        "gi_absorption": "High",
+        "bbb_permeant": "No",
+        "pgp_substrate": "No",
+        "cyp1a2_inhibitor": "No",
+        "cyp2c19_inhibitor": "No",
+        "cyp2c9_inhibitor": "No",
+        "cyp2d6_inhibitor": "No",
+        "cyp3a4_inhibitor": "No",
+        "lipinski_violations": 0,
+        "pains_alerts": 0,
+        "brenk_alerts": 3,
+        "sa_score": 2.8,
+        "backend_artifact_note": null
+      },
+      "admetlab3_live": {
+        "status": "ok",
+        "logp": 1.6337,
+        "logd": 1.7285,
+        "logs": -2.4679,
+        "bbb": 0.0229,
+        "hia": 0.0001,
+        "pgp_inh": 0.0027,
+        "pgp_sub": 0.0009,
+        "bsep": 0.7462,
+        "ppb": 72.5857,
+        "vdss": 0.5708,
+        "fu": 25.4007,
+        "cyp1a2_inh": 0.9986,
+        "cyp2c19_inh": 0.3228,
+        "cyp2c9_inh": 0.0396,
+        "cyp2d6_inh": 0.0015,
+        "cyp3a4_inh": 0.5661,
+        "herg": 0.4654,
+        "herg_10um": 0.0926,
+        "dili": 1.0,
+        "ames": 0.9949,
+        "fdamdd": 0.9057,
+        "h_ht": 0.9994,
+        "neurotoxicity_di": 0.0002,
+        "nephrotoxicity_di": 0.0055,
+        "sr_are": 0.731,
+        "sr_mmp": 0.6698,
+        "sr_p53": 0.3292,
+        "ld50_oral": null,
+        "pains_alerts": null,
+        "reactive_alerts": 0,
+        "heK293": 0.0282,
+        "a549": 0.0,
+        "roa": 0.0475
+      },
+      "protox3_live": {
+        "predicted_ld50_mg_kg": 2884,
+        "toxicity_class": 5,
+        "average_similarity_pct": 25.94,
+        "prediction_accuracy_pct": 12.0,
+        "models": {
+          "dili": {
+            "target": "Hepatotoxicity",
+            "prediction": "Active",
+            "probability": 0.54
+          },
+          "neuro": {
+            "target": "Neurotoxicity",
+            "prediction": "Inactive",
+            "probability": 0.69
+          },
+          "nephro": {
+            "target": "Nephrotoxicity",
+            "prediction": "Inactive",
+            "probability": 0.6
+          },
+          "respi": {
+            "target": "Respiratory toxicity",
+            "prediction": "Inactive",
+            "probability": 0.54
+          },
+          "cardio": {
+            "target": "Cardiotoxicity",
+            "prediction": "Inactive",
+            "probability": 0.78
+          },
+          "carcino": {
+            "target": "Carcinogenicity",
+            "prediction": "Active",
+            "probability": 0.82
+          },
+          "mutagen": {
+            "target": "Mutagenicity",
+            "prediction": "Active",
+            "probability": 0.96
+          },
+          "cyto": {
+            "target": "Cytotoxicity",
+            "prediction": "Inactive",
+            "probability": 0.68
+          },
+          "bbb": {
+            "target": "BBB-barrier",
+            "prediction": "Active",
+            "probability": 0.8
+          },
+          "clinical": {
+            "target": "Clinical toxicity",
+            "prediction": "Inactive",
+            "probability": 0.58
+          },
+          "sr_are": {
+            "target": "nrf2/ARE",
+            "prediction": "Inactive",
+            "probability": 0.83
+          },
+          "mie_ache": {
+            "target": "AChE",
+            "prediction": "Inactive",
+            "probability": 0.68
+          }
+        }
       }
     },
     {
@@ -3821,7 +5331,63 @@
           "PPBR_AZ": 71.5305,
           "VDss_Lombardo": -4.4446
         }
-      }
+      },
+      "swissadme_live": {
+        "mw": 238.16,
+        "tpsa": 120.73,
+        "consensus_logp": -0.6,
+        "esol_class": "Very soluble",
+        "gi_absorption": "High",
+        "bbb_permeant": "No",
+        "pgp_substrate": "No",
+        "cyp1a2_inhibitor": "No",
+        "cyp2c19_inhibitor": "No",
+        "cyp2c9_inhibitor": "No",
+        "cyp2d6_inhibitor": "No",
+        "cyp3a4_inhibitor": "No",
+        "lipinski_violations": 0,
+        "pains_alerts": 0,
+        "brenk_alerts": 4,
+        "sa_score": 3.1,
+        "backend_artifact_note": null
+      },
+      "admetlab3_live": {
+        "status": "ok",
+        "logp": -1.1784,
+        "logd": -0.5166,
+        "logs": -3.721,
+        "bbb": 0.0077,
+        "hia": 0.0,
+        "pgp_inh": 0.0002,
+        "pgp_sub": 0.0002,
+        "bsep": 0.0683,
+        "ppb": 59.7906,
+        "vdss": 0.7052,
+        "fu": 21.9279,
+        "cyp1a2_inh": 0.8742,
+        "cyp2c19_inh": 0.048,
+        "cyp2c9_inh": 0.0018,
+        "cyp2d6_inh": 0.0187,
+        "cyp3a4_inh": 0.1288,
+        "herg": 0.0129,
+        "herg_10um": 0.1908,
+        "dili": 0.9998,
+        "ames": 0.9956,
+        "fdamdd": 0.1293,
+        "h_ht": 0.3346,
+        "neurotoxicity_di": 0.0083,
+        "nephrotoxicity_di": 0.1101,
+        "sr_are": 0.894,
+        "sr_mmp": 0.9205,
+        "sr_p53": 0.0471,
+        "ld50_oral": null,
+        "pains_alerts": null,
+        "reactive_alerts": 0,
+        "heK293": 0.1991,
+        "a549": 0.0071,
+        "roa": 0.5091
+      },
+      "protox3_live": null
     },
     {
       "name": "Cisplatin",
@@ -3902,7 +5468,30 @@
           "PPBR_AZ": 33.1995,
           "VDss_Lombardo": 1.733
         }
-      }
+      },
+      "swissadme_live": {
+        "mw": 300.05,
+        "tpsa": 6.48,
+        "consensus_logp": -0.6,
+        "esol_class": "Very soluble",
+        "gi_absorption": "High",
+        "bbb_permeant": "No",
+        "pgp_substrate": "No",
+        "cyp1a2_inhibitor": "No",
+        "cyp2c19_inhibitor": "No",
+        "cyp2c9_inhibitor": "No",
+        "cyp2d6_inhibitor": "No",
+        "cyp3a4_inhibitor": "No",
+        "lipinski_violations": 0,
+        "pains_alerts": 0,
+        "brenk_alerts": 4,
+        "sa_score": 3.1,
+        "backend_artifact_note": "SwissADME post-ChemAxon backend copied Nitrofurantoin descriptors onto Cisplatin"
+      },
+      "admetlab3_live": {
+        "status": "Invalid Molecule"
+      },
+      "protox3_live": null
     },
     {
       "name": "D_Glucose",
@@ -4083,7 +5672,63 @@
           "PPBR_AZ": 5.5255,
           "VDss_Lombardo": 1.1696
         }
-      }
+      },
+      "swissadme_live": {
+        "mw": 180.16,
+        "tpsa": 110.38,
+        "consensus_logp": -2.14,
+        "esol_class": "Highly soluble",
+        "gi_absorption": "Low",
+        "bbb_permeant": "No",
+        "pgp_substrate": "Yes",
+        "cyp1a2_inhibitor": "No",
+        "cyp2c19_inhibitor": "No",
+        "cyp2c9_inhibitor": "No",
+        "cyp2d6_inhibitor": "No",
+        "cyp3a4_inhibitor": "No",
+        "lipinski_violations": 0,
+        "pains_alerts": 0,
+        "brenk_alerts": 0,
+        "sa_score": 4.08,
+        "backend_artifact_note": null
+      },
+      "admetlab3_live": {
+        "status": "ok",
+        "logp": -2.2294,
+        "logd": -2.0915,
+        "logs": 0.3391,
+        "bbb": 0.5806,
+        "hia": 0.9583,
+        "pgp_inh": 0.0004,
+        "pgp_sub": 0.6262,
+        "bsep": 0.0017,
+        "ppb": 29.7108,
+        "vdss": 0.3082,
+        "fu": 76.2403,
+        "cyp1a2_inh": 0.0012,
+        "cyp2c19_inh": 0.0,
+        "cyp2c9_inh": 0.0004,
+        "cyp2d6_inh": 0.0034,
+        "cyp3a4_inh": 0.0,
+        "herg": 0.0167,
+        "herg_10um": 0.2378,
+        "dili": 0.4559,
+        "ames": 0.7763,
+        "fdamdd": 0.0226,
+        "h_ht": 0.4854,
+        "neurotoxicity_di": 0.0628,
+        "nephrotoxicity_di": 0.5914,
+        "sr_are": 0.0039,
+        "sr_mmp": 0.0001,
+        "sr_p53": 0.0005,
+        "ld50_oral": null,
+        "pains_alerts": null,
+        "reactive_alerts": 0,
+        "heK293": 0.039,
+        "a549": 0.0636,
+        "roa": 0.0915
+      },
+      "protox3_live": null
     },
     {
       "name": "Caffeine",
@@ -4281,7 +5926,63 @@
           "PPBR_AZ": 21.0921,
           "VDss_Lombardo": -2.064
         }
-      }
+      },
+      "swissadme_live": {
+        "mw": 194.19,
+        "tpsa": 61.82,
+        "consensus_logp": -1.03,
+        "esol_class": "Soluble",
+        "gi_absorption": "High",
+        "bbb_permeant": "No",
+        "pgp_substrate": "No",
+        "cyp1a2_inhibitor": "Yes",
+        "cyp2c19_inhibitor": "No",
+        "cyp2c9_inhibitor": "No",
+        "cyp2d6_inhibitor": "No",
+        "cyp3a4_inhibitor": "No",
+        "lipinski_violations": 0,
+        "pains_alerts": 0,
+        "brenk_alerts": 0,
+        "sa_score": 2.03,
+        "backend_artifact_note": null
+      },
+      "admetlab3_live": {
+        "status": "ok",
+        "logp": 0.0322,
+        "logd": 0.2731,
+        "logs": -1.066,
+        "bbb": 0.9762,
+        "hia": 0.0002,
+        "pgp_inh": 0.0322,
+        "pgp_sub": 0.5932,
+        "bsep": 0.1662,
+        "ppb": 32.5191,
+        "vdss": 0.6544,
+        "fu": 62.7901,
+        "cyp1a2_inh": 0.0004,
+        "cyp2c19_inh": 0.0,
+        "cyp2c9_inh": 0.0,
+        "cyp2d6_inh": 0.0,
+        "cyp3a4_inh": 0.0,
+        "herg": 0.0712,
+        "herg_10um": 0.3654,
+        "dili": 0.8187,
+        "ames": 0.5887,
+        "fdamdd": 0.1659,
+        "h_ht": 0.6363,
+        "neurotoxicity_di": 0.8847,
+        "nephrotoxicity_di": 0.5948,
+        "sr_are": 0.0,
+        "sr_mmp": 0.0,
+        "sr_p53": 0.0,
+        "ld50_oral": null,
+        "pains_alerts": null,
+        "reactive_alerts": 0,
+        "heK293": 0.1212,
+        "a549": 0.0361,
+        "roa": 0.5438
+      },
+      "protox3_live": null
     },
     {
       "name": "S_Thalidomide",
@@ -4481,7 +6182,63 @@
           "PPBR_AZ": 58.3554,
           "VDss_Lombardo": -6.697
         }
-      }
+      },
+      "swissadme_live": {
+        "mw": 258.23,
+        "tpsa": 83.55,
+        "consensus_logp": 0.49,
+        "esol_class": "Very soluble",
+        "gi_absorption": "High",
+        "bbb_permeant": "No",
+        "pgp_substrate": "No",
+        "cyp1a2_inhibitor": "No",
+        "cyp2c19_inhibitor": "No",
+        "cyp2c9_inhibitor": "No",
+        "cyp2d6_inhibitor": "No",
+        "cyp3a4_inhibitor": "No",
+        "lipinski_violations": 0,
+        "pains_alerts": 0,
+        "brenk_alerts": 1,
+        "sa_score": 2.17,
+        "backend_artifact_note": null
+      },
+      "admetlab3_live": {
+        "status": "ok",
+        "logp": 0.3204,
+        "logd": 0.3494,
+        "logs": -3.0807,
+        "bbb": 0.8039,
+        "hia": 0.0,
+        "pgp_inh": 0.0016,
+        "pgp_sub": 0.1265,
+        "bsep": 0.0077,
+        "ppb": 52.2565,
+        "vdss": 0.8179,
+        "fu": 41.9194,
+        "cyp1a2_inh": 0.0,
+        "cyp2c19_inh": 0.0,
+        "cyp2c9_inh": 0.0,
+        "cyp2d6_inh": 0.0,
+        "cyp3a4_inh": 0.0005,
+        "herg": 0.0408,
+        "herg_10um": 0.1469,
+        "dili": 0.9662,
+        "ames": 0.3846,
+        "fdamdd": 0.1282,
+        "h_ht": 0.7097,
+        "neurotoxicity_di": 0.8577,
+        "nephrotoxicity_di": 0.8297,
+        "sr_are": 0.0292,
+        "sr_mmp": 0.0025,
+        "sr_p53": 0.0665,
+        "ld50_oral": null,
+        "pains_alerts": null,
+        "reactive_alerts": 0,
+        "heK293": 0.0635,
+        "a549": 0.0071,
+        "roa": 0.3407
+      },
+      "protox3_live": null
     },
     {
       "name": "R_Thalidomide",
@@ -4681,7 +6438,63 @@
           "PPBR_AZ": 58.4777,
           "VDss_Lombardo": -6.5468
         }
-      }
+      },
+      "swissadme_live": {
+        "mw": 258.23,
+        "tpsa": 83.55,
+        "consensus_logp": 0.49,
+        "esol_class": "Very soluble",
+        "gi_absorption": "High",
+        "bbb_permeant": "No",
+        "pgp_substrate": "No",
+        "cyp1a2_inhibitor": "No",
+        "cyp2c19_inhibitor": "No",
+        "cyp2c9_inhibitor": "No",
+        "cyp2d6_inhibitor": "No",
+        "cyp3a4_inhibitor": "No",
+        "lipinski_violations": 0,
+        "pains_alerts": 0,
+        "brenk_alerts": 1,
+        "sa_score": 2.17,
+        "backend_artifact_note": null
+      },
+      "admetlab3_live": {
+        "status": "ok",
+        "logp": 0.3145,
+        "logd": 0.4973,
+        "logs": -2.8718,
+        "bbb": 0.1046,
+        "hia": 0.0013,
+        "pgp_inh": 0.0029,
+        "pgp_sub": 0.3706,
+        "bsep": 0.0677,
+        "ppb": 49.8186,
+        "vdss": 0.7631,
+        "fu": 43.8162,
+        "cyp1a2_inh": 0.0001,
+        "cyp2c19_inh": 0.0,
+        "cyp2c9_inh": 0.0,
+        "cyp2d6_inh": 0.0,
+        "cyp3a4_inh": 0.0005,
+        "herg": 0.0221,
+        "herg_10um": 0.1042,
+        "dili": 0.965,
+        "ames": 0.3779,
+        "fdamdd": 0.0531,
+        "h_ht": 0.7284,
+        "neurotoxicity_di": 0.827,
+        "nephrotoxicity_di": 0.7222,
+        "sr_are": 0.0122,
+        "sr_mmp": 0.0006,
+        "sr_p53": 0.0906,
+        "ld50_oral": null,
+        "pains_alerts": null,
+        "reactive_alerts": 0,
+        "heK293": 0.0413,
+        "a549": 0.0023,
+        "roa": 0.292
+      },
+      "protox3_live": null
     },
     {
       "name": "Flat_Thalidomide",
@@ -4885,7 +6698,63 @@
           "PPBR_AZ": 56.38,
           "VDss_Lombardo": -6.2649
         }
-      }
+      },
+      "swissadme_live": {
+        "mw": 258.23,
+        "tpsa": 83.55,
+        "consensus_logp": 0.49,
+        "esol_class": "Very soluble",
+        "gi_absorption": "High",
+        "bbb_permeant": "No",
+        "pgp_substrate": "No",
+        "cyp1a2_inhibitor": "No",
+        "cyp2c19_inhibitor": "No",
+        "cyp2c9_inhibitor": "No",
+        "cyp2d6_inhibitor": "No",
+        "cyp3a4_inhibitor": "No",
+        "lipinski_violations": 0,
+        "pains_alerts": 0,
+        "brenk_alerts": 1,
+        "sa_score": 2.17,
+        "backend_artifact_note": null
+      },
+      "admetlab3_live": {
+        "status": "ok",
+        "logp": 0.3324,
+        "logd": 0.4386,
+        "logs": -3.1321,
+        "bbb": 0.9546,
+        "hia": 0.0017,
+        "pgp_inh": 0.0002,
+        "pgp_sub": 0.004,
+        "bsep": 0.0008,
+        "ppb": 54.3458,
+        "vdss": 0.8405,
+        "fu": 40.1523,
+        "cyp1a2_inh": 0.0,
+        "cyp2c19_inh": 0.0,
+        "cyp2c9_inh": 0.0,
+        "cyp2d6_inh": 0.0,
+        "cyp3a4_inh": 0.0002,
+        "herg": 0.0456,
+        "herg_10um": 0.177,
+        "dili": 0.8257,
+        "ames": 0.4038,
+        "fdamdd": 0.1522,
+        "h_ht": 0.6488,
+        "neurotoxicity_di": 0.9058,
+        "nephrotoxicity_di": 0.5792,
+        "sr_are": 0.0013,
+        "sr_mmp": 0.0002,
+        "sr_p53": 0.01,
+        "ld50_oral": null,
+        "pains_alerts": null,
+        "reactive_alerts": 0,
+        "heK293": 0.0832,
+        "a549": 0.005,
+        "roa": 0.4154
+      },
+      "protox3_live": null
     }
   ],
   "contextual_ablations": {
@@ -14071,6 +15940,62 @@
           "NIH"
         ]
       }
+    }
+  },
+  "live_cross_platform_concordance": {
+    "bbb_vs_ground_truth_21_organic": {
+      "ADMETify_RDKit": 18,
+      "ADMETify_ML": 17,
+      "ADMET_AI": 17,
+      "SwissADME": 10,
+      "ADMETlab_3_0": 12
+    },
+    "bbb_vs_ground_truth_protox3_10_priority": {
+      "correct": 7,
+      "n": 10
+    },
+    "cyp_binary_concordance_21_organic": {
+      "CYP1A2": {
+        "vs_SwissADME": 14,
+        "vs_ADMETlab_3_0": 12,
+        "vs_ADMET_AI": 16,
+        "SwissADME_vs_ADMETlab_3_0": 13,
+        "n": 21
+      },
+      "CYP2C19": {
+        "vs_SwissADME": 16,
+        "vs_ADMETlab_3_0": 15,
+        "vs_ADMET_AI": 15,
+        "SwissADME_vs_ADMETlab_3_0": 16,
+        "n": 21
+      },
+      "CYP2C9": {
+        "vs_SwissADME": 18,
+        "vs_ADMETlab_3_0": 18,
+        "vs_ADMET_AI": 18,
+        "SwissADME_vs_ADMETlab_3_0": 17,
+        "n": 21
+      },
+      "CYP2D6": {
+        "vs_SwissADME": 19,
+        "vs_ADMETlab_3_0": 21,
+        "vs_ADMET_AI": 21,
+        "SwissADME_vs_ADMETlab_3_0": 19,
+        "n": 21
+      },
+      "CYP3A4": {
+        "vs_SwissADME": 16,
+        "vs_ADMETlab_3_0": 14,
+        "vs_ADMET_AI": 17,
+        "SwissADME_vs_ADMETlab_3_0": 17,
+        "n": 21
+      }
+    },
+    "cisplatin_ood_behavior": {
+      "ADMETify": "Strict OOD rejection (in_domain=False, score=0.000)",
+      "ADMETlab_3_0": "Strict OOD rejection (Invalid Molecule)",
+      "SwissADME": "Backend state leak (copied Nitrofurantoin descriptors/alerts onto Cisplatin)",
+      "ADMET_AI": "Silent hallucination (BBB=0.9839, HIA=0.9969, AMES=0.9663)"
     }
   }
 }
