@@ -18,6 +18,7 @@ from app.presets import DEFAULT_PRESET_NAME, PRESET_EXAMPLES, parse_smiles_text 
 from app.svg_renderer import RISK_LEGEND, render_body_map_svg  # noqa: E402
 from core.admet_bridge import AdmetBridge  # noqa: E402
 from core.chemistry import compute_3d_shape_descriptors  # noqa: E402
+from core.ivive import SUPPORTED_ROUTES  # noqa: E402
 from core.mixture_engine import DEFAULT_SIMILARITY_THRESHOLD, MixtureEngine  # noqa: E402
 from core.physiology import PHYSIOLOGICAL_STATES  # noqa: E402
 
@@ -145,6 +146,29 @@ def main() -> None:
         )
         st.caption(PHYSIOLOGICAL_STATES[physiological_state].description)
 
+        use_ivive_dosing = st.checkbox(
+            "Apply static IVIVE dose & route scaling",
+            value=False,
+            help="Scales systemic, portal-hepatic, and GI exposure from daily dose (mg) and route (oral vs IV).",
+        )
+        default_route = "oral"
+        default_dose_mg: float | None = None
+        if use_ivive_dosing:
+            default_route = st.selectbox(
+                "Administration Route",
+                options=list(SUPPORTED_ROUTES),
+                format_func=lambda r: "Oral (first-pass F + portal load)" if r == "oral" else "Intravenous (F = 1.0, bypasses GI bolus)",
+            )
+            default_dose_mg = float(
+                st.number_input(
+                    "Daily Dose (mg)",
+                    min_value=0.1,
+                    max_value=5000.0,
+                    value=100.0,
+                    step=10.0,
+                )
+            )
+
     entries = parse_smiles_text(st.session_state["smiles_input"])
     bridge = AdmetBridge(prefer_ml=prefer_ml)
     engine = MixtureEngine(
@@ -155,7 +179,12 @@ def main() -> None:
         simulate_phase2=simulate_phase2,
         physiological_state=physiological_state,
     )
-    evaluation = engine.evaluate(entries, strict=False)
+    evaluation = engine.evaluate(
+        entries,
+        strict=False,
+        default_dose_mg=default_dose_mg,
+        default_route=default_route,
+    )
 
     qsar_label = (
         f"QSAR active ({evaluation['qsar_models_loaded']}/{len(engine.subgraph['enzymes'])} targets)"
@@ -339,6 +368,28 @@ def main() -> None:
             )
         ]
         st.dataframe(organ_rows, use_container_width=True, hide_index=True)
+
+        if evaluation.get("dosing_applied"):
+            st.subheader("Static IVIVE Exposure Scaling")
+            ivive_rows = []
+            for cmpd in evaluation["compounds"]:
+                exp = cmpd["ivive_exposure"]
+                ivive_rows.append(
+                    {
+                        "Compound": cmpd["name"],
+                        "Route": str(exp["route"]).upper(),
+                        "Dose (mg)": exp["dose_mg"],
+                        "F": exp["oral_bioavailability_f"],
+                        "fu,p": exp["fraction_unbound_plasma"],
+                        "Vdss (L)": exp["vdss_l"],
+                        "Cmax,u (uM)": exp["systemic_cmax_unbound_uM"],
+                        "I_in,max,u (uM)": exp["hepatic_portal_inlet_uM"],
+                        "Systemic Scale": exp["organ_scales"]["systemic"],
+                        "Hepatic Scale": exp["organ_scales"]["hepatic"],
+                        "GI Scale": exp["organ_scales"]["gi"],
+                    }
+                )
+            st.dataframe(ivive_rows, use_container_width=True, hide_index=True)
 
         st.subheader("Traceability Explorer")
         organ_options = ["ALL"] + list(evaluation["organs"].keys())

@@ -2,6 +2,12 @@
 
 from core.admet_bridge import AdmetBridge, AdmetPrediction
 from core.bioactivation import BIOACTIVATION_RULES, BioactivationAlert, detect_bioactivation_alerts
+from core.ivive import (
+    SUPPORTED_ROUTES,
+    IviveExposure,
+    estimate_ivive_exposure,
+    normalize_route,
+)
 from core.metabolism import (
     PHASE1_RULES,
     PHASE2_RULES,
@@ -65,6 +71,7 @@ __all__ = [
     "DEFAULT_SIMILARITY_THRESHOLD",
     "ENGINE_VERSION",
     "InvalidSmilesError",
+    "IviveExposure",
     "LigandMatch",
     "MixtureEngine",
     "PHASE1_RULES",
@@ -75,6 +82,7 @@ __all__ = [
     "Phase2ConjugationRule",
     "PhysiologicalStateProfile",
     "QsarModelRegistry",
+    "SUPPORTED_ROUTES",
     "SimulatedMetabolite",
     "StandardizedCompound",
     "assess_phase2_conjugation",
@@ -87,6 +95,7 @@ __all__ = [
     "compute_morgan_fingerprint",
     "detect_bioactivation_alerts",
     "effective_enzyme_organs",
+    "estimate_ivive_exposure",
     "expected_calibration_error",
     "featurize_compound",
     "get_physiological_state",
@@ -94,6 +103,7 @@ __all__ = [
     "load_subgraph",
     "match_reference_ligands",
     "murcko_scaffold_smiles",
+    "normalize_route",
     "select_optimal_threshold",
     "simulate_phase1_metabolites",
     "standardize_batch",

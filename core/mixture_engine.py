@@ -27,9 +27,14 @@ from core.physiology import (
     effective_enzyme_organs,
     get_physiological_state,
 )
+from core.ivive import (
+    IviveExposure,
+    estimate_ivive_exposure,
+    normalize_route,
+)
 from core.qsar import DEFAULT_QSAR_THRESHOLD, QsarModelRegistry
 
-ENGINE_VERSION = "0.7.0"
+ENGINE_VERSION = "0.8.0"
 DEFAULT_SUBGRAPH_PATH = Path(__file__).resolve().parent.parent / "data" / "enzymes_subgraph.json"
 DEFAULT_SIMILARITY_THRESHOLD = 0.25
 
@@ -289,8 +294,10 @@ class MixtureEngine:
         simulate_metabolites: bool | None = None,
         simulate_phase2: bool | None = None,
         physiological_state: str | None = None,
+        default_dose_mg: float | None = None,
+        default_route: str = "oral",
     ) -> dict[str, Any]:
-        """Evaluate SMILES inputs across enzymes, bioactivation, Phase I/II metabolism, and organs."""
+        """Evaluate SMILES inputs across enzymes, bioactivation, Phase I/II metabolism, IVIVE, and organs."""
         effective_use_qsar = self.use_qsar if use_qsar is None else use_qsar
         effective_simulate_metabolites = (
             self.simulate_metabolites if simulate_metabolites is None else simulate_metabolites
@@ -301,18 +308,61 @@ class MixtureEngine:
         active_state = get_physiological_state(
             self.physiological_state if physiological_state is None else physiological_state
         )
+        default_route_norm = normalize_route(default_route)
+        if default_dose_mg is not None and float(default_dose_mg) <= 0.0:
+            raise ValueError(f"default_dose_mg must be positive, got {default_dose_mg!r}.")
+
         raw_list = list(inputs)
-        valid_compounds, invalid_entries = standardize_batch(raw_list)
+        valid_compounds: list[StandardizedCompound] = []
+        invalid_entries: list[dict[str, str]] = []
+        valid_dosing_specs: list[tuple[float | None, str]] = []
+
+        for raw_idx, raw_item in enumerate(raw_list):
+            item_dose = None if default_dose_mg is None else float(default_dose_mg)
+            item_route = default_route_norm
+            if isinstance(raw_item, dict):
+                if raw_item.get("dose_mg") is not None:
+                    item_dose = float(raw_item["dose_mg"])
+                if raw_item.get("route") is not None:
+                    item_route = normalize_route(str(raw_item["route"]))
+
+            batch_valid, batch_invalid = standardize_batch([raw_item])
+            if batch_valid:
+                cmpd_v = batch_valid[0]
+                has_explicit_name = (
+                    (isinstance(raw_item, tuple) and len(raw_item) == 2 and raw_item[0] is not None and bool(str(raw_item[0]).strip()))
+                    or (isinstance(raw_item, dict) and raw_item.get("name") is not None and bool(str(raw_item.get("name")).strip()))
+                )
+                if not has_explicit_name:
+                    cmpd_v = StandardizedCompound(
+                        name=f"Compound {raw_idx + 1}",
+                        input_smiles=cmpd_v.input_smiles,
+                        canonical_smiles=cmpd_v.canonical_smiles,
+                        mol=cmpd_v.mol,
+                        fingerprint=cmpd_v.fingerprint,
+                        descriptors=cmpd_v.descriptors,
+                        applicability_domain=cmpd_v.applicability_domain,
+                    )
+                valid_compounds.append(cmpd_v)
+                valid_dosing_specs.append((item_dose, item_route))
+            elif batch_invalid:
+                inv_entry = dict(batch_invalid[0])
+                if inv_entry.get("name") == "Compound 1":
+                    inv_entry["name"] = f"Compound {raw_idx + 1}"
+                invalid_entries.append(inv_entry)
+
         if strict and invalid_entries:
             raise InvalidSmilesError(invalid_entries[0]["error"])
 
         in_domain_compounds: list[StandardizedCompound] = []
+        in_domain_dosing: list[tuple[float | None, str]] = []
         out_of_domain_entries: list[dict[str, Any]] = []
         applicability_domain_warnings: list[str] = []
 
-        for cmpd in valid_compounds:
+        for cmpd, dosing_spec in zip(valid_compounds, valid_dosing_specs):
             if cmpd.applicability_domain.get("in_domain", True):
                 in_domain_compounds.append(cmpd)
+                in_domain_dosing.append(dosing_spec)
             else:
                 reasons = cmpd.applicability_domain.get("reasons", [])
                 out_of_domain_entries.append(cmpd.to_dict())
@@ -323,6 +373,16 @@ class MixtureEngine:
 
         admet_by_idx: dict[int, AdmetPrediction] = {
             idx: self.admet_bridge.predict(cmpd) for idx, cmpd in enumerate(in_domain_compounds)
+        }
+        exposure_by_idx: dict[int, IviveExposure] = {
+            idx: estimate_ivive_exposure(
+                cmpd,
+                admet_by_idx[idx],
+                dose_mg=in_domain_dosing[idx][0],
+                route=in_domain_dosing[idx][1],
+                physiological_state=active_state,
+            )
+            for idx, cmpd in enumerate(in_domain_compounds)
         }
         bioactivation_by_idx: dict[int, list[BioactivationAlert]] = {
             idx: detect_bioactivation_alerts(cmpd) for idx, cmpd in enumerate(in_domain_compounds)
@@ -405,12 +465,14 @@ class MixtureEngine:
                             admet, adme_gate, use_adme_gates, active_state
                         )
                         organ_mult = float(active_state.organ_risk_multipliers.get((symbol, organ_id), 1.0))
+                        ivive_scale = exposure_by_idx[idx].scale_for_organ(organ_id)
                         score = (
                             hit["affinity_score"]
                             * action_weight
                             * float(tissue_weight)
                             * adme_factor
                             * organ_mult
+                            * ivive_scale
                         )
                         organ_contributions[organ_id].append(
                             {
@@ -427,6 +489,7 @@ class MixtureEngine:
                                 "tissue_weight": round(float(tissue_weight), 4),
                                 "adme_gate": adme_gate,
                                 "adme_factor": round(adme_factor, 4),
+                                "ivive_scale": round(ivive_scale, 4),
                                 "contribution": round(min(1.0, score), 4),
                                 "source_method": hit["source_method"],
                                 "data_status": hit["data_status"],
@@ -446,6 +509,7 @@ class MixtureEngine:
                     mixture_interactions=mixture_interactions,
                     use_adme_gates=use_adme_gates,
                     active_state=active_state,
+                    exposure_by_idx=exposure_by_idx,
                 )
 
         def _inhibited_phase2_for(target_idx: int) -> tuple[dict[str, float], dict[str, tuple[int, float]]]:
@@ -484,6 +548,7 @@ class MixtureEngine:
             phase2_by_idx[idx] = p2
 
             admet = admet_by_idx[idx]
+            parent_exp = exposure_by_idx[idx]
             for alert in bioactivation_by_idx[idx]:
                 for organ_id, severity in alert.target_organs.items():
                     if organ_id not in organs_meta:
@@ -492,7 +557,12 @@ class MixtureEngine:
                     adme_factor = self._effective_adme_factor(
                         admet, adme_gate, use_adme_gates, active_state
                     )
-                    contrib = min(1.0, float(severity) * p2.retention_factor * adme_factor)
+                    ivive_scale = parent_exp.scale_for_organ(organ_id)
+                    dili_mult = parent_exp.dili_dose_burden_multiplier if organ_id == "organ-liver" else 1.0
+                    contrib = min(
+                        1.0,
+                        float(severity) * p2.retention_factor * adme_factor * ivive_scale * dili_mult,
+                    )
                     organ_contributions[organ_id].append(
                         {
                             "rule": "reactive_metabolite_bioactivation",
@@ -509,6 +579,7 @@ class MixtureEngine:
                             "tissue_weight": 1.0,
                             "adme_gate": adme_gate,
                             "adme_factor": round(adme_factor, 4),
+                            "ivive_scale": round(ivive_scale * dili_mult, 4),
                             "contribution": round(contrib, 4),
                             "source_method": "smarts_bioactivation",
                             "data_status": alert.data_status,
@@ -532,7 +603,13 @@ class MixtureEngine:
                         if use_adme_gates
                         else 1.0
                     )
-                    impair_score = min(1.0, inh_aff * PHASE2_IMPAIRMENT_WEIGHT * hepatic_adme)
+                    pair_hepatic_ivive = math.sqrt(
+                        exposure_by_idx[inh_idx].scale_for_organ("organ-liver")
+                        * parent_exp.scale_for_organ("organ-liver")
+                    )
+                    impair_score = min(
+                        1.0, inh_aff * PHASE2_IMPAIRMENT_WEIGHT * hepatic_adme * pair_hepatic_ivive
+                    )
                     mixture_interactions.append(
                         {
                             "type": "phase2_conjugation_impairment",
@@ -569,6 +646,7 @@ class MixtureEngine:
                             "tissue_weight": 1.0,
                             "adme_gate": "hepatic_access",
                             "adme_factor": round(hepatic_adme, 4),
+                            "ivive_scale": round(pair_hepatic_ivive, 4),
                             "contribution": round(impair_score, 4),
                             "source_method": "phase2_impairment_rule",
                             "data_status": "literature_phase2_smarts",
@@ -614,6 +692,7 @@ class MixtureEngine:
                             retention_factor=1.0,
                         )
 
+                    parent_exp = exposure_by_idx[parent_idx]
                     for alert in new_alerts:
                         for organ_id, severity in alert.target_organs.items():
                             if organ_id not in organs_meta:
@@ -622,13 +701,22 @@ class MixtureEngine:
                             adme_factor = self._effective_adme_factor(
                                 met_admet, adme_gate, use_adme_gates, active_state
                             )
+                            ivive_scale = parent_exp.scale_for_organ(organ_id)
+                            dili_mult = (
+                                parent_exp.dili_dose_burden_multiplier
+                                if organ_id == "organ-liver"
+                                else 1.0
+                            )
                             eff_weight = round(
                                 met.formation_probability
                                 * METABOLITE_BIOACTIVATION_WEIGHT
                                 * met_phase2.retention_factor,
                                 4,
                             )
-                            contrib = min(1.0, float(severity) * eff_weight * adme_factor)
+                            contrib = min(
+                                1.0,
+                                float(severity) * eff_weight * adme_factor * ivive_scale * dili_mult,
+                            )
                             organ_contributions[organ_id].append(
                                 {
                                     "rule": "phase1_metabolite_bioactivation",
@@ -645,6 +733,7 @@ class MixtureEngine:
                                     "tissue_weight": 1.0,
                                     "adme_gate": adme_gate,
                                     "adme_factor": round(adme_factor, 4),
+                                    "ivive_scale": round(ivive_scale * dili_mult, 4),
                                     "contribution": round(contrib, 4),
                                     "source_method": "phase1_metabolite_smarts",
                                     "data_status": met.data_status,
@@ -726,12 +815,14 @@ class MixtureEngine:
                                     organ_mult = float(
                                         active_state.organ_risk_multipliers.get((symbol, organ_id), 1.0)
                                     )
+                                    ivive_scale = parent_exp.scale_for_organ(organ_id)
                                     score = (
                                         hit["affinity_score"]
                                         * eff_met_weight
                                         * float(tissue_weight)
                                         * adme_factor
                                         * organ_mult
+                                        * ivive_scale
                                     )
                                     organ_contributions[organ_id].append(
                                         {
@@ -748,6 +839,7 @@ class MixtureEngine:
                                             "tissue_weight": round(float(tissue_weight), 4),
                                             "adme_gate": adme_gate,
                                             "adme_factor": round(adme_factor, 4),
+                                            "ivive_scale": round(ivive_scale, 4),
                                             "contribution": round(min(1.0, score), 4),
                                             "source_method": f"phase1_metabolite+{hit['source_method']}",
                                             "data_status": hit["data_status"],
@@ -786,6 +878,7 @@ class MixtureEngine:
                     use_adme_gates=use_adme_gates,
                     effective_simulate_phase2=effective_simulate_phase2,
                     active_state=active_state,
+                    exposure_by_idx=exposure_by_idx,
                 )
 
         organs_output: dict[str, Any] = {}
@@ -844,6 +937,7 @@ class MixtureEngine:
                 **cmpd.to_dict(),
                 "stereochemistry": stereochemistry_by_idx[idx],
                 "admet": admet_by_idx[idx].to_dict(),
+                "ivive_exposure": exposure_by_idx[idx].to_dict(),
                 "bioactivation_alerts": [a.to_dict() for a in bioactivation_by_idx[idx]],
                 "phase2_conjugation": phase2_by_idx[idx].to_dict(),
             }
@@ -895,6 +989,8 @@ class MixtureEngine:
             "simulate_metabolites": effective_simulate_metabolites,
             "simulate_phase2": effective_simulate_phase2,
             "physiological_state": active_state.to_dict(),
+            "dosing_applied": any(exp.dose_mg is not None for exp in exposure_by_idx.values()),
+            "default_route": default_route_norm,
             "qsar_models_loaded": len(self.qsar_registry.models) if self.qsar_registry else 0,
             "similarity_threshold": self.similarity_threshold,
             "compound_count": len(valid_compounds),
@@ -948,6 +1044,7 @@ class MixtureEngine:
         mixture_interactions: list[dict[str, Any]],
         use_adme_gates: bool,
         active_state: PhysiologicalStateProfile,
+        exposure_by_idx: dict[int, IviveExposure] | None = None,
     ) -> None:
         symbol = enz["symbol"]
         role = enz["role"]
@@ -1013,13 +1110,22 @@ class MixtureEngine:
                         organ_mult = float(
                             active_state.organ_risk_multipliers.get((symbol, organ_id), 1.0)
                         )
+                        pair_ivive = (
+                            math.sqrt(
+                                exposure_by_idx[inh_idx].scale_for_organ(organ_id)
+                                * exposure_by_idx[sub_idx].scale_for_organ(organ_id)
+                            )
+                            if exposure_by_idx
+                            else 1.0
+                        )
                         boost = min(
                             1.0,
                             severity_base
                             * float(tissue_weight)
                             * pair_adme
                             * CONFLICT_IMPACT_WEIGHT
-                            * organ_mult,
+                            * organ_mult
+                            * pair_ivive,
                         )
                         organ_contributions[organ_id].append(
                             {
@@ -1039,6 +1145,7 @@ class MixtureEngine:
                                 "tissue_weight": round(float(tissue_weight), 4),
                                 "adme_gate": adme_gate,
                                 "adme_factor": round(pair_adme, 4),
+                                "ivive_scale": round(pair_ivive, 4),
                                 "contribution": round(boost, 4),
                                 "source_method": "mixture_rule",
                                 "data_status": enz.get("data_status", "mock_seed"),
@@ -1117,9 +1224,17 @@ class MixtureEngine:
                         organ_mult = float(
                             active_state.organ_risk_multipliers.get((symbol, organ_id), 1.0)
                         )
+                        pair_ivive = (
+                            math.sqrt(
+                                exposure_by_idx[ind_idx].scale_for_organ(organ_id)
+                                * exposure_by_idx[sub_idx].scale_for_organ(organ_id)
+                            )
+                            if exposure_by_idx
+                            else 1.0
+                        )
                         boost = min(
                             1.0,
-                            severity_base * float(tissue_weight) * pair_adme * weight * organ_mult,
+                            severity_base * float(tissue_weight) * pair_adme * weight * organ_mult * pair_ivive,
                         )
                         organ_contributions[organ_id].append(
                             {
@@ -1139,6 +1254,7 @@ class MixtureEngine:
                                 "tissue_weight": round(float(tissue_weight), 4),
                                 "adme_gate": adme_gate,
                                 "adme_factor": round(pair_adme, 4),
+                                "ivive_scale": round(pair_ivive, 4),
                                 "contribution": round(boost, 4),
                                 "source_method": "mixture_rule",
                                 "data_status": enz.get("data_status", "mock_seed"),
@@ -1191,13 +1307,20 @@ class MixtureEngine:
                     else 1.0
                 )
                 organ_mult = float(active_state.organ_risk_multipliers.get((symbol, organ_id), 1.0))
+                ivive_mean = (
+                    sum(exposure_by_idx[idx].scale_for_organ(organ_id) for idx, _ in active_entries)
+                    / len(active_entries)
+                    if exposure_by_idx
+                    else 1.0
+                )
                 accum = min(
                     1.0,
                     mean_affinity
                     * float(tissue_weight)
                     * adme_mean
                     * CONVERGENT_PATHWAY_WEIGHT
-                    * organ_mult,
+                    * organ_mult
+                    * ivive_mean,
                 )
                 organ_contributions[organ_id].append(
                     {
@@ -1214,6 +1337,7 @@ class MixtureEngine:
                         "tissue_weight": round(float(tissue_weight), 4),
                         "adme_gate": adme_gate,
                         "adme_factor": round(adme_mean, 4),
+                        "ivive_scale": round(ivive_mean, 4),
                         "contribution": round(accum, 4),
                         "source_method": "mixture_rule",
                         "data_status": enz.get("data_status", "mock_seed"),
@@ -1234,6 +1358,7 @@ class MixtureEngine:
         use_adme_gates: bool,
         effective_simulate_phase2: bool,
         active_state: PhysiologicalStateProfile,
+        exposure_by_idx: dict[int, IviveExposure] | None = None,
     ) -> None:
         """Apply cross-compound mixture DDI rules driven by generated Phase I metabolites."""
         enzyme_meta = {enz["symbol"]: enz for enz in enzymes}
@@ -1328,6 +1453,19 @@ class MixtureEngine:
                                 )
                             else:
                                 pair_adme = 1.0
+                            pair_ivive = (
+                                math.sqrt(
+                                    exposure_by_idx[ind_idx].scale_for_organ(organ_id)
+                                    * exposure_by_idx[sub_idx].scale_for_organ(organ_id)
+                                )
+                                if exposure_by_idx
+                                else 1.0
+                            )
+                            dili_mult = (
+                                exposure_by_idx[sub_idx].dili_dose_burden_multiplier
+                                if exposure_by_idx and organ_id == "organ-liver"
+                                else 1.0
+                            )
                             boost = min(
                                 1.0,
                                 ind_aff
@@ -1335,7 +1473,9 @@ class MixtureEngine:
                                 * sev
                                 * BIOACTIVATION_SYNERGY_WEIGHT
                                 * pair_adme
-                                * met_phase2.retention_factor,
+                                * met_phase2.retention_factor
+                                * pair_ivive
+                                * dili_mult,
                             )
                             organ_contributions[organ_id].append(
                                 {
@@ -1357,6 +1497,7 @@ class MixtureEngine:
                                     "tissue_weight": 1.0,
                                     "adme_gate": adme_gate,
                                     "adme_factor": round(pair_adme, 4),
+                                    "ivive_scale": round(pair_ivive * dili_mult, 4),
                                     "contribution": round(boost, 4),
                                     "source_method": "metabolite_mixture_rule",
                                     "data_status": met.data_status,
@@ -1451,13 +1592,22 @@ class MixtureEngine:
                             organ_mult = float(
                                 active_state.organ_risk_multipliers.get((symbol, organ_id), 1.0)
                             )
+                            pair_ivive = (
+                                math.sqrt(
+                                    exposure_by_idx[parent_idx].scale_for_organ(organ_id)
+                                    * exposure_by_idx[other_idx].scale_for_organ(organ_id)
+                                )
+                                if exposure_by_idx
+                                else 1.0
+                            )
                             boost = min(
                                 1.0,
                                 severity_base
                                 * float(tissue_weight)
                                 * pair_adme
                                 * CONFLICT_IMPACT_WEIGHT
-                                * organ_mult,
+                                * organ_mult
+                                * pair_ivive,
                             )
                             organ_contributions[organ_id].append(
                                 {
@@ -1477,6 +1627,7 @@ class MixtureEngine:
                                     "tissue_weight": round(float(tissue_weight), 4),
                                     "adme_gate": adme_gate,
                                     "adme_factor": round(pair_adme, 4),
+                                    "ivive_scale": round(pair_ivive, 4),
                                     "contribution": round(boost, 4),
                                     "source_method": "metabolite_mixture_rule",
                                     "data_status": met.data_status,
@@ -1564,9 +1715,18 @@ class MixtureEngine:
                             organ_mult = float(
                                 active_state.organ_risk_multipliers.get((symbol, organ_id), 1.0)
                             )
+                            ivive_mean = (
+                                0.5
+                                * (
+                                    exposure_by_idx[parent_idx].scale_for_organ(organ_id)
+                                    + exposure_by_idx[other_idx].scale_for_organ(organ_id)
+                                )
+                                if exposure_by_idx
+                                else 1.0
+                            )
                             accum = min(
                                 1.0,
-                                mean_aff * float(tissue_weight) * adme_mean * eff_weight * organ_mult,
+                                mean_aff * float(tissue_weight) * adme_mean * eff_weight * organ_mult * ivive_mean,
                             )
                             organ_contributions[organ_id].append(
                                 {
@@ -1583,6 +1743,7 @@ class MixtureEngine:
                                     "tissue_weight": round(float(tissue_weight), 4),
                                     "adme_gate": adme_gate,
                                     "adme_factor": round(adme_mean, 4),
+                                    "ivive_scale": round(ivive_mean, 4),
                                     "contribution": round(accum, 4),
                                     "source_method": "metabolite_mixture_rule",
                                     "data_status": met.data_status,
@@ -1626,12 +1787,21 @@ class MixtureEngine:
                             if use_adme_gates
                             else 1.0
                         )
+                        pair_hepatic_ivive = (
+                            math.sqrt(
+                                exposure_by_idx[inh_idx].scale_for_organ("organ-liver")
+                                * exposure_by_idx[parent_idx].scale_for_organ("organ-liver")
+                            )
+                            if exposure_by_idx
+                            else 1.0
+                        )
                         impair_score = min(
                             1.0,
                             inh_aff
                             * met.formation_probability
                             * PHASE2_IMPAIRMENT_WEIGHT
-                            * hepatic_adme,
+                            * hepatic_adme
+                            * pair_hepatic_ivive,
                         )
                         mixture_interactions.append(
                             {
@@ -1674,6 +1844,7 @@ class MixtureEngine:
                                 "tissue_weight": 1.0,
                                 "adme_gate": "hepatic_access",
                                 "adme_factor": round(hepatic_adme, 4),
+                                "ivive_scale": round(pair_hepatic_ivive, 4),
                                 "contribution": round(impair_score, 4),
                                 "source_method": "phase2_impairment_rule",
                                 "data_status": "literature_phase2_smarts",

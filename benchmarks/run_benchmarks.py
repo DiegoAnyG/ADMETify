@@ -412,6 +412,36 @@ def run_benchmark_suite(
             ),
         }
 
+    ivive_ablation: dict[str, Any] | None = None
+    if include_qsar_ablation:
+        apap = ("Acetaminophen", "CC(=O)Nc1ccc(O)cc1")
+        apap_low = engine.evaluate([apap], default_dose_mg=5.0, default_route="oral")
+        apap_high = engine.evaluate([apap], default_dose_mg=1000.0, default_route="oral")
+        apap_iv = engine.evaluate([apap], default_dose_mg=500.0, default_route="iv")
+        apap_oral_500 = engine.evaluate([apap], default_dose_mg=500.0, default_route="oral")
+        exp_oral_500 = apap_oral_500["compounds"][0]["ivive_exposure"]
+        exp_iv_500 = apap_iv["compounds"][0]["ivive_exposure"]
+        liver_low = float(apap_low["organs"]["organ-liver"]["score"])
+        liver_high = float(apap_high["organs"]["organ-liver"]["score"])
+        ivive_ablation = {
+            "compound": "Acetaminophen",
+            "liver_score_5mg_oral": liver_low,
+            "liver_score_1000mg_oral": liver_high,
+            "liver_dose_delta": round(liver_high - liver_low, 4),
+            "oral_500mg_f": exp_oral_500["oral_bioavailability_f"],
+            "iv_500mg_f": exp_iv_500["oral_bioavailability_f"],
+            "oral_500mg_cmax_u_uM": exp_oral_500["systemic_cmax_unbound_uM"],
+            "iv_500mg_cmax_u_uM": exp_iv_500["systemic_cmax_unbound_uM"],
+            "oral_500mg_portal_uM": exp_oral_500["hepatic_portal_inlet_uM"],
+            "iv_500mg_portal_uM": exp_iv_500["hepatic_portal_inlet_uM"],
+            "route_and_dose_physics_consistent": (
+                liver_high > liver_low
+                and exp_iv_500["oral_bioavailability_f"] == 1.0
+                and exp_iv_500["systemic_cmax_unbound_uM"] > exp_oral_500["systemic_cmax_unbound_uM"]
+                and exp_oral_500["hepatic_portal_inlet_uM"] > exp_oral_500["systemic_cmax_unbound_uM"]
+            ),
+        }
+
     return {
         "data_status": engine.subgraph["_metadata"]["data_status"],
         "admet_backend": engine.admet_bridge.backend_name,
@@ -453,6 +483,7 @@ def run_benchmark_suite(
         "qsar_ablation": qsar_ablation,
         "phase1_metabolism": phase1_summary,
         "physiological_state_ablation": phys_ablation,
+        "ivive_exposure_ablation": ivive_ablation,
     }
 
 
@@ -512,6 +543,14 @@ def _print_report(report: dict[str, Any]) -> None:
             f"kidney {pa['kidney_basal']:.2f}->{pa['kidney_inflamed']:.2f} ({pa['kidney_delta']:+.2f}), "
             f"heart {pa['heart_basal']:.2f}->{pa['heart_inflamed']:.2f} ({pa['heart_delta']:+.2f}), "
             f"top4={pa['inflamed_top4_organs']}"
+        )
+    ia = report.get("ivive_exposure_ablation")
+    if ia:
+        print(
+            f"IVIVE ablation  : {ia['compound']} liver 5mg->{ia['liver_score_5mg_oral']:.2f} vs "
+            f"1000mg->{ia['liver_score_1000mg_oral']:.2f} ({ia['liver_dose_delta']:+.2f}) | "
+            f"500mg IV Cmax,u={ia['iv_500mg_cmax_u_uM']:.2f}uM > Oral Cmax,u={ia['oral_500mg_cmax_u_uM']:.2f}uM | "
+            f"Oral portal={ia['oral_500mg_portal_uM']:.2f}uM"
         )
 
 

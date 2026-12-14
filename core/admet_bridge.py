@@ -6,7 +6,7 @@ import importlib.util
 import json
 import os
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from core.chemistry import StandardizedCompound
@@ -30,6 +30,7 @@ class AdmetPrediction:
     cyp_inhibition_probs: dict[str, float | None]
     descriptors: dict[str, float]
     notes: str
+    pk_properties: dict[str, float] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-serializable dictionary representation."""
@@ -43,6 +44,7 @@ class AdmetPrediction:
                 k: (None if v is None else round(v, 4))
                 for k, v in self.cyp_inhibition_probs.items()
             },
+            "pk_properties": {k: round(v, 4) for k, v in self.pk_properties.items()},
             "descriptors": dict(self.descriptors),
             "notes": self.notes,
         }
@@ -106,6 +108,7 @@ class AdmetBridge:
                     hepatotoxicity_risk=fallback.hepatotoxicity_risk,
                     cyp_inhibition_probs=fallback.cyp_inhibition_probs,
                     descriptors=fallback.descriptors,
+                    pk_properties=fallback.pk_properties,
                     notes=f"{fallback.notes} (admet-ai fallback triggered: {exc})",
                 )
         return self._predict_with_rdkit_fallback(compound)
@@ -226,6 +229,13 @@ class AdmetBridge:
         low_tpsa_risk = _clamp((90.0 - tpsa) / 70.0, 0.0, 1.0)
         hep_risk = _clamp(0.15 + 0.55 * lipo_risk * low_tpsa_risk, 0.10, 0.90)
 
+        # Physicochemical PK heuristics for static IVIVE (fraction unbound, Vdss, F, Fa)
+        logp_ppb = _clamp((logp - 0.5) / 4.5, 0.0, 1.0)
+        fup = _clamp(0.85 - 0.72 * logp_ppb - 0.05 * max(0.0, mw - 350.0) / 300.0, 0.01, 0.95)
+        vdss_l_kg = _clamp(0.25 * (10.0 ** (_clamp(logp, -1.0, 4.5) * 0.25)), 0.10, 15.0)
+        first_pass_extraction = 0.30 * _clamp((logp - 1.5) / 4.0, 0.0, 1.0)
+        oral_f = _clamp(gi_access * (1.0 - first_pass_extraction), 0.10, 0.95)
+
         return AdmetPrediction(
             canonical_smiles=compound.canonical_smiles,
             backend="rdkit_fallback",
@@ -239,6 +249,12 @@ class AdmetBridge:
             },
             hepatotoxicity_risk=round(hep_risk, 4),
             cyp_inhibition_probs={cyp: None for cyp in CYP_TARGETS},
+            pk_properties={
+                "fraction_unbound_plasma": round(fup, 4),
+                "vdss_l_per_kg": round(vdss_l_kg, 4),
+                "oral_bioavailability": round(oral_f, 4),
+                "intestinal_absorption": round(gi_access, 4),
+            },
             descriptors=dict(compound.descriptors),
             notes=(
                 "RDKit physicochemical heuristic fallback active (admet-ai not loaded); "
