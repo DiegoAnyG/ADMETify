@@ -3,15 +3,15 @@
   "b3db": {
     "rdkit_fallback": {
       "n": 7752,
-      "roc_auc": 0.7863,
+      "roc_auc": 0.7865,
       "roc_auc_ci95": [
-        0.7745,
+        0.7749,
         0.7965
       ],
-      "pr_auc": 0.8169,
-      "mcc": 0.5144,
-      "sensitivity": 0.9208,
-      "specificity": 0.5403
+      "pr_auc": 0.817,
+      "mcc": 0.515,
+      "sensitivity": 0.9216,
+      "specificity": 0.5396
     },
     "admet_ai": {
       "n": 7752,
@@ -25,17 +25,17 @@
       "sensitivity": 0.907,
       "specificity": 0.7472
     },
-    "roc_auc_delta": 0.1131
+    "roc_auc_delta": 0.1129
   },
   "tdc_dili": {
     "rdkit_fallback_organ_liver": {
       "n": 467,
-      "roc_auc": 0.5587,
+      "roc_auc": 0.5568,
       "roc_auc_ci95": [
-        0.512,
-        0.6079
+        0.5088,
+        0.6052
       ],
-      "pr_auc": 0.5525,
+      "pr_auc": 0.5568,
       "pfizer_3_75": {
         "roc_auc": 0.4286,
         "pr_auc": 0.4541,
@@ -46,12 +46,12 @@
     },
     "admet_ai_organ_liver": {
       "n": 467,
-      "roc_auc": 0.571,
+      "roc_auc": 0.5661,
       "roc_auc_ci95": [
-        0.5238,
-        0.6195
+        0.52,
+        0.6145
       ],
-      "pr_auc": 0.5972,
+      "pr_auc": 0.5917,
       "admet_ai_dili_head": {
         "roc_auc": 0.9265,
         "pr_auc": 0.9191,
@@ -60,6 +60,6 @@
         "specificity": 0.8448
       }
     },
-    "organ_liver_roc_auc_delta": 0.0123
+    "organ_liver_roc_auc_delta": 0.0093
   }
 }

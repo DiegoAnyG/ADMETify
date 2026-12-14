@@ -20,7 +20,7 @@ MAX_MOLECULAR_WEIGHT = 1200.0
 
 _FRAGMENT_CHOOSER = rdMolStandardize.LargestFragmentChooser()
 _UNCHARGER = rdMolStandardize.Uncharger()
-_PERM_CHARGE_N_SMARTS = Chem.MolFromSmarts("[#7+;H0;!$([N+]-[O-])]")
+_PERM_CHARGE_N_SMARTS = Chem.MolFromSmarts("[#7+;H0;!$([#7+]-[O-])]")
 _MORGAN_GENERATORS: dict[tuple[int, int, bool], Any] = {}
 
 

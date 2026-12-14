@@ -56,6 +56,26 @@ def classify_ad_confidence(
         return "high_confidence"
     return "borderline_extrapolation"
 
+
+def ad_confidence_weight(
+    max_sim: float,
+    in_descriptor_box: bool,
+    ad_tanimoto: float = DEFAULT_QSAR_AD_TANIMOTO,
+    high_confidence_tanimoto: float = DEFAULT_QSAR_HIGH_CONFIDENCE_TANIMOTO,
+) -> float:
+    """Compute continuous OECD Principle 3 AD confidence weight in [0.0, 1.0].
+
+    Out-of-domain queries receive 0.0, high-confidence queries (>= 0.45) receive
+    1.0, and borderline extrapolation queries interpolate linearly on [0.25, 1.0].
+    """
+    if not in_descriptor_box or max_sim < ad_tanimoto:
+        return 0.0
+    if max_sim >= high_confidence_tanimoto:
+        return 1.0
+    span = max(high_confidence_tanimoto - ad_tanimoto, 1e-6)
+    frac = (max_sim - ad_tanimoto) / span
+    return round(0.25 + 0.75 * frac, 4)
+
 DESCRIPTOR_KEYS: tuple[str, ...] = (
     "mw",
     "logp",
@@ -387,6 +407,7 @@ class QsarModelRegistry:
 
         cv_metrics = entry.get("scaffold_cv_metrics", {})
         ad_tier = classify_ad_confidence(max_sim, in_descriptor_box, ad_tanimoto=ad_tanimoto)
+        ad_weight = ad_confidence_weight(max_sim, in_descriptor_box, ad_tanimoto=ad_tanimoto)
         return {
             "probability": round(prob, 4),
             "threshold": round(float(entry.get("threshold", DEFAULT_QSAR_THRESHOLD)), 4),
@@ -396,6 +417,7 @@ class QsarModelRegistry:
             "in_descriptor_box": in_descriptor_box,
             "in_model_domain": (max_sim >= ad_tanimoto) and in_descriptor_box,
             "ad_confidence_tier": ad_tier,
+            "ad_confidence_weight": ad_weight,
         }
 
     def save(self, path: Path | str | None = None) -> Path:

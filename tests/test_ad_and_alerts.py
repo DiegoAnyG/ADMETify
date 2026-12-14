@@ -10,7 +10,7 @@ from core.admet_bridge import ADMET_AI_JSON_PREFIX, AdmetBridge
 from core.bioactivation import detect_bioactivation_alerts, detect_medicinal_chemistry_alerts
 from core.chemistry import standardize_smiles
 from core.mixture_engine import MixtureEngine
-from core.qsar import classify_ad_confidence
+from core.qsar import ad_confidence_weight, classify_ad_confidence
 
 
 def test_classify_ad_confidence_three_tiers() -> None:
@@ -97,3 +97,65 @@ def test_admet_ai_toxicity_discordance_warning(monkeypatch) -> None:
     assert tox["ames"] == 0.955
     assert tox["clintox"] == 0.126
     assert any("ML toxicity discordance" in w for w in res["model_ad_warnings"])
+
+
+def test_aromatic_noxide_bbb_perm_charge_and_quaternary_retention() -> None:
+    bridge = AdmetBridge(prefer_ml=False)
+    for name, smi in [
+        ("Benzofuroxan", "[O-][n+]1onc2ccccc21"),
+        ("5-Nitrobenzofuroxan", "O=[N+]([O-])c1ccc2no[n+]([O-])c2c1"),
+        ("Pyridine_N_oxide", "[O-][n+]1ccccc1"),
+    ]:
+        std = standardize_smiles(smi, name=name)
+        assert std.descriptors["permanent_charge_atoms"] == 0, name
+        admet = bridge.predict(std)
+        bbb = admet.access_factors["bbb_permeability"]
+        assert bbb > 0.70, f"{name}: bbb={bbb}"
+
+    for name, smi in [
+        ("Neostigmine", "CN(C)C(=O)Oc1cccc([N+](C)(C)C)c1"),
+        ("Pyridostigmine", "CN(C)C(=O)Oc1ccc[n+](C)c1"),
+    ]:
+        std = standardize_smiles(smi, name=name)
+        assert std.descriptors["permanent_charge_atoms"] == 1, name
+        admet = bridge.predict(std)
+        bbb = admet.access_factors["bbb_permeability"]
+        assert bbb < 0.25, f"{name}: bbb={bbb}"
+
+
+def test_ad_confidence_weight_values_and_monotonicity() -> None:
+    assert ad_confidence_weight(0.19, True) == 0.0
+    assert ad_confidence_weight(0.60, False) == 0.0
+    assert ad_confidence_weight(0.20, True) == 0.25
+    assert ad_confidence_weight(0.325, True) == 0.625
+    assert ad_confidence_weight(0.45, True) == 1.0
+    assert ad_confidence_weight(0.80, True) == 1.0
+    w1 = ad_confidence_weight(0.22, True)
+    w2 = ad_confidence_weight(0.30, True)
+    w3 = ad_confidence_weight(0.40, True)
+    assert w1 < w2 < w3
+
+
+def test_borderline_ad_weighting_prevents_cox1_gi_domination() -> None:
+    engine = MixtureEngine(admet_bridge=AdmetBridge(prefer_ml=False))
+
+    apap = engine.evaluate([("Acetaminophen", "CC(=O)Nc1ccc(O)cc1")])
+    top_apap = max(apap["organs"].items(), key=lambda kv: kv[1]["score"])[0]
+    assert top_apap == "organ-liver"
+
+    ast = engine.evaluate(
+        [("Astemizole", "COc1ccc(CCN2CCC(Nc3nc4ccccc4n3Cc3ccc(F)cc3)CC2)cc1")]
+    )
+    assert ast["organs"]["organ-heart"]["alert_level"] == "critical"
+    gi_cox1 = next(
+        c
+        for c in ast["organs"]["organ-gi"]["contributions"]
+        if c.get("enzyme") == "COX-1"
+    )
+    assert gi_cox1["ad_confidence_tier"] == "borderline_extrapolation"
+    assert gi_cox1["ad_confidence_weight"] < 0.55
+    assert gi_cox1["contribution"] < 0.45
+
+    bfx = engine.evaluate([("Benzofuroxan", "[O-][n+]1onc2ccccc21")])
+    top_bfx = max(bfx["organs"].items(), key=lambda kv: kv[1]["score"])[0]
+    assert top_bfx == "organ-liver"

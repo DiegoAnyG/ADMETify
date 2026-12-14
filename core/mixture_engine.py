@@ -225,6 +225,7 @@ class MixtureEngine:
                         "source_method": "ecfp4_tanimoto",
                         "data_status": match.data_status,
                         "ad_confidence_tier": "reference_similarity",
+                        "ad_confidence_weight": 1.0,
                     }
 
             qsar_pred = self.qsar_registry.predict_inhibitor_prob(symbol, cmpd)
@@ -257,6 +258,11 @@ class MixtureEngine:
                         if near_exact_probe
                         else qsar_pred.get("ad_confidence_tier", "borderline_extrapolation")
                     ),
+                    "ad_confidence_weight": (
+                        1.0
+                        if near_exact_probe
+                        else float(qsar_pred.get("ad_confidence_weight", 1.0))
+                    ),
                     "matched_ligand": (
                         f"QSAR:{qsar_pred['model_type']} "
                         f"(CV-AUC={qsar_pred['scaffold_cv_roc_auc']:.2f}, "
@@ -283,6 +289,7 @@ class MixtureEngine:
                         "source_method": "ecfp4_tanimoto",
                         "data_status": match.data_status,
                         "ad_confidence_tier": "reference_similarity",
+                        "ad_confidence_weight": 1.0,
                     }
 
         ml_cyp_prob = admet.cyp_inhibition_probs.get(symbol)
@@ -488,9 +495,11 @@ class MixtureEngine:
                             "source_method": hit["source_method"],
                             "data_status": hit["data_status"],
                             "ad_confidence_tier": hit.get("ad_confidence_tier", "reference_similarity"),
+                            "ad_confidence_weight": round(float(hit.get("ad_confidence_weight", 1.0)), 4),
                             "max_train_tanimoto": hit.get("max_train_tanimoto"),
                         }
                     )
+                    ad_conf_weight = float(hit.get("ad_confidence_weight", 1.0))
                     for organ_id, tissue_weight in enz_organs.items():
                         adme_gate = organs_meta[organ_id]["adme_gate"]
                         adme_factor = self._effective_adme_factor(
@@ -505,6 +514,7 @@ class MixtureEngine:
                             * adme_factor
                             * organ_mult
                             * ivive_scale
+                            * ad_conf_weight
                         )
                         organ_contributions[organ_id].append(
                             {
@@ -523,6 +533,7 @@ class MixtureEngine:
                                 "adme_factor": round(adme_factor, 4),
                                 "ivive_scale": round(ivive_scale, 4),
                                 "ad_confidence_tier": hit.get("ad_confidence_tier", "reference_similarity"),
+                                "ad_confidence_weight": round(ad_conf_weight, 4),
                                 "contribution": round(min(1.0, score), 4),
                                 "source_method": hit["source_method"],
                                 "data_status": hit["data_status"],
@@ -852,6 +863,7 @@ class MixtureEngine:
                                     * met.formation_probability
                                     * METABOLITE_ENZYME_WEIGHT
                                 )
+                                ad_conf_weight = float(hit.get("ad_confidence_weight", 1.0))
                                 for organ_id, tissue_weight in enz_organs.items():
                                     adme_gate = organs_meta[organ_id]["adme_gate"]
                                     adme_factor = self._effective_adme_factor(
@@ -868,6 +880,7 @@ class MixtureEngine:
                                         * adme_factor
                                         * organ_mult
                                         * ivive_scale
+                                        * ad_conf_weight
                                     )
                                     organ_contributions[organ_id].append(
                                         {
@@ -885,6 +898,8 @@ class MixtureEngine:
                                             "adme_gate": adme_gate,
                                             "adme_factor": round(adme_factor, 4),
                                             "ivive_scale": round(ivive_scale, 4),
+                                            "ad_confidence_tier": hit.get("ad_confidence_tier", "reference_similarity"),
+                                            "ad_confidence_weight": round(ad_conf_weight, 4),
                                             "contribution": round(min(1.0, score), 4),
                                             "source_method": f"phase1_metabolite+{hit['source_method']}",
                                             "data_status": hit["data_status"],
