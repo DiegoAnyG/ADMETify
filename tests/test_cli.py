@@ -59,7 +59,7 @@ def test_cli_batch_csv_with_per_row_dosing_and_state(tmp_path: Path) -> None:
     in_csv = tmp_path / "library.csv"
     in_csv.write_text(
         "name,smiles,dose_mg,route\n"
-        "Valdecoxib,Cc1noc(-c2ccccc2)c1-c1ccc(S(N)(=O)=O)cc1,20,oral\n"
+        "Valdecoxib,Cc1onc(-c2ccccc2)c1-c1ccc(S(N)(=O)=O)cc1,20,oral\n"
         "Acetaminophen_IV,CC(=O)Nc1ccc(O)cc1,500,iv\n",
         encoding="utf-8",
     )

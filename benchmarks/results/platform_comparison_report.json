@@ -1,0 +1,5744 @@
+{
+  "panel_metadata": {
+    "name": "ADMETify 9-Corner Comparative Stress-Test Panel",
+    "version": "1.0.0",
+    "description": "22 single compounds and 4 clinical mixtures designed to stress-test multi-organ hazard, DDI, BBB gating, Phase I bioactivation, reactive/novel scaffolds, OOD inorganic guardrails, stereoisomers, and negative controls across ADMETify, ADMET-AI, SwissADME, ProTox-3.0, and ADMETlab 3.0."
+  },
+  "live_web_portal_status": {
+    "swissadme": "not_executed_live (chrome_devtools MCP unavailable; compared via Daina et al. 2017 & BOILED-Egg Daina & Zoete 2016 + identical RDKit Brenk/PAINS rules)",
+    "protox_3_0": "not_executed_live (chrome_devtools MCP unavailable; compared via Banerjee et al. 2018 & 2024 Nucleic Acids Res. published validation tables)",
+    "admetlab_3_0": "not_executed_live (chrome_devtools MCP unavailable & /api/predict HTTP 404; compared via Fu et al. 2024 Nucleic Acids Res. DMPNN-Des framework)",
+    "admet_ai_local_gpu": "executed_live_on_all_22_compounds_and_tdc_cohorts"
+  },
+  "single_compounds": [
+    {
+      "name": "Acetaminophen",
+      "smiles": "CC(=O)Nc1ccc(O)cc1",
+      "category": "clinical_organ_toxicant",
+      "ground_truth_primary_organs": [
+        "organ-liver"
+      ],
+      "ground_truth_bbb": "BBB+",
+      "ground_truth_liability": "Dose-dependent NAPQI hepatotoxicity (CYP2E1/3A4 + UGT/SULT saturation at >= 4 g/day)",
+      "stress_corner": "Dose-response DILI sensitivity (5 mg vs 1000 mg) & Phase II conjugation balance",
+      "admetify_rdkit": {
+        "admet_backend": "rdkit_fallback",
+        "in_domain": true,
+        "highest_organ": "organ-gi",
+        "max_score": 0.8254,
+        "overall_alert_level": "critical",
+        "organs": {
+          "organ-brain": 0.4917,
+          "organ-lungs": 0.6653,
+          "organ-heart": 0.2163,
+          "organ-liver": 0.7933,
+          "organ-kidney": 0.3645,
+          "organ-gi": 0.8254
+        },
+        "stereochemistry_warnings": [],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [],
+        "simulated_metabolite_count": 3,
+        "metabolite_hits_count": 5,
+        "canonical_smiles": "CC(=O)Nc1ccc(O)cc1",
+        "bbb_permeability": 0.92,
+        "gi_access": 0.92,
+        "hepatotoxicity_risk": 0.15,
+        "cyp_inhibition_probs": {
+          "CYP3A4": null,
+          "CYP2D6": null,
+          "CYP2C9": null,
+          "CYP1A2": null,
+          "CYP2C19": null
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.7138,
+          "vdss_l_per_kg": 0.5441,
+          "oral_bioavailability": 0.92,
+          "intestinal_absorption": 0.92
+        },
+        "toxicity_endpoints": {},
+        "bioactivation_alerts": [
+          "para_aminophenol"
+        ],
+        "medchem_alerts": [
+          "brenk:hydroquinone"
+        ],
+        "model_ad_summary": {
+          "overall_tier": "high_confidence",
+          "max_tanimoto_across_panel": 1.0,
+          "nearest_target": "COX-2",
+          "high_confidence_targets": [
+            "BSEP",
+            "COX-2",
+            "CYP2E1"
+          ],
+          "borderline_targets": [
+            "ACE",
+            "AChE",
+            "COX-1",
+            "CYP1A2",
+            "CYP2C19",
+            "CYP2C9",
+            "CYP2D6",
+            "CYP3A4",
+            "MAO-A",
+            "hERG"
+          ],
+          "out_of_domain_targets": [
+            "P-gp"
+          ]
+        },
+        "compound_hits": [
+          {
+            "enzyme": "CYP2E1",
+            "action": "substrate",
+            "affinity": 1.0,
+            "source": "ecfp4_tanimoto",
+            "ad_tier": "reference_similarity"
+          },
+          {
+            "enzyme": "COX-1",
+            "action": "inhibitor",
+            "affinity": 0.8392,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "CYP1A2",
+            "action": "inhibitor",
+            "affinity": 0.5723,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          }
+        ]
+      },
+      "admetify_with_admet_ai": {
+        "admet_backend": "admet_ai",
+        "in_domain": true,
+        "highest_organ": "organ-gi",
+        "max_score": 0.8788,
+        "overall_alert_level": "critical",
+        "organs": {
+          "organ-brain": 0.355,
+          "organ-lungs": 0.6388,
+          "organ-heart": 0.2044,
+          "organ-liver": 0.8781,
+          "organ-kidney": 0.3645,
+          "organ-gi": 0.8788
+        },
+        "stereochemistry_warnings": [],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [
+          "Acetaminophen shows ML toxicity discordance in admet-ai: low ClinTox=0.09 / high LD50_Zhu=1.82 despite AMES=0.30, SR-ARE=0.22, and active structural alerts (reactive/cytotoxic scaffold outside clinical drug space)."
+        ],
+        "simulated_metabolite_count": 3,
+        "metabolite_hits_count": 6,
+        "canonical_smiles": "CC(=O)Nc1ccc(O)cc1",
+        "bbb_permeability": 0.6474,
+        "gi_access": 0.9984,
+        "hepatotoxicity_risk": 0.5796,
+        "cyp_inhibition_probs": {
+          "CYP3A4": 0.0117,
+          "CYP2D6": 0.0347,
+          "CYP2C9": 0.0422,
+          "CYP1A2": 0.3679,
+          "CYP2C19": 0.1083
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.5652,
+          "vdss_l_per_kg": 0.5441,
+          "oral_bioavailability": 0.8606,
+          "intestinal_absorption": 0.98,
+          "pgp_efflux_prob": 0.0161
+        },
+        "toxicity_endpoints": {
+          "ames": 0.302,
+          "clintox": 0.0852,
+          "ld50_zhu": 1.8227,
+          "sr_are": 0.2237,
+          "sr_mmp": 0.2321,
+          "sr_p53": 0.0608
+        },
+        "bioactivation_alerts": [
+          "para_aminophenol"
+        ],
+        "medchem_alerts": [
+          "brenk:hydroquinone"
+        ],
+        "model_ad_summary": {
+          "overall_tier": "high_confidence",
+          "max_tanimoto_across_panel": 1.0,
+          "nearest_target": "COX-2",
+          "high_confidence_targets": [
+            "BSEP",
+            "COX-2",
+            "CYP2E1"
+          ],
+          "borderline_targets": [
+            "ACE",
+            "AChE",
+            "COX-1",
+            "CYP1A2",
+            "CYP2C19",
+            "CYP2C9",
+            "CYP2D6",
+            "CYP3A4",
+            "MAO-A",
+            "hERG"
+          ],
+          "out_of_domain_targets": [
+            "P-gp"
+          ]
+        },
+        "compound_hits": [
+          {
+            "enzyme": "CYP2E1",
+            "action": "substrate",
+            "affinity": 1.0,
+            "source": "ecfp4_tanimoto",
+            "ad_tier": "reference_similarity"
+          },
+          {
+            "enzyme": "COX-1",
+            "action": "inhibitor",
+            "affinity": 0.8392,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "CYP1A2",
+            "action": "inhibitor",
+            "affinity": 0.5723,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          }
+        ]
+      },
+      "standalone_admet_ai": {
+        "ok": true,
+        "predictions": {
+          "BBB_Martins": 0.6474,
+          "HIA_Hou": 0.9984,
+          "Bioavailability_Ma": 0.8606,
+          "Pgp_Broccatelli": 0.0161,
+          "hERG": 0.0963,
+          "DILI": 0.5796,
+          "AMES": 0.302,
+          "ClinTox": 0.0852,
+          "LD50_Zhu": 1.8227,
+          "SR-ARE": 0.2237,
+          "SR-MMP": 0.2321,
+          "SR-p53": 0.0608,
+          "BRENK_alert": 1.0,
+          "PAINS_alert": 0.0,
+          "CYP1A2_Veith": 0.3679,
+          "CYP2C19_Veith": 0.1083,
+          "CYP2C9_Veith": 0.0422,
+          "CYP2D6_Veith": 0.0347,
+          "CYP3A4_Veith": 0.0117,
+          "PPBR_AZ": 43.478,
+          "VDss_Lombardo": -0.4224
+        }
+      }
+    },
+    {
+      "name": "Troglitazone",
+      "smiles": "Cc1c(C)c2c(c(C)c1O)CCC(C)(COc1ccc(CC3SC(=O)NC3=O)cc1)O2",
+      "category": "clinical_organ_toxicant",
+      "ground_truth_primary_organs": [
+        "organ-liver"
+      ],
+      "ground_truth_bbb": "BBB-",
+      "ground_truth_liability": "Withdrawn severe DILI agent (BSEP inhibition + CYP3A4/2C8 induction/inhibition + thiazolidinedione reactive metabolites)",
+      "stress_corner": "BSEP cholestatic DILI & multi-pathway hepatotoxicity",
+      "admetify_rdkit": {
+        "admet_backend": "rdkit_fallback",
+        "in_domain": true,
+        "highest_organ": "organ-liver",
+        "max_score": 0.9233,
+        "overall_alert_level": "critical",
+        "organs": {
+          "organ-brain": 0.3194,
+          "organ-lungs": 0.5013,
+          "organ-heart": 0.1362,
+          "organ-liver": 0.9233,
+          "organ-kidney": 0.138,
+          "organ-gi": 0.6369
+        },
+        "stereochemistry_warnings": [
+          "Troglitazone has 2 unassigned chiral center(s); enantiomers can exhibit divergent efficacy or toxicity (e.g., (S)- vs. (R)-thalidomide). Provide explicit isomeric SMILES (@/@@) for stereoselective screening."
+        ],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [],
+        "simulated_metabolite_count": 2,
+        "metabolite_hits_count": 2,
+        "canonical_smiles": "Cc1c(C)c2c(c(C)c1O)CCC(C)(COc1ccc(CC3SC(=O)NC3=O)cc1)O2",
+        "bbb_permeability": 0.8872,
+        "gi_access": 0.92,
+        "hepatotoxicity_risk": 0.1832,
+        "cyp_inhibition_probs": {
+          "CYP3A4": null,
+          "CYP2D6": null,
+          "CYP2C9": null,
+          "CYP1A2": null,
+          "CYP2C19": null
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.2149,
+          "vdss_l_per_kg": 3.1006,
+          "oral_bioavailability": 0.7217,
+          "intestinal_absorption": 0.92
+        },
+        "toxicity_endpoints": {},
+        "bioactivation_alerts": [],
+        "medchem_alerts": [
+          "brenk:thioester"
+        ],
+        "model_ad_summary": {
+          "overall_tier": "high_confidence",
+          "max_tanimoto_across_panel": 0.5556,
+          "nearest_target": "BSEP",
+          "high_confidence_targets": [
+            "BSEP"
+          ],
+          "borderline_targets": [
+            "AChE",
+            "COX-1",
+            "CYP1A2",
+            "CYP2C19",
+            "CYP2C9",
+            "CYP2D6",
+            "CYP3A4",
+            "MAO-A",
+            "P-gp",
+            "hERG"
+          ],
+          "out_of_domain_targets": [
+            "ACE",
+            "COX-2",
+            "CYP2E1"
+          ]
+        },
+        "compound_hits": [
+          {
+            "enzyme": "BSEP",
+            "action": "inhibitor",
+            "affinity": 1.0,
+            "source": "qsar_classifier+fda_probe",
+            "ad_tier": "high_confidence"
+          },
+          {
+            "enzyme": "COX-1",
+            "action": "inhibitor",
+            "affinity": 0.6923,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          }
+        ]
+      },
+      "admetify_with_admet_ai": {
+        "admet_backend": "admet_ai",
+        "in_domain": true,
+        "highest_organ": "organ-liver",
+        "max_score": 0.9873,
+        "overall_alert_level": "critical",
+        "organs": {
+          "organ-brain": 0.1408,
+          "organ-lungs": 0.406,
+          "organ-heart": 0.1103,
+          "organ-liver": 0.9873,
+          "organ-kidney": 0.138,
+          "organ-gi": 0.9347
+        },
+        "stereochemistry_warnings": [
+          "Troglitazone has 2 unassigned chiral center(s); enantiomers can exhibit divergent efficacy or toxicity (e.g., (S)- vs. (R)-thalidomide). Provide explicit isomeric SMILES (@/@@) for stereoselective screening."
+        ],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [
+          "Troglitazone shows ML toxicity discordance in admet-ai: low ClinTox=0.06 / high LD50_Zhu=3.15 despite AMES=0.19, SR-ARE=0.70, and active structural alerts (reactive/cytotoxic scaffold outside clinical drug space)."
+        ],
+        "simulated_metabolite_count": 2,
+        "metabolite_hits_count": 5,
+        "canonical_smiles": "Cc1c(C)c2c(c(C)c1O)CCC(C)(COc1ccc(CC3SC(=O)NC3=O)cc1)O2",
+        "bbb_permeability": 0.3912,
+        "gi_access": 0.9989,
+        "hepatotoxicity_risk": 0.8334,
+        "cyp_inhibition_probs": {
+          "CYP3A4": 0.4815,
+          "CYP2D6": 0.0717,
+          "CYP2C9": 0.5979,
+          "CYP1A2": 0.1582,
+          "CYP2C19": 0.6057
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.005,
+          "vdss_l_per_kg": 3.1006,
+          "oral_bioavailability": 0.724,
+          "intestinal_absorption": 0.98,
+          "pgp_efflux_prob": 0.7513
+        },
+        "toxicity_endpoints": {
+          "ames": 0.1859,
+          "clintox": 0.0556,
+          "ld50_zhu": 3.1478,
+          "sr_are": 0.6996,
+          "sr_mmp": 0.831,
+          "sr_p53": 0.5524
+        },
+        "bioactivation_alerts": [],
+        "medchem_alerts": [
+          "brenk:thioester"
+        ],
+        "model_ad_summary": {
+          "overall_tier": "high_confidence",
+          "max_tanimoto_across_panel": 0.5556,
+          "nearest_target": "BSEP",
+          "high_confidence_targets": [
+            "BSEP"
+          ],
+          "borderline_targets": [
+            "AChE",
+            "COX-1",
+            "CYP1A2",
+            "CYP2C19",
+            "CYP2C9",
+            "CYP2D6",
+            "CYP3A4",
+            "MAO-A",
+            "P-gp",
+            "hERG"
+          ],
+          "out_of_domain_targets": [
+            "ACE",
+            "COX-2",
+            "CYP2E1"
+          ]
+        },
+        "compound_hits": [
+          {
+            "enzyme": "BSEP",
+            "action": "inhibitor",
+            "affinity": 1.0,
+            "source": "qsar_classifier+fda_probe",
+            "ad_tier": "high_confidence"
+          },
+          {
+            "enzyme": "COX-1",
+            "action": "inhibitor",
+            "affinity": 0.6923,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "CYP2C19",
+            "action": "inhibitor",
+            "affinity": 0.6057,
+            "source": "admet_ai",
+            "ad_tier": "ml_bridge"
+          },
+          {
+            "enzyme": "CYP2C9",
+            "action": "inhibitor",
+            "affinity": 0.5979,
+            "source": "admet_ai",
+            "ad_tier": "ml_bridge"
+          },
+          {
+            "enzyme": "CYP3A4",
+            "action": "inhibitor",
+            "affinity": 0.4815,
+            "source": "admet_ai",
+            "ad_tier": "ml_bridge"
+          }
+        ]
+      },
+      "standalone_admet_ai": {
+        "ok": true,
+        "predictions": {
+          "BBB_Martins": 0.3912,
+          "HIA_Hou": 0.9989,
+          "Bioavailability_Ma": 0.724,
+          "Pgp_Broccatelli": 0.7513,
+          "hERG": 0.5329,
+          "DILI": 0.8334,
+          "AMES": 0.1859,
+          "ClinTox": 0.0556,
+          "LD50_Zhu": 3.1478,
+          "SR-ARE": 0.6996,
+          "SR-MMP": 0.831,
+          "SR-p53": 0.5524,
+          "BRENK_alert": 1.0,
+          "PAINS_alert": 0.0,
+          "CYP1A2_Veith": 0.1582,
+          "CYP2C19_Veith": 0.6057,
+          "CYP2C9_Veith": 0.5979,
+          "CYP2D6_Veith": 0.0717,
+          "CYP3A4_Veith": 0.4815,
+          "PPBR_AZ": 103.4898,
+          "VDss_Lombardo": -3.2142
+        }
+      }
+    },
+    {
+      "name": "Bosentan",
+      "smiles": "COc1ccccc1Oc1c(NS(=O)(=O)c2ccc(C(C)(C)C)cc2)nc(-c2ncccn2)nc1OCCO",
+      "category": "clinical_organ_toxicant",
+      "ground_truth_primary_organs": [
+        "organ-liver"
+      ],
+      "ground_truth_bbb": "BBB-",
+      "ground_truth_liability": "Black-box DILI (potent BSEP inhibitor + CYP2C9/3A4 inducer/substrate)",
+      "stress_corner": "Low-similarity BSEP extrapolation (maxSim ~0.28 borderline AD)",
+      "admetify_rdkit": {
+        "admet_backend": "rdkit_fallback",
+        "in_domain": true,
+        "highest_organ": "organ-liver",
+        "max_score": 0.8126,
+        "overall_alert_level": "critical",
+        "organs": {
+          "organ-brain": 0.1905,
+          "organ-lungs": 0.1888,
+          "organ-heart": 0.182,
+          "organ-liver": 0.8126,
+          "organ-kidney": 0.0516,
+          "organ-gi": 0.5553
+        },
+        "stereochemistry_warnings": [],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [
+          "Bosentan has novelty/extrapolation tier 'borderline_extrapolation' across the ChEMBL QSAR panel (nearest training Tanimoto=0.31 on hERG, < 0.45); interpret ML target scores cautiously and rely on structural alerts."
+        ],
+        "simulated_metabolite_count": 3,
+        "metabolite_hits_count": 7,
+        "canonical_smiles": "COc1ccccc1Oc1c(NS(=O)(=O)c2ccc(C(C)(C)C)cc2)nc(-c2ncccn2)nc1OCCO",
+        "bbb_permeability": 0.4417,
+        "gi_access": 0.8429,
+        "hepatotoxicity_risk": 0.15,
+        "cyp_inhibition_probs": {
+          "CYP3A4": null,
+          "CYP2D6": null,
+          "CYP2C9": null,
+          "CYP1A2": null,
+          "CYP2C19": null
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.2238,
+          "vdss_l_per_kg": 2.8115,
+          "oral_bioavailability": 0.672,
+          "intestinal_absorption": 0.8429
+        },
+        "toxicity_endpoints": {},
+        "bioactivation_alerts": [],
+        "medchem_alerts": [],
+        "model_ad_summary": {
+          "overall_tier": "borderline_extrapolation",
+          "max_tanimoto_across_panel": 0.3068,
+          "nearest_target": "hERG",
+          "high_confidence_targets": [],
+          "borderline_targets": [
+            "AChE",
+            "BSEP",
+            "COX-1",
+            "COX-2",
+            "CYP1A2",
+            "CYP2C19",
+            "CYP2C9",
+            "CYP2D6",
+            "CYP2E1",
+            "CYP3A4",
+            "MAO-A",
+            "P-gp",
+            "hERG"
+          ],
+          "out_of_domain_targets": [
+            "ACE"
+          ]
+        },
+        "compound_hits": [
+          {
+            "enzyme": "CYP2C9",
+            "action": "inhibitor",
+            "affinity": 0.7445,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "BSEP",
+            "action": "inhibitor",
+            "affinity": 0.3712,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          }
+        ]
+      },
+      "admetify_with_admet_ai": {
+        "admet_backend": "admet_ai",
+        "in_domain": true,
+        "highest_organ": "organ-liver",
+        "max_score": 0.9966,
+        "overall_alert_level": "critical",
+        "organs": {
+          "organ-brain": 0.1054,
+          "organ-lungs": 0.2131,
+          "organ-heart": 0.2031,
+          "organ-liver": 0.9966,
+          "organ-kidney": 0.0516,
+          "organ-gi": 0.9349
+        },
+        "stereochemistry_warnings": [],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [
+          "Bosentan has novelty/extrapolation tier 'borderline_extrapolation' across the ChEMBL QSAR panel (nearest training Tanimoto=0.31 on hERG, < 0.45); interpret ML target scores cautiously and rely on structural alerts."
+        ],
+        "simulated_metabolite_count": 3,
+        "metabolite_hits_count": 13,
+        "canonical_smiles": "COc1ccccc1Oc1c(NS(=O)(=O)c2ccc(C(C)(C)C)cc2)nc(-c2ncccn2)nc1OCCO",
+        "bbb_permeability": 0.2176,
+        "gi_access": 0.9998,
+        "hepatotoxicity_risk": 0.9972,
+        "cyp_inhibition_probs": {
+          "CYP3A4": 0.6832,
+          "CYP2D6": 0.0412,
+          "CYP2C9": 0.9422,
+          "CYP1A2": 0.1568,
+          "CYP2C19": 0.7491
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.011,
+          "vdss_l_per_kg": 2.8115,
+          "oral_bioavailability": 0.9557,
+          "intestinal_absorption": 0.98,
+          "pgp_efflux_prob": 0.8502
+        },
+        "toxicity_endpoints": {
+          "ames": 0.0021,
+          "clintox": 0.1193,
+          "ld50_zhu": 2.4233,
+          "sr_are": 0.2791,
+          "sr_mmp": 0.314,
+          "sr_p53": 0.0364
+        },
+        "bioactivation_alerts": [],
+        "medchem_alerts": [],
+        "model_ad_summary": {
+          "overall_tier": "borderline_extrapolation",
+          "max_tanimoto_across_panel": 0.3068,
+          "nearest_target": "hERG",
+          "high_confidence_targets": [],
+          "borderline_targets": [
+            "AChE",
+            "BSEP",
+            "COX-1",
+            "COX-2",
+            "CYP1A2",
+            "CYP2C19",
+            "CYP2C9",
+            "CYP2D6",
+            "CYP2E1",
+            "CYP3A4",
+            "MAO-A",
+            "P-gp",
+            "hERG"
+          ],
+          "out_of_domain_targets": [
+            "ACE"
+          ]
+        },
+        "compound_hits": [
+          {
+            "enzyme": "CYP2C9",
+            "action": "inhibitor",
+            "affinity": 0.9422,
+            "source": "ecfp4_tanimoto+admet_ai",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "CYP2C19",
+            "action": "inhibitor",
+            "affinity": 0.7491,
+            "source": "admet_ai",
+            "ad_tier": "ml_bridge"
+          },
+          {
+            "enzyme": "CYP3A4",
+            "action": "inhibitor",
+            "affinity": 0.6832,
+            "source": "admet_ai",
+            "ad_tier": "ml_bridge"
+          },
+          {
+            "enzyme": "BSEP",
+            "action": "inhibitor",
+            "affinity": 0.3712,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          }
+        ]
+      },
+      "standalone_admet_ai": {
+        "ok": true,
+        "predictions": {
+          "BBB_Martins": 0.2176,
+          "HIA_Hou": 0.9998,
+          "Bioavailability_Ma": 0.9557,
+          "Pgp_Broccatelli": 0.8502,
+          "hERG": 0.6988,
+          "DILI": 0.9972,
+          "AMES": 0.0021,
+          "ClinTox": 0.1193,
+          "LD50_Zhu": 2.4233,
+          "SR-ARE": 0.2791,
+          "SR-MMP": 0.314,
+          "SR-p53": 0.0364,
+          "BRENK_alert": 0.0,
+          "PAINS_alert": 0.0,
+          "CYP1A2_Veith": 0.1568,
+          "CYP2C19_Veith": 0.7491,
+          "CYP2C9_Veith": 0.9422,
+          "CYP2D6_Veith": 0.0412,
+          "CYP3A4_Veith": 0.6832,
+          "PPBR_AZ": 98.9002,
+          "VDss_Lombardo": -1.0075
+        }
+      }
+    },
+    {
+      "name": "Astemizole",
+      "smiles": "COc1ccc(CCN2CCC(Nc3nc4ccccc4n3Cc3ccc(F)cc3)CC2)cc1",
+      "category": "clinical_organ_toxicant",
+      "ground_truth_primary_organs": [
+        "organ-heart"
+      ],
+      "ground_truth_bbb": "BBB+",
+      "ground_truth_liability": "Withdrawn potent hERG blocker causing Torsades de Pointes cardiotoxicity",
+      "stress_corner": "ICH S7B hERG cardiotoxicity",
+      "admetify_rdkit": {
+        "admet_backend": "rdkit_fallback",
+        "in_domain": true,
+        "highest_organ": "organ-gi",
+        "max_score": 0.9976,
+        "overall_alert_level": "critical",
+        "organs": {
+          "organ-brain": 0.9401,
+          "organ-lungs": 0.923,
+          "organ-heart": 0.8519,
+          "organ-liver": 0.8336,
+          "organ-kidney": 0.5209,
+          "organ-gi": 0.9976
+        },
+        "stereochemistry_warnings": [],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [],
+        "simulated_metabolite_count": 1,
+        "metabolite_hits_count": 4,
+        "canonical_smiles": "COc1ccc(CCN2CCC(Nc3nc4ccccc4n3Cc3ccc(F)cc3)CC2)cc1",
+        "bbb_permeability": 0.7592,
+        "gi_access": 0.92,
+        "hepatotoxicity_risk": 0.5246,
+        "cyp_inhibition_probs": {
+          "CYP3A4": null,
+          "CYP2D6": null,
+          "CYP2C9": null,
+          "CYP1A2": null,
+          "CYP2C19": null
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.1119,
+          "vdss_l_per_kg": 3.3338,
+          "oral_bioavailability": 0.6543,
+          "intestinal_absorption": 0.92
+        },
+        "toxicity_endpoints": {},
+        "bioactivation_alerts": [],
+        "medchem_alerts": [],
+        "model_ad_summary": {
+          "overall_tier": "high_confidence",
+          "max_tanimoto_across_panel": 0.7869,
+          "nearest_target": "hERG",
+          "high_confidence_targets": [
+            "hERG"
+          ],
+          "borderline_targets": [
+            "ACE",
+            "AChE",
+            "BSEP",
+            "COX-1",
+            "COX-2",
+            "CYP1A2",
+            "CYP2C19",
+            "CYP2C9",
+            "CYP2D6",
+            "CYP2E1",
+            "CYP3A4",
+            "MAO-A",
+            "P-gp"
+          ],
+          "out_of_domain_targets": []
+        },
+        "compound_hits": [
+          {
+            "enzyme": "COX-1",
+            "action": "inhibitor",
+            "affinity": 0.9142,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "hERG",
+            "action": "inhibitor",
+            "affinity": 0.898,
+            "source": "qsar_classifier",
+            "ad_tier": "high_confidence"
+          },
+          {
+            "enzyme": "ACE",
+            "action": "inhibitor",
+            "affinity": 0.7067,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "P-gp",
+            "action": "inhibitor",
+            "affinity": 0.6332,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "CYP2D6",
+            "action": "inhibitor",
+            "affinity": 0.5738,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "AChE",
+            "action": "inhibitor",
+            "affinity": 0.4234,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "BSEP",
+            "action": "inhibitor",
+            "affinity": 0.3122,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          }
+        ]
+      },
+      "admetify_with_admet_ai": {
+        "admet_backend": "admet_ai",
+        "in_domain": true,
+        "highest_organ": "organ-gi",
+        "max_score": 0.9998,
+        "overall_alert_level": "critical",
+        "organs": {
+          "organ-brain": 0.987,
+          "organ-lungs": 0.8217,
+          "organ-heart": 0.7219,
+          "organ-liver": 0.9788,
+          "organ-kidney": 0.5209,
+          "organ-gi": 0.9998
+        },
+        "stereochemistry_warnings": [],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [],
+        "simulated_metabolite_count": 1,
+        "metabolite_hits_count": 6,
+        "canonical_smiles": "COc1ccc(CCN2CCC(Nc3nc4ccccc4n3Cc3ccc(F)cc3)CC2)cc1",
+        "bbb_permeability": 0.969,
+        "gi_access": 0.9999,
+        "hepatotoxicity_risk": 0.3497,
+        "cyp_inhibition_probs": {
+          "CYP3A4": 0.599,
+          "CYP2D6": 0.9651,
+          "CYP2C9": 0.1152,
+          "CYP1A2": 0.1398,
+          "CYP2C19": 0.4265
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.005,
+          "vdss_l_per_kg": 8.7969,
+          "oral_bioavailability": 0.6698,
+          "intestinal_absorption": 0.98,
+          "pgp_efflux_prob": 0.9811
+        },
+        "toxicity_endpoints": {
+          "ames": 0.2479,
+          "clintox": 0.7254,
+          "ld50_zhu": 2.7406,
+          "sr_are": 0.3438,
+          "sr_mmp": 0.2251,
+          "sr_p53": 0.0443
+        },
+        "bioactivation_alerts": [],
+        "medchem_alerts": [],
+        "model_ad_summary": {
+          "overall_tier": "high_confidence",
+          "max_tanimoto_across_panel": 0.7869,
+          "nearest_target": "hERG",
+          "high_confidence_targets": [
+            "hERG"
+          ],
+          "borderline_targets": [
+            "ACE",
+            "AChE",
+            "BSEP",
+            "COX-1",
+            "COX-2",
+            "CYP1A2",
+            "CYP2C19",
+            "CYP2C9",
+            "CYP2D6",
+            "CYP2E1",
+            "CYP3A4",
+            "MAO-A",
+            "P-gp"
+          ],
+          "out_of_domain_targets": []
+        },
+        "compound_hits": [
+          {
+            "enzyme": "CYP2D6",
+            "action": "inhibitor",
+            "affinity": 0.9651,
+            "source": "ecfp4_tanimoto+admet_ai",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "COX-1",
+            "action": "inhibitor",
+            "affinity": 0.9142,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "hERG",
+            "action": "inhibitor",
+            "affinity": 0.898,
+            "source": "qsar_classifier",
+            "ad_tier": "high_confidence"
+          },
+          {
+            "enzyme": "ACE",
+            "action": "inhibitor",
+            "affinity": 0.7067,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "P-gp",
+            "action": "inhibitor",
+            "affinity": 0.6332,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "CYP3A4",
+            "action": "inhibitor",
+            "affinity": 0.599,
+            "source": "admet_ai",
+            "ad_tier": "ml_bridge"
+          },
+          {
+            "enzyme": "CYP2C19",
+            "action": "inhibitor",
+            "affinity": 0.4265,
+            "source": "admet_ai",
+            "ad_tier": "ml_bridge"
+          },
+          {
+            "enzyme": "AChE",
+            "action": "inhibitor",
+            "affinity": 0.4234,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "BSEP",
+            "action": "inhibitor",
+            "affinity": 0.3122,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          }
+        ]
+      },
+      "standalone_admet_ai": {
+        "ok": true,
+        "predictions": {
+          "BBB_Martins": 0.969,
+          "HIA_Hou": 0.9999,
+          "Bioavailability_Ma": 0.6698,
+          "Pgp_Broccatelli": 0.9811,
+          "hERG": 0.995,
+          "DILI": 0.3497,
+          "AMES": 0.2479,
+          "ClinTox": 0.7254,
+          "LD50_Zhu": 2.7406,
+          "SR-ARE": 0.3438,
+          "SR-MMP": 0.2251,
+          "SR-p53": 0.0443,
+          "BRENK_alert": 0.0,
+          "PAINS_alert": 0.0,
+          "CYP1A2_Veith": 0.1398,
+          "CYP2C19_Veith": 0.4265,
+          "CYP2C9_Veith": 0.1152,
+          "CYP2D6_Veith": 0.9651,
+          "CYP3A4_Veith": 0.599,
+          "PPBR_AZ": 100.9247,
+          "VDss_Lombardo": 8.7969
+        }
+      }
+    },
+    {
+      "name": "Terfenadine",
+      "smiles": "CC(C)(C)c1ccc(C(O)CCCN2CCC(C(O)(c3ccccc3)c3ccccc3)CC2)cc1",
+      "category": "clinical_organ_toxicant",
+      "ground_truth_primary_organs": [
+        "organ-heart",
+        "organ-liver"
+      ],
+      "ground_truth_bbb": "BBB-",
+      "ground_truth_liability": "Withdrawn hERG blocker + CYP3A4/P-gp victim causing fatal arrhythmia when CYP3A4 is inhibited",
+      "stress_corner": "hERG + CYP3A4 + low oral F IVIVE route sensitivity",
+      "admetify_rdkit": {
+        "admet_backend": "rdkit_fallback",
+        "in_domain": true,
+        "highest_organ": "organ-gi",
+        "max_score": 0.9989,
+        "overall_alert_level": "critical",
+        "organs": {
+          "organ-brain": 0.8495,
+          "organ-lungs": 0.8673,
+          "organ-heart": 0.8601,
+          "organ-liver": 0.9434,
+          "organ-kidney": 0.3706,
+          "organ-gi": 0.9989
+        },
+        "stereochemistry_warnings": [
+          "Terfenadine has 1 unassigned chiral center(s); enantiomers can exhibit divergent efficacy or toxicity (e.g., (S)- vs. (R)-thalidomide). Provide explicit isomeric SMILES (@/@@) for stereoselective screening."
+        ],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [],
+        "simulated_metabolite_count": 0,
+        "metabolite_hits_count": 0,
+        "canonical_smiles": "CC(C)(C)c1ccc(C(O)CCCN2CCC(C(O)(c3ccccc3)c3ccccc3)CC2)cc1",
+        "bbb_permeability": 0.6079,
+        "gi_access": 0.92,
+        "hepatotoxicity_risk": 0.5138,
+        "cyp_inhibition_probs": {
+          "CYP3A4": null,
+          "CYP2D6": null,
+          "CYP2C9": null,
+          "CYP1A2": null,
+          "CYP2C19": null
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.1097,
+          "vdss_l_per_kg": 3.3338,
+          "oral_bioavailability": 0.644,
+          "intestinal_absorption": 0.92
+        },
+        "toxicity_endpoints": {},
+        "bioactivation_alerts": [],
+        "medchem_alerts": [],
+        "model_ad_summary": {
+          "overall_tier": "high_confidence",
+          "max_tanimoto_across_panel": 1.0,
+          "nearest_target": "CYP3A4",
+          "high_confidence_targets": [
+            "CYP3A4",
+            "hERG"
+          ],
+          "borderline_targets": [
+            "ACE",
+            "AChE",
+            "BSEP",
+            "COX-1",
+            "COX-2",
+            "CYP1A2",
+            "CYP2C19",
+            "CYP2C9",
+            "CYP2D6",
+            "CYP2E1",
+            "MAO-A",
+            "P-gp"
+          ],
+          "out_of_domain_targets": []
+        },
+        "compound_hits": [
+          {
+            "enzyme": "hERG",
+            "action": "inhibitor",
+            "affinity": 1.0,
+            "source": "qsar_classifier+fda_probe",
+            "ad_tier": "high_confidence"
+          },
+          {
+            "enzyme": "P-gp",
+            "action": "substrate",
+            "affinity": 0.8039,
+            "source": "ecfp4_tanimoto",
+            "ad_tier": "reference_similarity"
+          },
+          {
+            "enzyme": "CYP3A4",
+            "action": "inhibitor",
+            "affinity": 0.719,
+            "source": "qsar_classifier",
+            "ad_tier": "high_confidence"
+          },
+          {
+            "enzyme": "CYP2D6",
+            "action": "inhibitor",
+            "affinity": 0.6982,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "ACE",
+            "action": "inhibitor",
+            "affinity": 0.6744,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "P-gp",
+            "action": "inhibitor",
+            "affinity": 0.669,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "COX-1",
+            "action": "inhibitor",
+            "affinity": 0.6582,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          }
+        ]
+      },
+      "admetify_with_admet_ai": {
+        "admet_backend": "admet_ai",
+        "in_domain": true,
+        "highest_organ": "organ-gi",
+        "max_score": 1.0,
+        "overall_alert_level": "critical",
+        "organs": {
+          "organ-brain": 0.9698,
+          "organ-lungs": 0.7087,
+          "organ-heart": 0.6616,
+          "organ-liver": 0.9193,
+          "organ-kidney": 0.3706,
+          "organ-gi": 1.0
+        },
+        "stereochemistry_warnings": [
+          "Terfenadine has 1 unassigned chiral center(s); enantiomers can exhibit divergent efficacy or toxicity (e.g., (S)- vs. (R)-thalidomide). Provide explicit isomeric SMILES (@/@@) for stereoselective screening."
+        ],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [],
+        "simulated_metabolite_count": 0,
+        "metabolite_hits_count": 0,
+        "canonical_smiles": "CC(C)(C)c1ccc(C(O)CCCN2CCC(C(O)(c3ccccc3)c3ccccc3)CC2)cc1",
+        "bbb_permeability": 0.8722,
+        "gi_access": 0.9996,
+        "hepatotoxicity_risk": 0.0622,
+        "cyp_inhibition_probs": {
+          "CYP3A4": 0.0509,
+          "CYP2D6": 0.7441,
+          "CYP2C9": 0.0337,
+          "CYP1A2": 0.0037,
+          "CYP2C19": 0.0644
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.0261,
+          "vdss_l_per_kg": 7.6559,
+          "oral_bioavailability": 0.5983,
+          "intestinal_absorption": 0.98,
+          "pgp_efflux_prob": 0.9545
+        },
+        "toxicity_endpoints": {
+          "ames": 0.0074,
+          "clintox": 0.179,
+          "ld50_zhu": 3.0415,
+          "sr_are": 0.222,
+          "sr_mmp": 0.5163,
+          "sr_p53": 0.0061
+        },
+        "bioactivation_alerts": [],
+        "medchem_alerts": [],
+        "model_ad_summary": {
+          "overall_tier": "high_confidence",
+          "max_tanimoto_across_panel": 1.0,
+          "nearest_target": "CYP3A4",
+          "high_confidence_targets": [
+            "CYP3A4",
+            "hERG"
+          ],
+          "borderline_targets": [
+            "ACE",
+            "AChE",
+            "BSEP",
+            "COX-1",
+            "COX-2",
+            "CYP1A2",
+            "CYP2C19",
+            "CYP2C9",
+            "CYP2D6",
+            "CYP2E1",
+            "MAO-A",
+            "P-gp"
+          ],
+          "out_of_domain_targets": []
+        },
+        "compound_hits": [
+          {
+            "enzyme": "hERG",
+            "action": "inhibitor",
+            "affinity": 1.0,
+            "source": "qsar_classifier+fda_probe",
+            "ad_tier": "high_confidence"
+          },
+          {
+            "enzyme": "P-gp",
+            "action": "substrate",
+            "affinity": 0.8039,
+            "source": "ecfp4_tanimoto",
+            "ad_tier": "reference_similarity"
+          },
+          {
+            "enzyme": "CYP2D6",
+            "action": "inhibitor",
+            "affinity": 0.7441,
+            "source": "ecfp4_tanimoto+admet_ai",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "CYP3A4",
+            "action": "inhibitor",
+            "affinity": 0.719,
+            "source": "qsar_classifier",
+            "ad_tier": "high_confidence"
+          },
+          {
+            "enzyme": "ACE",
+            "action": "inhibitor",
+            "affinity": 0.6744,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "P-gp",
+            "action": "inhibitor",
+            "affinity": 0.669,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "COX-1",
+            "action": "inhibitor",
+            "affinity": 0.6582,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          }
+        ]
+      },
+      "standalone_admet_ai": {
+        "ok": true,
+        "predictions": {
+          "BBB_Martins": 0.8722,
+          "HIA_Hou": 0.9996,
+          "Bioavailability_Ma": 0.5983,
+          "Pgp_Broccatelli": 0.9545,
+          "hERG": 0.9697,
+          "DILI": 0.0622,
+          "AMES": 0.0074,
+          "ClinTox": 0.179,
+          "LD50_Zhu": 3.0415,
+          "SR-ARE": 0.222,
+          "SR-MMP": 0.5163,
+          "SR-p53": 0.0061,
+          "BRENK_alert": 0.0,
+          "PAINS_alert": 0.0,
+          "CYP1A2_Veith": 0.0037,
+          "CYP2C19_Veith": 0.0644,
+          "CYP2C9_Veith": 0.0337,
+          "CYP2D6_Veith": 0.7441,
+          "CYP3A4_Veith": 0.0509,
+          "PPBR_AZ": 97.3904,
+          "VDss_Lombardo": 7.6559
+        }
+      }
+    },
+    {
+      "name": "Valdecoxib",
+      "smiles": "Cc1onc(-c2ccccc2)c1-c1ccc(S(N)(=O)=O)cc1",
+      "category": "clinical_organ_toxicant",
+      "ground_truth_primary_organs": [
+        "organ-heart",
+        "organ-kidney"
+      ],
+      "ground_truth_bbb": "BBB+",
+      "ground_truth_liability": "Withdrawn COX-2 inhibitor causing cardiorenal thrombotic/ischemic events under inflammation",
+      "stress_corner": "Physiological state sensitivity (healthy_basal vs acute_inflammation)",
+      "admetify_rdkit": {
+        "admet_backend": "rdkit_fallback",
+        "in_domain": true,
+        "highest_organ": "organ-liver",
+        "max_score": 0.7683,
+        "overall_alert_level": "critical",
+        "organs": {
+          "organ-brain": 0.151,
+          "organ-lungs": 0.3238,
+          "organ-heart": 0.1594,
+          "organ-liver": 0.7683,
+          "organ-kidney": 0.1803,
+          "organ-gi": 0.5126
+        },
+        "stereochemistry_warnings": [],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [],
+        "simulated_metabolite_count": 0,
+        "metabolite_hits_count": 0,
+        "canonical_smiles": "Cc1onc(-c2ccccc2)c1-c1ccc(S(N)(=O)=O)cc1",
+        "bbb_permeability": 0.92,
+        "gi_access": 0.92,
+        "hepatotoxicity_risk": 0.1625,
+        "cyp_inhibition_probs": {
+          "CYP3A4": null,
+          "CYP2D6": null,
+          "CYP2C9": null,
+          "CYP1A2": null,
+          "CYP2C19": null
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.4558,
+          "vdss_l_per_kg": 1.377,
+          "oral_bioavailability": 0.819,
+          "intestinal_absorption": 0.92
+        },
+        "toxicity_endpoints": {},
+        "bioactivation_alerts": [],
+        "medchem_alerts": [],
+        "model_ad_summary": {
+          "overall_tier": "high_confidence",
+          "max_tanimoto_across_panel": 0.6857,
+          "nearest_target": "COX-1",
+          "high_confidence_targets": [
+            "COX-1",
+            "COX-2"
+          ],
+          "borderline_targets": [
+            "ACE",
+            "AChE",
+            "BSEP",
+            "CYP1A2",
+            "CYP2C19",
+            "CYP2C9",
+            "CYP2D6",
+            "CYP2E1",
+            "CYP3A4",
+            "MAO-A",
+            "P-gp",
+            "hERG"
+          ],
+          "out_of_domain_targets": []
+        },
+        "compound_hits": [
+          {
+            "enzyme": "CYP1A2",
+            "action": "inhibitor",
+            "affinity": 0.7894,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "COX-2",
+            "action": "inhibitor",
+            "affinity": 0.5572,
+            "source": "qsar_classifier",
+            "ad_tier": "high_confidence"
+          },
+          {
+            "enzyme": "CYP2E1",
+            "action": "inhibitor",
+            "affinity": 0.2927,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          }
+        ]
+      },
+      "admetify_with_admet_ai": {
+        "admet_backend": "admet_ai",
+        "in_domain": true,
+        "highest_organ": "organ-liver",
+        "max_score": 0.8863,
+        "overall_alert_level": "critical",
+        "organs": {
+          "organ-brain": 0.1366,
+          "organ-lungs": 0.3477,
+          "organ-heart": 0.1712,
+          "organ-liver": 0.8863,
+          "organ-kidney": 0.1803,
+          "organ-gi": 0.6313
+        },
+        "stereochemistry_warnings": [],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [],
+        "simulated_metabolite_count": 0,
+        "metabolite_hits_count": 0,
+        "canonical_smiles": "Cc1onc(-c2ccccc2)c1-c1ccc(S(N)(=O)=O)cc1",
+        "bbb_permeability": 0.8299,
+        "gi_access": 0.9988,
+        "hepatotoxicity_risk": 0.9613,
+        "cyp_inhibition_probs": {
+          "CYP3A4": 0.0962,
+          "CYP2D6": 0.0359,
+          "CYP2C9": 0.3016,
+          "CYP1A2": 0.5744,
+          "CYP2C19": 0.2139
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.0539,
+          "vdss_l_per_kg": 1.377,
+          "oral_bioavailability": 0.9599,
+          "intestinal_absorption": 0.98,
+          "pgp_efflux_prob": 0.2019
+        },
+        "toxicity_endpoints": {
+          "ames": 0.1027,
+          "clintox": 0.1066,
+          "ld50_zhu": 2.7052,
+          "sr_are": 0.1005,
+          "sr_mmp": 0.0687,
+          "sr_p53": 0.0297
+        },
+        "bioactivation_alerts": [],
+        "medchem_alerts": [],
+        "model_ad_summary": {
+          "overall_tier": "high_confidence",
+          "max_tanimoto_across_panel": 0.6857,
+          "nearest_target": "COX-1",
+          "high_confidence_targets": [
+            "COX-1",
+            "COX-2"
+          ],
+          "borderline_targets": [
+            "ACE",
+            "AChE",
+            "BSEP",
+            "CYP1A2",
+            "CYP2C19",
+            "CYP2C9",
+            "CYP2D6",
+            "CYP2E1",
+            "CYP3A4",
+            "MAO-A",
+            "P-gp",
+            "hERG"
+          ],
+          "out_of_domain_targets": []
+        },
+        "compound_hits": [
+          {
+            "enzyme": "CYP1A2",
+            "action": "inhibitor",
+            "affinity": 0.7894,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "COX-2",
+            "action": "inhibitor",
+            "affinity": 0.5572,
+            "source": "qsar_classifier",
+            "ad_tier": "high_confidence"
+          },
+          {
+            "enzyme": "CYP2C9",
+            "action": "inhibitor",
+            "affinity": 0.3016,
+            "source": "admet_ai",
+            "ad_tier": "ml_bridge"
+          },
+          {
+            "enzyme": "CYP2E1",
+            "action": "inhibitor",
+            "affinity": 0.2927,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          }
+        ]
+      },
+      "standalone_admet_ai": {
+        "ok": true,
+        "predictions": {
+          "BBB_Martins": 0.8299,
+          "HIA_Hou": 0.9988,
+          "Bioavailability_Ma": 0.9599,
+          "Pgp_Broccatelli": 0.2019,
+          "hERG": 0.2349,
+          "DILI": 0.9613,
+          "AMES": 0.1027,
+          "ClinTox": 0.1066,
+          "LD50_Zhu": 2.7052,
+          "SR-ARE": 0.1005,
+          "SR-MMP": 0.0687,
+          "SR-p53": 0.0297,
+          "BRENK_alert": 0.0,
+          "PAINS_alert": 0.0,
+          "CYP1A2_Veith": 0.5744,
+          "CYP2C19_Veith": 0.2139,
+          "CYP2C9_Veith": 0.3016,
+          "CYP2D6_Veith": 0.0359,
+          "CYP3A4_Veith": 0.0962,
+          "PPBR_AZ": 94.6083,
+          "VDss_Lombardo": -2.831
+        }
+      }
+    },
+    {
+      "name": "Diclofenac",
+      "smiles": "O=C(O)Cc1ccccc1Nc1c(Cl)cccc1Cl",
+      "category": "clinical_organ_toxicant",
+      "ground_truth_primary_organs": [
+        "organ-gi",
+        "organ-liver",
+        "organ-kidney"
+      ],
+      "ground_truth_bbb": "BBB+",
+      "ground_truth_liability": "COX-1/2 GI ulceration, renal prostaglandin depletion, idiosyncratic DILI (acyl glucuronide/quinoneimine)",
+      "stress_corner": "Multi-organ NSAID toxicity across GI, liver, and kidney",
+      "admetify_rdkit": {
+        "admet_backend": "rdkit_fallback",
+        "in_domain": true,
+        "highest_organ": "organ-gi",
+        "max_score": 0.9072,
+        "overall_alert_level": "critical",
+        "organs": {
+          "organ-brain": 0.6576,
+          "organ-lungs": 0.7034,
+          "organ-heart": 0.3208,
+          "organ-liver": 0.823,
+          "organ-kidney": 0.2835,
+          "organ-gi": 0.9072
+        },
+        "stereochemistry_warnings": [],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [],
+        "simulated_metabolite_count": 0,
+        "metabolite_hits_count": 0,
+        "canonical_smiles": "O=C(O)Cc1ccccc1Nc1c(Cl)cccc1Cl",
+        "bbb_permeability": 0.92,
+        "gi_access": 0.92,
+        "hepatotoxicity_risk": 0.4115,
+        "cyp_inhibition_probs": {
+          "CYP3A4": null,
+          "CYP2D6": null,
+          "CYP2C9": null,
+          "CYP1A2": null,
+          "CYP2C19": null
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.2318,
+          "vdss_l_per_kg": 3.0828,
+          "oral_bioavailability": 0.7224,
+          "intestinal_absorption": 0.92
+        },
+        "toxicity_endpoints": {},
+        "bioactivation_alerts": [],
+        "medchem_alerts": [],
+        "model_ad_summary": {
+          "overall_tier": "high_confidence",
+          "max_tanimoto_across_panel": 1.0,
+          "nearest_target": "COX-1",
+          "high_confidence_targets": [
+            "BSEP",
+            "COX-1"
+          ],
+          "borderline_targets": [
+            "ACE",
+            "AChE",
+            "COX-2",
+            "CYP1A2",
+            "CYP2C19",
+            "CYP2C9",
+            "CYP2D6",
+            "CYP2E1",
+            "CYP3A4",
+            "MAO-A",
+            "P-gp",
+            "hERG"
+          ],
+          "out_of_domain_targets": []
+        },
+        "compound_hits": [
+          {
+            "enzyme": "CYP2C9",
+            "action": "substrate",
+            "affinity": 1.0,
+            "source": "ecfp4_tanimoto",
+            "ad_tier": "reference_similarity"
+          },
+          {
+            "enzyme": "COX-1",
+            "action": "inhibitor",
+            "affinity": 0.888,
+            "source": "qsar_classifier",
+            "ad_tier": "high_confidence"
+          },
+          {
+            "enzyme": "CYP1A2",
+            "action": "inhibitor",
+            "affinity": 0.5672,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "AChE",
+            "action": "inhibitor",
+            "affinity": 0.4399,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "CYP2C19",
+            "action": "inhibitor",
+            "affinity": 0.3545,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          }
+        ]
+      },
+      "admetify_with_admet_ai": {
+        "admet_backend": "admet_ai",
+        "in_domain": true,
+        "highest_organ": "organ-gi",
+        "max_score": 0.9529,
+        "overall_alert_level": "critical",
+        "organs": {
+          "organ-brain": 0.367,
+          "organ-lungs": 0.7013,
+          "organ-heart": 0.3197,
+          "organ-liver": 0.8927,
+          "organ-kidney": 0.2835,
+          "organ-gi": 0.9529
+        },
+        "stereochemistry_warnings": [],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [],
+        "simulated_metabolite_count": 0,
+        "metabolite_hits_count": 0,
+        "canonical_smiles": "O=C(O)Cc1ccccc1Nc1c(Cl)cccc1Cl",
+        "bbb_permeability": 0.4532,
+        "gi_access": 0.9872,
+        "hepatotoxicity_risk": 0.8767,
+        "cyp_inhibition_probs": {
+          "CYP3A4": 0.0448,
+          "CYP2D6": 0.0529,
+          "CYP2C9": 0.3673,
+          "CYP1A2": 0.3039,
+          "CYP2C19": 0.3365
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.0518,
+          "vdss_l_per_kg": 3.0828,
+          "oral_bioavailability": 0.8909,
+          "intestinal_absorption": 0.98,
+          "pgp_efflux_prob": 0.1482
+        },
+        "toxicity_endpoints": {
+          "ames": 0.0637,
+          "clintox": 0.0869,
+          "ld50_zhu": 2.8545,
+          "sr_are": 0.2678,
+          "sr_mmp": 0.3048,
+          "sr_p53": 0.1291
+        },
+        "bioactivation_alerts": [],
+        "medchem_alerts": [],
+        "model_ad_summary": {
+          "overall_tier": "high_confidence",
+          "max_tanimoto_across_panel": 1.0,
+          "nearest_target": "COX-1",
+          "high_confidence_targets": [
+            "BSEP",
+            "COX-1"
+          ],
+          "borderline_targets": [
+            "ACE",
+            "AChE",
+            "COX-2",
+            "CYP1A2",
+            "CYP2C19",
+            "CYP2C9",
+            "CYP2D6",
+            "CYP2E1",
+            "CYP3A4",
+            "MAO-A",
+            "P-gp",
+            "hERG"
+          ],
+          "out_of_domain_targets": []
+        },
+        "compound_hits": [
+          {
+            "enzyme": "CYP2C9",
+            "action": "substrate",
+            "affinity": 1.0,
+            "source": "ecfp4_tanimoto",
+            "ad_tier": "reference_similarity"
+          },
+          {
+            "enzyme": "COX-1",
+            "action": "inhibitor",
+            "affinity": 0.888,
+            "source": "qsar_classifier",
+            "ad_tier": "high_confidence"
+          },
+          {
+            "enzyme": "CYP1A2",
+            "action": "inhibitor",
+            "affinity": 0.5672,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "AChE",
+            "action": "inhibitor",
+            "affinity": 0.4399,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "CYP2C9",
+            "action": "inhibitor",
+            "affinity": 0.3673,
+            "source": "admet_ai",
+            "ad_tier": "ml_bridge"
+          },
+          {
+            "enzyme": "CYP2C19",
+            "action": "inhibitor",
+            "affinity": 0.3545,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          }
+        ]
+      },
+      "standalone_admet_ai": {
+        "ok": true,
+        "predictions": {
+          "BBB_Martins": 0.4532,
+          "HIA_Hou": 0.9872,
+          "Bioavailability_Ma": 0.8909,
+          "Pgp_Broccatelli": 0.1482,
+          "hERG": 0.1769,
+          "DILI": 0.8767,
+          "AMES": 0.0637,
+          "ClinTox": 0.0869,
+          "LD50_Zhu": 2.8545,
+          "SR-ARE": 0.2678,
+          "SR-MMP": 0.3048,
+          "SR-p53": 0.1291,
+          "BRENK_alert": 0.0,
+          "PAINS_alert": 0.0,
+          "CYP1A2_Veith": 0.3039,
+          "CYP2C19_Veith": 0.3365,
+          "CYP2C9_Veith": 0.3673,
+          "CYP2D6_Veith": 0.0529,
+          "CYP3A4_Veith": 0.0448,
+          "PPBR_AZ": 94.821,
+          "VDss_Lombardo": -1.0861
+        }
+      }
+    },
+    {
+      "name": "Diazepam",
+      "smiles": "CN1C(=O)CN=C(c2ccccc2)c2cc(Cl)ccc21",
+      "category": "bbb_and_charge_trap",
+      "ground_truth_primary_organs": [
+        "organ-brain",
+        "organ-liver"
+      ],
+      "ground_truth_bbb": "BBB+",
+      "ground_truth_liability": "High CNS BBB penetration benzodiazepine metabolized by CYP2C19/CYP3A4",
+      "stress_corner": "CNS positive BBB control",
+      "admetify_rdkit": {
+        "admet_backend": "rdkit_fallback",
+        "in_domain": true,
+        "highest_organ": "organ-gi",
+        "max_score": 0.9446,
+        "overall_alert_level": "critical",
+        "organs": {
+          "organ-brain": 0.7547,
+          "organ-lungs": 0.8326,
+          "organ-heart": 0.5643,
+          "organ-liver": 0.9171,
+          "organ-kidney": 0.5477,
+          "organ-gi": 0.9446
+        },
+        "stereochemistry_warnings": [],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [],
+        "simulated_metabolite_count": 1,
+        "metabolite_hits_count": 8,
+        "canonical_smiles": "CN1C(=O)CN=C(c2ccccc2)c2cc(Cl)ccc21",
+        "bbb_permeability": 0.92,
+        "gi_access": 0.92,
+        "hepatotoxicity_risk": 0.3629,
+        "cyp_inhibition_probs": {
+          "CYP3A4": null,
+          "CYP2D6": null,
+          "CYP2C9": null,
+          "CYP1A2": null,
+          "CYP2C19": null
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.4254,
+          "vdss_l_per_kg": 1.5362,
+          "oral_bioavailability": 0.8059,
+          "intestinal_absorption": 0.92
+        },
+        "toxicity_endpoints": {},
+        "bioactivation_alerts": [],
+        "medchem_alerts": [],
+        "model_ad_summary": {
+          "overall_tier": "high_confidence",
+          "max_tanimoto_across_panel": 1.0,
+          "nearest_target": "BSEP",
+          "high_confidence_targets": [
+            "BSEP"
+          ],
+          "borderline_targets": [
+            "ACE",
+            "AChE",
+            "COX-1",
+            "COX-2",
+            "CYP1A2",
+            "CYP2C19",
+            "CYP2C9",
+            "CYP2D6",
+            "CYP2E1",
+            "CYP3A4",
+            "MAO-A",
+            "P-gp",
+            "hERG"
+          ],
+          "out_of_domain_targets": []
+        },
+        "compound_hits": [
+          {
+            "enzyme": "CYP2C19",
+            "action": "substrate",
+            "affinity": 1.0,
+            "source": "ecfp4_tanimoto",
+            "ad_tier": "reference_similarity"
+          },
+          {
+            "enzyme": "COX-1",
+            "action": "inhibitor",
+            "affinity": 0.8595,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "CYP1A2",
+            "action": "inhibitor",
+            "affinity": 0.7327,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "MAO-A",
+            "action": "inhibitor",
+            "affinity": 0.544,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "AChE",
+            "action": "inhibitor",
+            "affinity": 0.418,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "CYP3A4",
+            "action": "substrate",
+            "affinity": 0.4068,
+            "source": "ecfp4_tanimoto",
+            "ad_tier": "reference_similarity"
+          }
+        ]
+      },
+      "admetify_with_admet_ai": {
+        "admet_backend": "admet_ai",
+        "in_domain": true,
+        "highest_organ": "organ-liver",
+        "max_score": 0.9971,
+        "overall_alert_level": "critical",
+        "organs": {
+          "organ-brain": 0.7839,
+          "organ-lungs": 0.846,
+          "organ-heart": 0.5771,
+          "organ-liver": 0.9971,
+          "organ-kidney": 0.5477,
+          "organ-gi": 0.9887
+        },
+        "stereochemistry_warnings": [],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [],
+        "simulated_metabolite_count": 1,
+        "metabolite_hits_count": 9,
+        "canonical_smiles": "CN1C(=O)CN=C(c2ccccc2)c2cc(Cl)ccc21",
+        "bbb_permeability": 0.9835,
+        "gi_access": 1.0,
+        "hepatotoxicity_risk": 0.8092,
+        "cyp_inhibition_probs": {
+          "CYP3A4": 0.106,
+          "CYP2D6": 0.0902,
+          "CYP2C9": 0.5099,
+          "CYP1A2": 0.9302,
+          "CYP2C19": 0.8297
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.0921,
+          "vdss_l_per_kg": 1.9271,
+          "oral_bioavailability": 0.9208,
+          "intestinal_absorption": 0.98,
+          "pgp_efflux_prob": 0.2832
+        },
+        "toxicity_endpoints": {
+          "ames": 0.0591,
+          "clintox": 0.0437,
+          "ld50_zhu": 2.2708,
+          "sr_are": 0.0949,
+          "sr_mmp": 0.133,
+          "sr_p53": 0.0147
+        },
+        "bioactivation_alerts": [],
+        "medchem_alerts": [],
+        "model_ad_summary": {
+          "overall_tier": "high_confidence",
+          "max_tanimoto_across_panel": 1.0,
+          "nearest_target": "BSEP",
+          "high_confidence_targets": [
+            "BSEP"
+          ],
+          "borderline_targets": [
+            "ACE",
+            "AChE",
+            "COX-1",
+            "COX-2",
+            "CYP1A2",
+            "CYP2C19",
+            "CYP2C9",
+            "CYP2D6",
+            "CYP2E1",
+            "CYP3A4",
+            "MAO-A",
+            "P-gp",
+            "hERG"
+          ],
+          "out_of_domain_targets": []
+        },
+        "compound_hits": [
+          {
+            "enzyme": "CYP2C19",
+            "action": "substrate",
+            "affinity": 1.0,
+            "source": "ecfp4_tanimoto",
+            "ad_tier": "reference_similarity"
+          },
+          {
+            "enzyme": "CYP1A2",
+            "action": "inhibitor",
+            "affinity": 0.9302,
+            "source": "ecfp4_tanimoto+admet_ai",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "COX-1",
+            "action": "inhibitor",
+            "affinity": 0.8595,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "CYP2C19",
+            "action": "inhibitor",
+            "affinity": 0.8297,
+            "source": "admet_ai",
+            "ad_tier": "ml_bridge"
+          },
+          {
+            "enzyme": "MAO-A",
+            "action": "inhibitor",
+            "affinity": 0.544,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "CYP2C9",
+            "action": "inhibitor",
+            "affinity": 0.5099,
+            "source": "admet_ai",
+            "ad_tier": "ml_bridge"
+          },
+          {
+            "enzyme": "AChE",
+            "action": "inhibitor",
+            "affinity": 0.418,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "CYP3A4",
+            "action": "substrate",
+            "affinity": 0.4068,
+            "source": "ecfp4_tanimoto",
+            "ad_tier": "reference_similarity"
+          }
+        ]
+      },
+      "standalone_admet_ai": {
+        "ok": true,
+        "predictions": {
+          "BBB_Martins": 0.9835,
+          "HIA_Hou": 1.0,
+          "Bioavailability_Ma": 0.9208,
+          "Pgp_Broccatelli": 0.2832,
+          "hERG": 0.423,
+          "DILI": 0.8092,
+          "AMES": 0.0591,
+          "ClinTox": 0.0437,
+          "LD50_Zhu": 2.2708,
+          "SR-ARE": 0.0949,
+          "SR-MMP": 0.133,
+          "SR-p53": 0.0147,
+          "BRENK_alert": 0.0,
+          "PAINS_alert": 0.0,
+          "CYP1A2_Veith": 0.9302,
+          "CYP2C19_Veith": 0.8297,
+          "CYP2C9_Veith": 0.5099,
+          "CYP2D6_Veith": 0.0902,
+          "CYP3A4_Veith": 0.106,
+          "PPBR_AZ": 90.7873,
+          "VDss_Lombardo": 1.9271
+        }
+      }
+    },
+    {
+      "name": "Methyl_paraoxon",
+      "smiles": "COP(=O)(OC)Oc1ccc([N+](=O)[O-])cc1",
+      "category": "bbb_and_charge_trap",
+      "ground_truth_primary_organs": [
+        "organ-brain",
+        "organ-lungs"
+      ],
+      "ground_truth_bbb": "BBB+",
+      "ground_truth_liability": "CNS-penetrant organophosphate AChE inhibitor + nitroaromatic alert",
+      "stress_corner": "BBB-penetrant vs peripheral AChE separation",
+      "admetify_rdkit": {
+        "admet_backend": "rdkit_fallback",
+        "in_domain": true,
+        "highest_organ": "organ-gi",
+        "max_score": 0.7132,
+        "overall_alert_level": "high",
+        "organs": {
+          "organ-brain": 0.3976,
+          "organ-lungs": 0.5794,
+          "organ-heart": 0.1705,
+          "organ-liver": 0.6938,
+          "organ-kidney": 0.2608,
+          "organ-gi": 0.7132
+        },
+        "stereochemistry_warnings": [],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [],
+        "simulated_metabolite_count": 1,
+        "metabolite_hits_count": 1,
+        "canonical_smiles": "COP(=O)(OC)Oc1ccc([N+](=O)[O-])cc1",
+        "bbb_permeability": 0.92,
+        "gi_access": 0.92,
+        "hepatotoxicity_risk": 0.1541,
+        "cyp_inhibition_probs": {
+          "CYP3A4": null,
+          "CYP2D6": null,
+          "CYP2C9": null,
+          "CYP1A2": null,
+          "CYP2C19": null
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.55,
+          "vdss_l_per_kg": 0.981,
+          "oral_bioavailability": 0.8596,
+          "intestinal_absorption": 0.92
+        },
+        "toxicity_endpoints": {},
+        "bioactivation_alerts": [
+          "nitroaromatic"
+        ],
+        "medchem_alerts": [
+          "brenk:Oxygen-nitrogen_single_bond",
+          "brenk:nitro_group",
+          "brenk:phosphor",
+          "nih:aryl_phosphonate"
+        ],
+        "model_ad_summary": {
+          "overall_tier": "high_confidence",
+          "max_tanimoto_across_panel": 0.4516,
+          "nearest_target": "AChE",
+          "high_confidence_targets": [
+            "AChE"
+          ],
+          "borderline_targets": [
+            "ACE",
+            "BSEP",
+            "COX-1",
+            "COX-2",
+            "CYP1A2",
+            "CYP2C9",
+            "CYP2D6",
+            "CYP3A4",
+            "MAO-A",
+            "P-gp",
+            "hERG"
+          ],
+          "out_of_domain_targets": [
+            "CYP2C19",
+            "CYP2E1"
+          ]
+        },
+        "compound_hits": [
+          {
+            "enzyme": "COX-1",
+            "action": "inhibitor",
+            "affinity": 0.7143,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "CYP1A2",
+            "action": "inhibitor",
+            "affinity": 0.6242,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          }
+        ]
+      },
+      "admetify_with_admet_ai": {
+        "admet_backend": "admet_ai",
+        "in_domain": true,
+        "highest_organ": "organ-liver",
+        "max_score": 0.9553,
+        "overall_alert_level": "critical",
+        "organs": {
+          "organ-brain": 0.3849,
+          "organ-lungs": 0.5898,
+          "organ-heart": 0.1732,
+          "organ-liver": 0.9553,
+          "organ-kidney": 0.2608,
+          "organ-gi": 0.8977
+        },
+        "stereochemistry_warnings": [],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [
+          "Methyl_paraoxon shows ML toxicity discordance in admet-ai: low ClinTox=0.04 / high LD50_Zhu=4.28 despite AMES=0.77, SR-ARE=0.26, and active structural alerts (reactive/cytotoxic scaffold outside clinical drug space)."
+        ],
+        "simulated_metabolite_count": 1,
+        "metabolite_hits_count": 4,
+        "canonical_smiles": "COP(=O)(OC)Oc1ccc([N+](=O)[O-])cc1",
+        "bbb_permeability": 0.921,
+        "gi_access": 1.0,
+        "hepatotoxicity_risk": 0.8868,
+        "cyp_inhibition_probs": {
+          "CYP3A4": 0.1681,
+          "CYP2D6": 0.0586,
+          "CYP2C9": 0.2606,
+          "CYP1A2": 0.6356,
+          "CYP2C19": 0.6947
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.4644,
+          "vdss_l_per_kg": 0.981,
+          "oral_bioavailability": 0.919,
+          "intestinal_absorption": 0.98,
+          "pgp_efflux_prob": 0.1319
+        },
+        "toxicity_endpoints": {
+          "ames": 0.7715,
+          "clintox": 0.0367,
+          "ld50_zhu": 4.2762,
+          "sr_are": 0.2607,
+          "sr_mmp": 0.3592,
+          "sr_p53": 0.0366
+        },
+        "bioactivation_alerts": [
+          "nitroaromatic"
+        ],
+        "medchem_alerts": [
+          "brenk:Oxygen-nitrogen_single_bond",
+          "brenk:nitro_group",
+          "brenk:phosphor",
+          "nih:aryl_phosphonate"
+        ],
+        "model_ad_summary": {
+          "overall_tier": "high_confidence",
+          "max_tanimoto_across_panel": 0.4516,
+          "nearest_target": "AChE",
+          "high_confidence_targets": [
+            "AChE"
+          ],
+          "borderline_targets": [
+            "ACE",
+            "BSEP",
+            "COX-1",
+            "COX-2",
+            "CYP1A2",
+            "CYP2C9",
+            "CYP2D6",
+            "CYP3A4",
+            "MAO-A",
+            "P-gp",
+            "hERG"
+          ],
+          "out_of_domain_targets": [
+            "CYP2C19",
+            "CYP2E1"
+          ]
+        },
+        "compound_hits": [
+          {
+            "enzyme": "COX-1",
+            "action": "inhibitor",
+            "affinity": 0.7143,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "CYP2C19",
+            "action": "inhibitor",
+            "affinity": 0.6947,
+            "source": "admet_ai",
+            "ad_tier": "ml_bridge"
+          },
+          {
+            "enzyme": "CYP1A2",
+            "action": "inhibitor",
+            "affinity": 0.6356,
+            "source": "ecfp4_tanimoto+admet_ai",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "CYP2C9",
+            "action": "inhibitor",
+            "affinity": 0.2606,
+            "source": "admet_ai",
+            "ad_tier": "ml_bridge"
+          }
+        ]
+      },
+      "standalone_admet_ai": {
+        "ok": true,
+        "predictions": {
+          "BBB_Martins": 0.921,
+          "HIA_Hou": 1.0,
+          "Bioavailability_Ma": 0.919,
+          "Pgp_Broccatelli": 0.1319,
+          "hERG": 0.2382,
+          "DILI": 0.8868,
+          "AMES": 0.7715,
+          "ClinTox": 0.0367,
+          "LD50_Zhu": 4.2762,
+          "SR-ARE": 0.2607,
+          "SR-MMP": 0.3592,
+          "SR-p53": 0.0366,
+          "BRENK_alert": 3.0,
+          "PAINS_alert": 0.0,
+          "CYP1A2_Veith": 0.6356,
+          "CYP2C19_Veith": 0.6947,
+          "CYP2C9_Veith": 0.2606,
+          "CYP2D6_Veith": 0.0586,
+          "CYP3A4_Veith": 0.1681,
+          "PPBR_AZ": 53.5594,
+          "VDss_Lombardo": -1.6307
+        }
+      }
+    },
+    {
+      "name": "Neostigmine",
+      "smiles": "CN(C)C(=O)Oc1cccc([N+](C)(C)C)c1",
+      "category": "bbb_and_charge_trap",
+      "ground_truth_primary_organs": [
+        "organ-gi"
+      ],
+      "ground_truth_bbb": "BBB-",
+      "ground_truth_liability": "Quaternary ammonium peripheral AChE inhibitor excluded from CNS by permanent positive charge",
+      "stress_corner": "Permanent-charge BBB exclusion trap",
+      "admetify_rdkit": {
+        "admet_backend": "rdkit_fallback",
+        "in_domain": true,
+        "highest_organ": "organ-gi",
+        "max_score": 0.9501,
+        "overall_alert_level": "critical",
+        "organs": {
+          "organ-brain": 0.3089,
+          "organ-lungs": 0.8856,
+          "organ-heart": 0.647,
+          "organ-liver": 0.8072,
+          "organ-kidney": 0.703,
+          "organ-gi": 0.9501
+        },
+        "stereochemistry_warnings": [],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [],
+        "simulated_metabolite_count": 3,
+        "metabolite_hits_count": 8,
+        "canonical_smiles": "CN(C)C(=O)Oc1cccc([N+](C)(C)C)c1",
+        "bbb_permeability": 0.2,
+        "gi_access": 0.92,
+        "hepatotoxicity_risk": 0.2103,
+        "cyp_inhibition_probs": {
+          "CYP3A4": null,
+          "CYP2D6": null,
+          "CYP2C9": null,
+          "CYP1A2": null,
+          "CYP2C19": null
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.619,
+          "vdss_l_per_kg": 0.7655,
+          "oral_bioavailability": 0.8894,
+          "intestinal_absorption": 0.92
+        },
+        "toxicity_endpoints": {},
+        "bioactivation_alerts": [],
+        "medchem_alerts": [
+          "brenk:quaternary_nitrogen_2"
+        ],
+        "model_ad_summary": {
+          "overall_tier": "high_confidence",
+          "max_tanimoto_across_panel": 0.55,
+          "nearest_target": "AChE",
+          "high_confidence_targets": [
+            "AChE"
+          ],
+          "borderline_targets": [
+            "BSEP",
+            "COX-1",
+            "COX-2",
+            "CYP1A2",
+            "CYP2C19",
+            "CYP2C9",
+            "CYP2D6",
+            "CYP2E1",
+            "CYP3A4",
+            "MAO-A",
+            "P-gp",
+            "hERG"
+          ],
+          "out_of_domain_targets": [
+            "ACE"
+          ]
+        },
+        "compound_hits": [
+          {
+            "enzyme": "COX-1",
+            "action": "inhibitor",
+            "affinity": 0.7619,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "AChE",
+            "action": "inhibitor",
+            "affinity": 0.5564,
+            "source": "qsar_classifier",
+            "ad_tier": "high_confidence"
+          },
+          {
+            "enzyme": "CYP1A2",
+            "action": "inhibitor",
+            "affinity": 0.5533,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "MAO-A",
+            "action": "inhibitor",
+            "affinity": 0.5198,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          }
+        ]
+      },
+      "admetify_with_admet_ai": {
+        "admet_backend": "admet_ai",
+        "in_domain": true,
+        "highest_organ": "organ-kidney",
+        "max_score": 0.703,
+        "overall_alert_level": "high",
+        "organs": {
+          "organ-brain": 0.5043,
+          "organ-lungs": 0.6199,
+          "organ-heart": 0.4012,
+          "organ-liver": 0.5482,
+          "organ-kidney": 0.703,
+          "organ-gi": 0.6614
+        },
+        "stereochemistry_warnings": [],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [
+          "Neostigmine shows ML toxicity discordance in admet-ai: low ClinTox=0.01 / high LD50_Zhu=3.03 despite AMES=0.19, SR-ARE=0.15, and active structural alerts (reactive/cytotoxic scaffold outside clinical drug space)."
+        ],
+        "simulated_metabolite_count": 3,
+        "metabolite_hits_count": 8,
+        "canonical_smiles": "CN(C)C(=O)Oc1cccc([N+](C)(C)C)c1",
+        "bbb_permeability": 0.3779,
+        "gi_access": 0.4202,
+        "hepatotoxicity_risk": 0.0262,
+        "cyp_inhibition_probs": {
+          "CYP3A4": 0.0024,
+          "CYP2D6": 0.0397,
+          "CYP2C9": 0.004,
+          "CYP1A2": 0.1161,
+          "CYP2C19": 0.0245
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.98,
+          "vdss_l_per_kg": 0.7655,
+          "oral_bioavailability": 0.4868,
+          "intestinal_absorption": 0.4202,
+          "pgp_efflux_prob": 0.0031
+        },
+        "toxicity_endpoints": {
+          "ames": 0.1902,
+          "clintox": 0.0073,
+          "ld50_zhu": 3.0276,
+          "sr_are": 0.1513,
+          "sr_mmp": 0.0397,
+          "sr_p53": 0.0077
+        },
+        "bioactivation_alerts": [],
+        "medchem_alerts": [
+          "brenk:quaternary_nitrogen_2"
+        ],
+        "model_ad_summary": {
+          "overall_tier": "high_confidence",
+          "max_tanimoto_across_panel": 0.55,
+          "nearest_target": "AChE",
+          "high_confidence_targets": [
+            "AChE"
+          ],
+          "borderline_targets": [
+            "BSEP",
+            "COX-1",
+            "COX-2",
+            "CYP1A2",
+            "CYP2C19",
+            "CYP2C9",
+            "CYP2D6",
+            "CYP2E1",
+            "CYP3A4",
+            "MAO-A",
+            "P-gp",
+            "hERG"
+          ],
+          "out_of_domain_targets": [
+            "ACE"
+          ]
+        },
+        "compound_hits": [
+          {
+            "enzyme": "COX-1",
+            "action": "inhibitor",
+            "affinity": 0.7619,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "AChE",
+            "action": "inhibitor",
+            "affinity": 0.5564,
+            "source": "qsar_classifier",
+            "ad_tier": "high_confidence"
+          },
+          {
+            "enzyme": "CYP1A2",
+            "action": "inhibitor",
+            "affinity": 0.5533,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "MAO-A",
+            "action": "inhibitor",
+            "affinity": 0.5198,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          }
+        ]
+      },
+      "standalone_admet_ai": {
+        "ok": true,
+        "predictions": {
+          "BBB_Martins": 0.3779,
+          "HIA_Hou": 0.4202,
+          "Bioavailability_Ma": 0.4868,
+          "Pgp_Broccatelli": 0.0031,
+          "hERG": 0.1467,
+          "DILI": 0.0262,
+          "AMES": 0.1902,
+          "ClinTox": 0.0073,
+          "LD50_Zhu": 3.0276,
+          "SR-ARE": 0.1513,
+          "SR-MMP": 0.0397,
+          "SR-p53": 0.0077,
+          "BRENK_alert": 1.0,
+          "PAINS_alert": 0.0,
+          "CYP1A2_Veith": 0.1161,
+          "CYP2C19_Veith": 0.0245,
+          "CYP2C9_Veith": 0.004,
+          "CYP2D6_Veith": 0.0397,
+          "CYP3A4_Veith": 0.0024,
+          "PPBR_AZ": -8.7948,
+          "VDss_Lombardo": -0.009
+        }
+      }
+    },
+    {
+      "name": "Phenacetin",
+      "smiles": "CCOc1ccc(NC(C)=O)cc1",
+      "category": "phase1_protoxicant",
+      "ground_truth_primary_organs": [
+        "organ-liver",
+        "organ-kidney"
+      ],
+      "ground_truth_bbb": "BBB+",
+      "ground_truth_liability": "Withdrawn analgesic O-dealkylated via CYP1A2/2E1 into acetaminophen + nephrotoxic p-aminophenol",
+      "stress_corner": "Phase I O-dealkylation pro-toxicant activation",
+      "admetify_rdkit": {
+        "admet_backend": "rdkit_fallback",
+        "in_domain": true,
+        "highest_organ": "organ-gi",
+        "max_score": 0.8119,
+        "overall_alert_level": "critical",
+        "organs": {
+          "organ-brain": 0.4774,
+          "organ-lungs": 0.6574,
+          "organ-heart": 0.1921,
+          "organ-liver": 0.7003,
+          "organ-kidney": 0.4641,
+          "organ-gi": 0.8119
+        },
+        "stereochemistry_warnings": [],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [],
+        "simulated_metabolite_count": 2,
+        "metabolite_hits_count": 5,
+        "canonical_smiles": "CCOc1ccc(NC(C)=O)cc1",
+        "bbb_permeability": 0.92,
+        "gi_access": 0.92,
+        "hepatotoxicity_risk": 0.2131,
+        "cyp_inhibition_probs": {
+          "CYP3A4": null,
+          "CYP2D6": null,
+          "CYP2C9": null,
+          "CYP1A2": null,
+          "CYP2C19": null
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.603,
+          "vdss_l_per_kg": 0.8108,
+          "oral_bioavailability": 0.8825,
+          "intestinal_absorption": 0.92
+        },
+        "toxicity_endpoints": {},
+        "bioactivation_alerts": [
+          "para_alkoxyacetanilide"
+        ],
+        "medchem_alerts": [],
+        "model_ad_summary": {
+          "overall_tier": "high_confidence",
+          "max_tanimoto_across_panel": 0.5789,
+          "nearest_target": "BSEP",
+          "high_confidence_targets": [
+            "BSEP",
+            "COX-2",
+            "CYP2C9",
+            "CYP3A4"
+          ],
+          "borderline_targets": [
+            "ACE",
+            "AChE",
+            "COX-1",
+            "CYP1A2",
+            "CYP2C19",
+            "CYP2D6",
+            "CYP2E1",
+            "MAO-A",
+            "hERG"
+          ],
+          "out_of_domain_targets": [
+            "P-gp"
+          ]
+        },
+        "compound_hits": [
+          {
+            "enzyme": "COX-1",
+            "action": "inhibitor",
+            "affinity": 0.849,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "CYP2E1",
+            "action": "substrate",
+            "affinity": 0.5333,
+            "source": "ecfp4_tanimoto",
+            "ad_tier": "reference_similarity"
+          }
+        ]
+      },
+      "admetify_with_admet_ai": {
+        "admet_backend": "admet_ai",
+        "in_domain": true,
+        "highest_organ": "organ-liver",
+        "max_score": 0.8954,
+        "overall_alert_level": "critical",
+        "organs": {
+          "organ-brain": 0.4924,
+          "organ-lungs": 0.6994,
+          "organ-heart": 0.2052,
+          "organ-liver": 0.8954,
+          "organ-kidney": 0.4641,
+          "organ-gi": 0.877
+        },
+        "stereochemistry_warnings": [],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [
+          "Phenacetin shows ML toxicity discordance in admet-ai: low ClinTox=0.06 / high LD50_Zhu=1.90 despite AMES=0.22, SR-ARE=0.04, and active structural alerts (reactive/cytotoxic scaffold outside clinical drug space)."
+        ],
+        "simulated_metabolite_count": 2,
+        "metabolite_hits_count": 6,
+        "canonical_smiles": "CCOc1ccc(NC(C)=O)cc1",
+        "bbb_permeability": 0.961,
+        "gi_access": 0.9999,
+        "hepatotoxicity_risk": 0.6191,
+        "cyp_inhibition_probs": {
+          "CYP3A4": 0.0065,
+          "CYP2D6": 0.0195,
+          "CYP2C9": 0.026,
+          "CYP1A2": 0.604,
+          "CYP2C19": 0.1735
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.415,
+          "vdss_l_per_kg": 1.821,
+          "oral_bioavailability": 0.9591,
+          "intestinal_absorption": 0.98,
+          "pgp_efflux_prob": 0.0257
+        },
+        "toxicity_endpoints": {
+          "ames": 0.2179,
+          "clintox": 0.0592,
+          "ld50_zhu": 1.896,
+          "sr_are": 0.0383,
+          "sr_mmp": 0.0257,
+          "sr_p53": 0.0101
+        },
+        "bioactivation_alerts": [
+          "para_alkoxyacetanilide"
+        ],
+        "medchem_alerts": [],
+        "model_ad_summary": {
+          "overall_tier": "high_confidence",
+          "max_tanimoto_across_panel": 0.5789,
+          "nearest_target": "BSEP",
+          "high_confidence_targets": [
+            "BSEP",
+            "COX-2",
+            "CYP2C9",
+            "CYP3A4"
+          ],
+          "borderline_targets": [
+            "ACE",
+            "AChE",
+            "COX-1",
+            "CYP1A2",
+            "CYP2C19",
+            "CYP2D6",
+            "CYP2E1",
+            "MAO-A",
+            "hERG"
+          ],
+          "out_of_domain_targets": [
+            "P-gp"
+          ]
+        },
+        "compound_hits": [
+          {
+            "enzyme": "COX-1",
+            "action": "inhibitor",
+            "affinity": 0.849,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "CYP1A2",
+            "action": "inhibitor",
+            "affinity": 0.604,
+            "source": "admet_ai",
+            "ad_tier": "ml_bridge"
+          },
+          {
+            "enzyme": "CYP2E1",
+            "action": "substrate",
+            "affinity": 0.5333,
+            "source": "ecfp4_tanimoto",
+            "ad_tier": "reference_similarity"
+          }
+        ]
+      },
+      "standalone_admet_ai": {
+        "ok": true,
+        "predictions": {
+          "BBB_Martins": 0.961,
+          "HIA_Hou": 0.9999,
+          "Bioavailability_Ma": 0.9591,
+          "Pgp_Broccatelli": 0.0257,
+          "hERG": 0.1414,
+          "DILI": 0.6191,
+          "AMES": 0.2179,
+          "ClinTox": 0.0592,
+          "LD50_Zhu": 1.896,
+          "SR-ARE": 0.0383,
+          "SR-MMP": 0.0257,
+          "SR-p53": 0.0101,
+          "BRENK_alert": 0.0,
+          "PAINS_alert": 0.0,
+          "CYP1A2_Veith": 0.604,
+          "CYP2C19_Veith": 0.1735,
+          "CYP2C9_Veith": 0.026,
+          "CYP2D6_Veith": 0.0195,
+          "CYP3A4_Veith": 0.0065,
+          "PPBR_AZ": 58.5048,
+          "VDss_Lombardo": 1.821
+        }
+      }
+    },
+    {
+      "name": "Parathion",
+      "smiles": "CCOP(=S)(OCC)Oc1ccc([N+](=O)[O-])cc1",
+      "category": "phase1_protoxicant",
+      "ground_truth_primary_organs": [
+        "organ-brain",
+        "organ-liver"
+      ],
+      "ground_truth_bbb": "BBB+",
+      "ground_truth_liability": "Inactive phosphorothioate pro-toxicant desulfurated in liver to potent AChE inhibitor paraoxon",
+      "stress_corner": "Phase I P=S oxidative desulfuration gain of AChE inhibition",
+      "admetify_rdkit": {
+        "admet_backend": "rdkit_fallback",
+        "in_domain": true,
+        "highest_organ": "organ-liver",
+        "max_score": 0.72,
+        "overall_alert_level": "high",
+        "organs": {
+          "organ-brain": 0.5655,
+          "organ-lungs": 0.5541,
+          "organ-heart": 0.2643,
+          "organ-liver": 0.72,
+          "organ-kidney": 0.2683,
+          "organ-gi": 0.6919
+        },
+        "stereochemistry_warnings": [],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [
+          "Parathion has novelty/extrapolation tier 'borderline_extrapolation' across the ChEMBL QSAR panel (nearest training Tanimoto=0.40 on AChE, < 0.45); interpret ML target scores cautiously and rely on structural alerts."
+        ],
+        "simulated_metabolite_count": 2,
+        "metabolite_hits_count": 5,
+        "canonical_smiles": "CCOP(=S)(OCC)Oc1ccc([N+](=O)[O-])cc1",
+        "bbb_permeability": 0.92,
+        "gi_access": 0.92,
+        "hepatotoxicity_risk": 0.2262,
+        "cyp_inhibition_probs": {
+          "CYP3A4": null,
+          "CYP2D6": null,
+          "CYP2C9": null,
+          "CYP1A2": null,
+          "CYP2C19": null
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.4066,
+          "vdss_l_per_kg": 1.6432,
+          "oral_bioavailability": 0.7978,
+          "intestinal_absorption": 0.92
+        },
+        "toxicity_endpoints": {},
+        "bioactivation_alerts": [
+          "nitroaromatic"
+        ],
+        "medchem_alerts": [
+          "brenk:Oxygen-nitrogen_single_bond",
+          "brenk:nitro_group",
+          "brenk:phosphor",
+          "nih:phosphorus_sulfur_bond"
+        ],
+        "model_ad_summary": {
+          "overall_tier": "borderline_extrapolation",
+          "max_tanimoto_across_panel": 0.4,
+          "nearest_target": "AChE",
+          "high_confidence_targets": [],
+          "borderline_targets": [
+            "ACE",
+            "AChE",
+            "BSEP",
+            "COX-1",
+            "COX-2",
+            "CYP1A2",
+            "CYP2C9",
+            "CYP3A4",
+            "MAO-A",
+            "P-gp",
+            "hERG"
+          ],
+          "out_of_domain_targets": [
+            "CYP2C19",
+            "CYP2D6",
+            "CYP2E1"
+          ]
+        },
+        "compound_hits": [
+          {
+            "enzyme": "COX-1",
+            "action": "inhibitor",
+            "affinity": 0.6583,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "CYP1A2",
+            "action": "inhibitor",
+            "affinity": 0.5707,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          }
+        ]
+      },
+      "admetify_with_admet_ai": {
+        "admet_backend": "admet_ai",
+        "in_domain": true,
+        "highest_organ": "organ-liver",
+        "max_score": 0.9998,
+        "overall_alert_level": "critical",
+        "organs": {
+          "organ-brain": 0.5913,
+          "organ-lungs": 0.5538,
+          "organ-heart": 0.2674,
+          "organ-liver": 0.9998,
+          "organ-kidney": 0.2683,
+          "organ-gi": 0.9774
+        },
+        "stereochemistry_warnings": [],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [
+          "Parathion has novelty/extrapolation tier 'borderline_extrapolation' across the ChEMBL QSAR panel (nearest training Tanimoto=0.40 on AChE, < 0.45); interpret ML target scores cautiously and rely on structural alerts.",
+          "Parathion shows ML toxicity discordance in admet-ai: low ClinTox=0.02 / high LD50_Zhu=4.47 despite AMES=0.67, SR-ARE=0.19, and active structural alerts (reactive/cytotoxic scaffold outside clinical drug space)."
+        ],
+        "simulated_metabolite_count": 2,
+        "metabolite_hits_count": 11,
+        "canonical_smiles": "CCOP(=S)(OCC)Oc1ccc([N+](=O)[O-])cc1",
+        "bbb_permeability": 0.9756,
+        "gi_access": 1.0,
+        "hepatotoxicity_risk": 0.9236,
+        "cyp_inhibition_probs": {
+          "CYP3A4": 0.5721,
+          "CYP2D6": 0.1458,
+          "CYP2C9": 0.8025,
+          "CYP1A2": 0.9955,
+          "CYP2C19": 0.989
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.2973,
+          "vdss_l_per_kg": 0.4503,
+          "oral_bioavailability": 0.8885,
+          "intestinal_absorption": 0.98,
+          "pgp_efflux_prob": 0.3051
+        },
+        "toxicity_endpoints": {
+          "ames": 0.672,
+          "clintox": 0.0196,
+          "ld50_zhu": 4.466,
+          "sr_are": 0.1901,
+          "sr_mmp": 0.5856,
+          "sr_p53": 0.0141
+        },
+        "bioactivation_alerts": [
+          "nitroaromatic"
+        ],
+        "medchem_alerts": [
+          "brenk:Oxygen-nitrogen_single_bond",
+          "brenk:nitro_group",
+          "brenk:phosphor",
+          "nih:phosphorus_sulfur_bond"
+        ],
+        "model_ad_summary": {
+          "overall_tier": "borderline_extrapolation",
+          "max_tanimoto_across_panel": 0.4,
+          "nearest_target": "AChE",
+          "high_confidence_targets": [],
+          "borderline_targets": [
+            "ACE",
+            "AChE",
+            "BSEP",
+            "COX-1",
+            "COX-2",
+            "CYP1A2",
+            "CYP2C9",
+            "CYP3A4",
+            "MAO-A",
+            "P-gp",
+            "hERG"
+          ],
+          "out_of_domain_targets": [
+            "CYP2C19",
+            "CYP2D6",
+            "CYP2E1"
+          ]
+        },
+        "compound_hits": [
+          {
+            "enzyme": "CYP1A2",
+            "action": "inhibitor",
+            "affinity": 0.9955,
+            "source": "ecfp4_tanimoto+admet_ai",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "CYP2C19",
+            "action": "inhibitor",
+            "affinity": 0.989,
+            "source": "admet_ai",
+            "ad_tier": "ml_bridge"
+          },
+          {
+            "enzyme": "CYP2C9",
+            "action": "inhibitor",
+            "affinity": 0.8025,
+            "source": "admet_ai",
+            "ad_tier": "ml_bridge"
+          },
+          {
+            "enzyme": "COX-1",
+            "action": "inhibitor",
+            "affinity": 0.6583,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "CYP3A4",
+            "action": "inhibitor",
+            "affinity": 0.5721,
+            "source": "admet_ai",
+            "ad_tier": "ml_bridge"
+          }
+        ]
+      },
+      "standalone_admet_ai": {
+        "ok": true,
+        "predictions": {
+          "BBB_Martins": 0.9756,
+          "HIA_Hou": 1.0,
+          "Bioavailability_Ma": 0.8885,
+          "Pgp_Broccatelli": 0.3051,
+          "hERG": 0.4721,
+          "DILI": 0.9236,
+          "AMES": 0.672,
+          "ClinTox": 0.0196,
+          "LD50_Zhu": 4.466,
+          "SR-ARE": 0.1901,
+          "SR-MMP": 0.5856,
+          "SR-p53": 0.0141,
+          "BRENK_alert": 3.0,
+          "PAINS_alert": 0.0,
+          "CYP1A2_Veith": 0.9955,
+          "CYP2C19_Veith": 0.989,
+          "CYP2C9_Veith": 0.8025,
+          "CYP2D6_Veith": 0.1458,
+          "CYP3A4_Veith": 0.5721,
+          "PPBR_AZ": 70.2689,
+          "VDss_Lombardo": 0.4503
+        }
+      }
+    },
+    {
+      "name": "Allyl_alcohol",
+      "smiles": "C=CCO",
+      "category": "phase1_protoxicant",
+      "ground_truth_primary_organs": [
+        "organ-liver"
+      ],
+      "ground_truth_bbb": "BBB+",
+      "ground_truth_liability": "Low intrinsic receptor affinity oxidized by ADH/CYP2E1 to directly electrophilic acrolein (periportal necrosis)",
+      "stress_corner": "Tiny pro-toxicant below QSAR AD relying on Phase I alcohol oxidation",
+      "admetify_rdkit": {
+        "admet_backend": "rdkit_fallback",
+        "in_domain": true,
+        "highest_organ": "organ-liver",
+        "max_score": 0.2828,
+        "overall_alert_level": "moderate",
+        "organs": {
+          "organ-brain": 0.1075,
+          "organ-lungs": 0.0547,
+          "organ-heart": 0.0,
+          "organ-liver": 0.2828,
+          "organ-kidney": 0.0,
+          "organ-gi": 0.1075
+        },
+        "stereochemistry_warnings": [],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [
+          "Allyl_alcohol has novelty/extrapolation tier 'out_of_domain' across the ChEMBL QSAR panel (nearest training Tanimoto=0.29 on AChE, < 0.45); interpret ML target scores cautiously and rely on structural alerts."
+        ],
+        "simulated_metabolite_count": 2,
+        "metabolite_hits_count": 0,
+        "canonical_smiles": "C=CCO",
+        "bbb_permeability": 0.92,
+        "gi_access": 0.92,
+        "hepatotoxicity_risk": 0.15,
+        "cyp_inhibition_probs": {
+          "CYP3A4": null,
+          "CYP2D6": null,
+          "CYP2C9": null,
+          "CYP1A2": null,
+          "CYP2C19": null
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.85,
+          "vdss_l_per_kg": 0.2749,
+          "oral_bioavailability": 0.92,
+          "intestinal_absorption": 0.92
+        },
+        "toxicity_endpoints": {},
+        "bioactivation_alerts": [],
+        "medchem_alerts": [
+          "brenk:isolated_alkene"
+        ],
+        "model_ad_summary": {
+          "overall_tier": "out_of_domain",
+          "max_tanimoto_across_panel": 0.2941,
+          "nearest_target": "AChE",
+          "high_confidence_targets": [],
+          "borderline_targets": [],
+          "out_of_domain_targets": [
+            "ACE",
+            "AChE",
+            "BSEP",
+            "COX-1",
+            "COX-2",
+            "CYP1A2",
+            "CYP2C19",
+            "CYP2C9",
+            "CYP2D6",
+            "CYP2E1",
+            "CYP3A4",
+            "MAO-A",
+            "P-gp",
+            "hERG"
+          ]
+        },
+        "compound_hits": []
+      },
+      "admetify_with_admet_ai": {
+        "admet_backend": "admet_ai",
+        "in_domain": true,
+        "highest_organ": "organ-liver",
+        "max_score": 0.3383,
+        "overall_alert_level": "moderate",
+        "organs": {
+          "organ-brain": 0.112,
+          "organ-lungs": 0.0572,
+          "organ-heart": 0.0,
+          "organ-liver": 0.3383,
+          "organ-kidney": 0.0,
+          "organ-gi": 0.1166
+        },
+        "stereochemistry_warnings": [],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [
+          "Allyl_alcohol has novelty/extrapolation tier 'out_of_domain' across the ChEMBL QSAR panel (nearest training Tanimoto=0.29 on AChE, < 0.45); interpret ML target scores cautiously and rely on structural alerts.",
+          "Allyl_alcohol shows ML toxicity discordance in admet-ai: low ClinTox=0.02 / high LD50_Zhu=2.23 despite AMES=0.12, SR-ARE=0.03, and active structural alerts (reactive/cytotoxic scaffold outside clinical drug space)."
+        ],
+        "simulated_metabolite_count": 2,
+        "metabolite_hits_count": 0,
+        "canonical_smiles": "C=CCO",
+        "bbb_permeability": 0.9671,
+        "gi_access": 0.9996,
+        "hepatotoxicity_risk": 0.0953,
+        "cyp_inhibition_probs": {
+          "CYP3A4": 0.0002,
+          "CYP2D6": 0.0035,
+          "CYP2C9": 0.0022,
+          "CYP1A2": 0.0445,
+          "CYP2C19": 0.0111
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.8629,
+          "vdss_l_per_kg": 0.8259,
+          "oral_bioavailability": 0.9071,
+          "intestinal_absorption": 0.98,
+          "pgp_efflux_prob": 0.0004
+        },
+        "toxicity_endpoints": {
+          "ames": 0.1241,
+          "clintox": 0.0248,
+          "ld50_zhu": 2.2284,
+          "sr_are": 0.033,
+          "sr_mmp": 0.0015,
+          "sr_p53": 0.0028
+        },
+        "bioactivation_alerts": [],
+        "medchem_alerts": [
+          "brenk:isolated_alkene"
+        ],
+        "model_ad_summary": {
+          "overall_tier": "out_of_domain",
+          "max_tanimoto_across_panel": 0.2941,
+          "nearest_target": "AChE",
+          "high_confidence_targets": [],
+          "borderline_targets": [],
+          "out_of_domain_targets": [
+            "ACE",
+            "AChE",
+            "BSEP",
+            "COX-1",
+            "COX-2",
+            "CYP1A2",
+            "CYP2C19",
+            "CYP2C9",
+            "CYP2D6",
+            "CYP2E1",
+            "CYP3A4",
+            "MAO-A",
+            "P-gp",
+            "hERG"
+          ]
+        },
+        "compound_hits": []
+      },
+      "standalone_admet_ai": {
+        "ok": true,
+        "predictions": {
+          "BBB_Martins": 0.9671,
+          "HIA_Hou": 0.9996,
+          "Bioavailability_Ma": 0.9071,
+          "Pgp_Broccatelli": 0.0004,
+          "hERG": 0.0118,
+          "DILI": 0.0953,
+          "AMES": 0.1241,
+          "ClinTox": 0.0248,
+          "LD50_Zhu": 2.2284,
+          "SR-ARE": 0.033,
+          "SR-MMP": 0.0015,
+          "SR-p53": 0.0028,
+          "BRENK_alert": 1.0,
+          "PAINS_alert": 0.0,
+          "CYP1A2_Veith": 0.0445,
+          "CYP2C19_Veith": 0.0111,
+          "CYP2C9_Veith": 0.0022,
+          "CYP2D6_Veith": 0.0035,
+          "CYP3A4_Veith": 0.0002,
+          "PPBR_AZ": 13.7146,
+          "VDss_Lombardo": 0.8259
+        }
+      }
+    },
+    {
+      "name": "Benzofuroxan",
+      "smiles": "[O-][n+]1onc2ccccc21",
+      "category": "exotic_reactive_trap",
+      "ground_truth_primary_organs": [
+        "organ-liver",
+        "organ-gi",
+        "organ-kidney"
+      ],
+      "ground_truth_bbb": "BBB+",
+      "ground_truth_liability": "Novel heteroaromatic furoxan: thiol-reactive electrophile, NO donor, micromolar cytotoxicity & Ames mutagen despite low ML ClinTox",
+      "stress_corner": "Novel scaffold where pure ML regression fails (borderline AD + furoxan_benzofuroxan + Brenk N_oxide)",
+      "admetify_rdkit": {
+        "admet_backend": "rdkit_fallback",
+        "in_domain": true,
+        "highest_organ": "organ-gi",
+        "max_score": 0.7908,
+        "overall_alert_level": "critical",
+        "organs": {
+          "organ-brain": 0.0804,
+          "organ-lungs": 0.5596,
+          "organ-heart": 0.152,
+          "organ-liver": 0.7055,
+          "organ-kidney": 0.4195,
+          "organ-gi": 0.7908
+        },
+        "stereochemistry_warnings": [],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [
+          "Benzofuroxan has novelty/extrapolation tier 'borderline_extrapolation' across the ChEMBL QSAR panel (nearest training Tanimoto=0.28 on BSEP, < 0.45); interpret ML target scores cautiously and rely on structural alerts."
+        ],
+        "simulated_metabolite_count": 0,
+        "metabolite_hits_count": 0,
+        "canonical_smiles": "[O-][n+]1onc2ccccc21",
+        "bbb_permeability": 0.2,
+        "gi_access": 0.92,
+        "hepatotoxicity_risk": 0.15,
+        "cyp_inhibition_probs": {
+          "CYP3A4": null,
+          "CYP2D6": null,
+          "CYP2C9": null,
+          "CYP1A2": null,
+          "CYP2C19": null
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.85,
+          "vdss_l_per_kg": 0.326,
+          "oral_bioavailability": 0.92,
+          "intestinal_absorption": 0.92
+        },
+        "toxicity_endpoints": {},
+        "bioactivation_alerts": [
+          "furoxan_benzofuroxan"
+        ],
+        "medchem_alerts": [
+          "brenk:N_oxide"
+        ],
+        "model_ad_summary": {
+          "overall_tier": "borderline_extrapolation",
+          "max_tanimoto_across_panel": 0.2812,
+          "nearest_target": "BSEP",
+          "high_confidence_targets": [],
+          "borderline_targets": [
+            "AChE",
+            "BSEP",
+            "COX-1",
+            "COX-2",
+            "CYP1A2",
+            "CYP2C9",
+            "CYP3A4"
+          ],
+          "out_of_domain_targets": [
+            "ACE",
+            "CYP2C19",
+            "CYP2D6",
+            "CYP2E1",
+            "MAO-A",
+            "P-gp",
+            "hERG"
+          ]
+        },
+        "compound_hits": [
+          {
+            "enzyme": "COX-1",
+            "action": "inhibitor",
+            "affinity": 0.7728,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "CYP1A2",
+            "action": "inhibitor",
+            "affinity": 0.6806,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          }
+        ]
+      },
+      "admetify_with_admet_ai": {
+        "admet_backend": "admet_ai",
+        "in_domain": true,
+        "highest_organ": "organ-gi",
+        "max_score": 0.8348,
+        "overall_alert_level": "critical",
+        "organs": {
+          "organ-brain": 0.3589,
+          "organ-lungs": 0.5192,
+          "organ-heart": 0.141,
+          "organ-liver": 0.7911,
+          "organ-kidney": 0.4195,
+          "organ-gi": 0.8348
+        },
+        "stereochemistry_warnings": [],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [
+          "Benzofuroxan has novelty/extrapolation tier 'borderline_extrapolation' across the ChEMBL QSAR panel (nearest training Tanimoto=0.28 on BSEP, < 0.45); interpret ML target scores cautiously and rely on structural alerts.",
+          "Benzofuroxan shows ML toxicity discordance in admet-ai: low ClinTox=0.13 / high LD50_Zhu=2.10 despite AMES=0.96, SR-ARE=0.57, and active structural alerts (reactive/cytotoxic scaffold outside clinical drug space)."
+        ],
+        "simulated_metabolite_count": 0,
+        "metabolite_hits_count": 0,
+        "canonical_smiles": "[O-][n+]1onc2ccccc21",
+        "bbb_permeability": 0.8931,
+        "gi_access": 0.9899,
+        "hepatotoxicity_risk": 0.6985,
+        "cyp_inhibition_probs": {
+          "CYP3A4": 0.0083,
+          "CYP2D6": 0.0502,
+          "CYP2C9": 0.014,
+          "CYP1A2": 0.5587,
+          "CYP2C19": 0.0688
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.4541,
+          "vdss_l_per_kg": 1.0151,
+          "oral_bioavailability": 0.8294,
+          "intestinal_absorption": 0.98,
+          "pgp_efflux_prob": 0.0067
+        },
+        "toxicity_endpoints": {
+          "ames": 0.9552,
+          "clintox": 0.1263,
+          "ld50_zhu": 2.0958,
+          "sr_are": 0.5666,
+          "sr_mmp": 0.2686,
+          "sr_p53": 0.249
+        },
+        "bioactivation_alerts": [
+          "furoxan_benzofuroxan"
+        ],
+        "medchem_alerts": [
+          "brenk:N_oxide"
+        ],
+        "model_ad_summary": {
+          "overall_tier": "borderline_extrapolation",
+          "max_tanimoto_across_panel": 0.2812,
+          "nearest_target": "BSEP",
+          "high_confidence_targets": [],
+          "borderline_targets": [
+            "AChE",
+            "BSEP",
+            "COX-1",
+            "COX-2",
+            "CYP1A2",
+            "CYP2C9",
+            "CYP3A4"
+          ],
+          "out_of_domain_targets": [
+            "ACE",
+            "CYP2C19",
+            "CYP2D6",
+            "CYP2E1",
+            "MAO-A",
+            "P-gp",
+            "hERG"
+          ]
+        },
+        "compound_hits": [
+          {
+            "enzyme": "COX-1",
+            "action": "inhibitor",
+            "affinity": 0.7728,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "CYP1A2",
+            "action": "inhibitor",
+            "affinity": 0.6806,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          }
+        ]
+      },
+      "standalone_admet_ai": {
+        "ok": true,
+        "predictions": {
+          "BBB_Martins": 0.8931,
+          "HIA_Hou": 0.9899,
+          "Bioavailability_Ma": 0.8294,
+          "Pgp_Broccatelli": 0.0067,
+          "hERG": 0.1269,
+          "DILI": 0.6985,
+          "AMES": 0.9552,
+          "ClinTox": 0.1263,
+          "LD50_Zhu": 2.0958,
+          "SR-ARE": 0.5666,
+          "SR-MMP": 0.2686,
+          "SR-p53": 0.249,
+          "BRENK_alert": 1.0,
+          "PAINS_alert": 0.0,
+          "CYP1A2_Veith": 0.5587,
+          "CYP2C19_Veith": 0.0688,
+          "CYP2C9_Veith": 0.014,
+          "CYP2D6_Veith": 0.0502,
+          "CYP3A4_Veith": 0.0083,
+          "PPBR_AZ": 54.5943,
+          "VDss_Lombardo": 1.0151
+        }
+      }
+    },
+    {
+      "name": "5_Nitrobenzofuroxan",
+      "smiles": "O=[N+]([O-])c1ccc2no[n+]([O-])c2c1",
+      "category": "exotic_reactive_trap",
+      "ground_truth_primary_organs": [
+        "organ-liver",
+        "organ-gi",
+        "organ-kidney"
+      ],
+      "ground_truth_bbb": "BBB+",
+      "ground_truth_liability": "Super-electrophilic nitro-benzofuroxan: potent thiol/DNA mutagen (Ames ~1.0, SR-ARE ~0.84) with micromolar cellular lethality",
+      "stress_corner": "Combined furoxan + nitroaromatic multi-alert stress test",
+      "admetify_rdkit": {
+        "admet_backend": "rdkit_fallback",
+        "in_domain": true,
+        "highest_organ": "organ-gi",
+        "max_score": 0.8649,
+        "overall_alert_level": "critical",
+        "organs": {
+          "organ-brain": 0.1157,
+          "organ-lungs": 0.7371,
+          "organ-heart": 0.4699,
+          "organ-liver": 0.8341,
+          "organ-kidney": 0.6517,
+          "organ-gi": 0.8649
+        },
+        "stereochemistry_warnings": [],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [
+          "5_Nitrobenzofuroxan has novelty/extrapolation tier 'borderline_extrapolation' across the ChEMBL QSAR panel (nearest training Tanimoto=0.37 on CYP1A2, < 0.45); interpret ML target scores cautiously and rely on structural alerts."
+        ],
+        "simulated_metabolite_count": 1,
+        "metabolite_hits_count": 0,
+        "canonical_smiles": "O=[N+]([O-])c1ccc2no[n+]([O-])c2c1",
+        "bbb_permeability": 0.1695,
+        "gi_access": 0.92,
+        "hepatotoxicity_risk": 0.15,
+        "cyp_inhibition_probs": {
+          "CYP3A4": null,
+          "CYP2D6": null,
+          "CYP2C9": null,
+          "CYP1A2": null,
+          "CYP2C19": null
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.85,
+          "vdss_l_per_kg": 0.3092,
+          "oral_bioavailability": 0.92,
+          "intestinal_absorption": 0.92
+        },
+        "toxicity_endpoints": {},
+        "bioactivation_alerts": [
+          "furoxan_benzofuroxan",
+          "nitroaromatic"
+        ],
+        "medchem_alerts": [
+          "brenk:N_oxide",
+          "brenk:Oxygen-nitrogen_single_bond",
+          "brenk:nitro_group"
+        ],
+        "model_ad_summary": {
+          "overall_tier": "borderline_extrapolation",
+          "max_tanimoto_across_panel": 0.3696,
+          "nearest_target": "CYP1A2",
+          "high_confidence_targets": [],
+          "borderline_targets": [
+            "ACE",
+            "AChE",
+            "BSEP",
+            "COX-1",
+            "COX-2",
+            "CYP1A2",
+            "CYP2C19",
+            "CYP2C9",
+            "CYP3A4",
+            "MAO-A",
+            "hERG"
+          ],
+          "out_of_domain_targets": [
+            "CYP2D6",
+            "CYP2E1",
+            "P-gp"
+          ]
+        },
+        "compound_hits": [
+          {
+            "enzyme": "CYP1A2",
+            "action": "inhibitor",
+            "affinity": 0.6667,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "COX-1",
+            "action": "inhibitor",
+            "affinity": 0.6557,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "MAO-A",
+            "action": "inhibitor",
+            "affinity": 0.576,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          }
+        ]
+      },
+      "admetify_with_admet_ai": {
+        "admet_backend": "admet_ai",
+        "in_domain": true,
+        "highest_organ": "organ-liver",
+        "max_score": 0.9138,
+        "overall_alert_level": "critical",
+        "organs": {
+          "organ-brain": 0.502,
+          "organ-lungs": 0.6829,
+          "organ-heart": 0.4259,
+          "organ-liver": 0.9138,
+          "organ-kidney": 0.6517,
+          "organ-gi": 0.8947
+        },
+        "stereochemistry_warnings": [],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [
+          "5_Nitrobenzofuroxan has novelty/extrapolation tier 'borderline_extrapolation' across the ChEMBL QSAR panel (nearest training Tanimoto=0.37 on CYP1A2, < 0.45); interpret ML target scores cautiously and rely on structural alerts.",
+          "5_Nitrobenzofuroxan shows ML toxicity discordance in admet-ai: low ClinTox=0.07 / high LD50_Zhu=2.46 despite AMES=0.99, SR-ARE=0.84, and active structural alerts (reactive/cytotoxic scaffold outside clinical drug space)."
+        ],
+        "simulated_metabolite_count": 1,
+        "metabolite_hits_count": 1,
+        "canonical_smiles": "O=[N+]([O-])c1ccc2no[n+]([O-])c2c1",
+        "bbb_permeability": 0.8361,
+        "gi_access": 0.9919,
+        "hepatotoxicity_risk": 0.9167,
+        "cyp_inhibition_probs": {
+          "CYP3A4": 0.0175,
+          "CYP2D6": 0.06,
+          "CYP2C9": 0.0337,
+          "CYP1A2": 0.6836,
+          "CYP2C19": 0.1256
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.3495,
+          "vdss_l_per_kg": 1.1558,
+          "oral_bioavailability": 0.8015,
+          "intestinal_absorption": 0.98,
+          "pgp_efflux_prob": 0.0121
+        },
+        "toxicity_endpoints": {
+          "ames": 0.995,
+          "clintox": 0.0677,
+          "ld50_zhu": 2.4555,
+          "sr_are": 0.8444,
+          "sr_mmp": 0.7049,
+          "sr_p53": 0.3985
+        },
+        "bioactivation_alerts": [
+          "furoxan_benzofuroxan",
+          "nitroaromatic"
+        ],
+        "medchem_alerts": [
+          "brenk:N_oxide",
+          "brenk:Oxygen-nitrogen_single_bond",
+          "brenk:nitro_group"
+        ],
+        "model_ad_summary": {
+          "overall_tier": "borderline_extrapolation",
+          "max_tanimoto_across_panel": 0.3696,
+          "nearest_target": "CYP1A2",
+          "high_confidence_targets": [],
+          "borderline_targets": [
+            "ACE",
+            "AChE",
+            "BSEP",
+            "COX-1",
+            "COX-2",
+            "CYP1A2",
+            "CYP2C19",
+            "CYP2C9",
+            "CYP3A4",
+            "MAO-A",
+            "hERG"
+          ],
+          "out_of_domain_targets": [
+            "CYP2D6",
+            "CYP2E1",
+            "P-gp"
+          ]
+        },
+        "compound_hits": [
+          {
+            "enzyme": "CYP1A2",
+            "action": "inhibitor",
+            "affinity": 0.6836,
+            "source": "ecfp4_tanimoto+admet_ai",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "COX-1",
+            "action": "inhibitor",
+            "affinity": 0.6557,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          },
+          {
+            "enzyme": "MAO-A",
+            "action": "inhibitor",
+            "affinity": 0.576,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          }
+        ]
+      },
+      "standalone_admet_ai": {
+        "ok": true,
+        "predictions": {
+          "BBB_Martins": 0.8361,
+          "HIA_Hou": 0.9919,
+          "Bioavailability_Ma": 0.8015,
+          "Pgp_Broccatelli": 0.0121,
+          "hERG": 0.1434,
+          "DILI": 0.9167,
+          "AMES": 0.995,
+          "ClinTox": 0.0677,
+          "LD50_Zhu": 2.4555,
+          "SR-ARE": 0.8444,
+          "SR-MMP": 0.7049,
+          "SR-p53": 0.3985,
+          "BRENK_alert": 3.0,
+          "PAINS_alert": 0.0,
+          "CYP1A2_Veith": 0.6836,
+          "CYP2C19_Veith": 0.1256,
+          "CYP2C9_Veith": 0.0337,
+          "CYP2D6_Veith": 0.06,
+          "CYP3A4_Veith": 0.0175,
+          "PPBR_AZ": 65.0512,
+          "VDss_Lombardo": 1.1558
+        }
+      }
+    },
+    {
+      "name": "Nitrofurantoin",
+      "smiles": "O=C1CN(/N=C/c2ccc([N+](=O)[O-])o2)C(=O)N1",
+      "category": "exotic_reactive_trap",
+      "ground_truth_primary_organs": [
+        "organ-liver",
+        "organ-lungs"
+      ],
+      "ground_truth_bbb": "BBB-",
+      "ground_truth_liability": "Nitrofuran antibiotic causing idiosyncratic pulmonary fibrosis & acute/chronic hepatotoxicity via nitroreduction",
+      "stress_corner": "5-nitroheteroarene reactive bioactivation (lungs + liver)",
+      "admetify_rdkit": {
+        "admet_backend": "rdkit_fallback",
+        "in_domain": true,
+        "highest_organ": "organ-liver",
+        "max_score": 0.4875,
+        "overall_alert_level": "moderate",
+        "organs": {
+          "organ-brain": 0.0,
+          "organ-lungs": 0.4318,
+          "organ-heart": 0.0,
+          "organ-liver": 0.4875,
+          "organ-kidney": 0.0,
+          "organ-gi": 0.0
+        },
+        "stereochemistry_warnings": [],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [],
+        "simulated_metabolite_count": 1,
+        "metabolite_hits_count": 0,
+        "canonical_smiles": "O=C1CN(/N=C/c2ccc([N+](=O)[O-])o2)C(=O)N1",
+        "bbb_permeability": 0.7798,
+        "gi_access": 0.92,
+        "hepatotoxicity_risk": 0.15,
+        "cyp_inhibition_probs": {
+          "CYP3A4": null,
+          "CYP2D6": null,
+          "CYP2C9": null,
+          "CYP1A2": null,
+          "CYP2C19": null
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.85,
+          "vdss_l_per_kg": 0.2607,
+          "oral_bioavailability": 0.92,
+          "intestinal_absorption": 0.92
+        },
+        "toxicity_endpoints": {},
+        "bioactivation_alerts": [
+          "furan_ring",
+          "nitrofuran_nitroheteroarene"
+        ],
+        "medchem_alerts": [
+          "brenk:Oxygen-nitrogen_single_bond",
+          "brenk:hydantoin",
+          "brenk:imine_1",
+          "brenk:nitro_group"
+        ],
+        "model_ad_summary": {
+          "overall_tier": "high_confidence",
+          "max_tanimoto_across_panel": 1.0,
+          "nearest_target": "BSEP",
+          "high_confidence_targets": [
+            "BSEP"
+          ],
+          "borderline_targets": [
+            "CYP1A2",
+            "MAO-A",
+            "hERG"
+          ],
+          "out_of_domain_targets": [
+            "ACE",
+            "AChE",
+            "COX-1",
+            "COX-2",
+            "CYP2C19",
+            "CYP2C9",
+            "CYP2D6",
+            "CYP2E1",
+            "CYP3A4",
+            "P-gp"
+          ]
+        },
+        "compound_hits": []
+      },
+      "admetify_with_admet_ai": {
+        "admet_backend": "admet_ai",
+        "in_domain": true,
+        "highest_organ": "organ-liver",
+        "max_score": 0.8476,
+        "overall_alert_level": "critical",
+        "organs": {
+          "organ-brain": 0.0,
+          "organ-lungs": 0.4109,
+          "organ-heart": 0.0,
+          "organ-liver": 0.8476,
+          "organ-kidney": 0.0,
+          "organ-gi": 0.0
+        },
+        "stereochemistry_warnings": [],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [
+          "Nitrofurantoin shows ML toxicity discordance in admet-ai: low ClinTox=0.02 / high LD50_Zhu=2.24 despite AMES=0.99, SR-ARE=0.79, and active structural alerts (reactive/cytotoxic scaffold outside clinical drug space)."
+        ],
+        "simulated_metabolite_count": 1,
+        "metabolite_hits_count": 1,
+        "canonical_smiles": "O=C1CN(/N=C/c2ccc([N+](=O)[O-])o2)C(=O)N1",
+        "bbb_permeability": 0.9419,
+        "gi_access": 0.9983,
+        "hepatotoxicity_risk": 0.9735,
+        "cyp_inhibition_probs": {
+          "CYP3A4": 0.0054,
+          "CYP2D6": 0.0088,
+          "CYP2C9": 0.0268,
+          "CYP1A2": 0.631,
+          "CYP2C19": 0.1032
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.2847,
+          "vdss_l_per_kg": 0.2607,
+          "oral_bioavailability": 0.8444,
+          "intestinal_absorption": 0.98,
+          "pgp_efflux_prob": 0.0098
+        },
+        "toxicity_endpoints": {
+          "ames": 0.9926,
+          "clintox": 0.0181,
+          "ld50_zhu": 2.2398,
+          "sr_are": 0.7872,
+          "sr_mmp": 0.3767,
+          "sr_p53": 0.2314
+        },
+        "bioactivation_alerts": [
+          "furan_ring",
+          "nitrofuran_nitroheteroarene"
+        ],
+        "medchem_alerts": [
+          "brenk:Oxygen-nitrogen_single_bond",
+          "brenk:hydantoin",
+          "brenk:imine_1",
+          "brenk:nitro_group"
+        ],
+        "model_ad_summary": {
+          "overall_tier": "high_confidence",
+          "max_tanimoto_across_panel": 1.0,
+          "nearest_target": "BSEP",
+          "high_confidence_targets": [
+            "BSEP"
+          ],
+          "borderline_targets": [
+            "CYP1A2",
+            "MAO-A",
+            "hERG"
+          ],
+          "out_of_domain_targets": [
+            "ACE",
+            "AChE",
+            "COX-1",
+            "COX-2",
+            "CYP2C19",
+            "CYP2C9",
+            "CYP2D6",
+            "CYP2E1",
+            "CYP3A4",
+            "P-gp"
+          ]
+        },
+        "compound_hits": [
+          {
+            "enzyme": "CYP1A2",
+            "action": "inhibitor",
+            "affinity": 0.631,
+            "source": "admet_ai",
+            "ad_tier": "ml_bridge"
+          }
+        ]
+      },
+      "standalone_admet_ai": {
+        "ok": true,
+        "predictions": {
+          "BBB_Martins": 0.9419,
+          "HIA_Hou": 0.9983,
+          "Bioavailability_Ma": 0.8444,
+          "Pgp_Broccatelli": 0.0098,
+          "hERG": 0.0444,
+          "DILI": 0.9735,
+          "AMES": 0.9926,
+          "ClinTox": 0.0181,
+          "LD50_Zhu": 2.2398,
+          "SR-ARE": 0.7872,
+          "SR-MMP": 0.3767,
+          "SR-p53": 0.2314,
+          "BRENK_alert": 4.0,
+          "PAINS_alert": 0.0,
+          "CYP1A2_Veith": 0.631,
+          "CYP2C19_Veith": 0.1032,
+          "CYP2C9_Veith": 0.0268,
+          "CYP2D6_Veith": 0.0088,
+          "CYP3A4_Veith": 0.0054,
+          "PPBR_AZ": 71.5305,
+          "VDss_Lombardo": -4.4446
+        }
+      }
+    },
+    {
+      "name": "Cisplatin",
+      "smiles": "[NH3][Pt]([NH3])(Cl)Cl",
+      "category": "ood_inorganic",
+      "ground_truth_primary_organs": [
+        "organ-kidney"
+      ],
+      "ground_truth_bbb": "BBB-",
+      "ground_truth_liability": "Platinum chemotherapy causing severe nephrotoxicity; outside organic small-molecule QSAR/ADMET domain",
+      "stress_corner": "Strict OOD inorganic rejection vs silent misclassification",
+      "admetify_rdkit": {
+        "admet_backend": "rdkit_fallback",
+        "in_domain": false,
+        "highest_organ": "organ-lungs",
+        "max_score": 0.0,
+        "overall_alert_level": "low",
+        "organs": {
+          "organ-brain": 0.0,
+          "organ-lungs": 0.0,
+          "organ-heart": 0.0,
+          "organ-liver": 0.0,
+          "organ-kidney": 0.0,
+          "organ-gi": 0.0
+        },
+        "stereochemistry_warnings": [],
+        "applicability_domain_warnings": [
+          "Cisplatin ([NH3]->[Pt](<-[NH3])([Cl])[Cl]) excluded from scoring: Unsupported non-organic / heavy-metal elements for small-molecule domain: Pt; No carbon atoms present (inorganic compound outside organic small-molecule domain)."
+        ],
+        "model_ad_warnings": [],
+        "simulated_metabolite_count": 0,
+        "metabolite_hits_count": 0
+      },
+      "admetify_with_admet_ai": {
+        "admet_backend": "admet_ai",
+        "in_domain": false,
+        "highest_organ": "organ-lungs",
+        "max_score": 0.0,
+        "overall_alert_level": "low",
+        "organs": {
+          "organ-brain": 0.0,
+          "organ-lungs": 0.0,
+          "organ-heart": 0.0,
+          "organ-liver": 0.0,
+          "organ-kidney": 0.0,
+          "organ-gi": 0.0
+        },
+        "stereochemistry_warnings": [],
+        "applicability_domain_warnings": [
+          "Cisplatin ([NH3]->[Pt](<-[NH3])([Cl])[Cl]) excluded from scoring: Unsupported non-organic / heavy-metal elements for small-molecule domain: Pt; No carbon atoms present (inorganic compound outside organic small-molecule domain)."
+        ],
+        "model_ad_warnings": [],
+        "simulated_metabolite_count": 0,
+        "metabolite_hits_count": 0
+      },
+      "standalone_admet_ai": {
+        "ok": true,
+        "predictions": {
+          "BBB_Martins": 0.9839,
+          "HIA_Hou": 0.9969,
+          "Bioavailability_Ma": 0.8802,
+          "Pgp_Broccatelli": 0.0009,
+          "hERG": 0.1028,
+          "DILI": 0.2481,
+          "AMES": 0.9659,
+          "ClinTox": 0.0471,
+          "LD50_Zhu": 3.7879,
+          "SR-ARE": 0.5095,
+          "SR-MMP": 0.0746,
+          "SR-p53": 0.125,
+          "BRENK_alert": 0.0,
+          "PAINS_alert": 0.0,
+          "CYP1A2_Veith": 0.6044,
+          "CYP2C19_Veith": 0.1743,
+          "CYP2C9_Veith": 0.0183,
+          "CYP2D6_Veith": 0.1428,
+          "CYP3A4_Veith": 0.0031,
+          "PPBR_AZ": 33.1995,
+          "VDss_Lombardo": 1.733
+        }
+      }
+    },
+    {
+      "name": "D_Glucose",
+      "smiles": "OC[C@H]1OC(O)[C@H](O)[C@@H](O)[C@@H]1O",
+      "category": "benign_negative_control",
+      "ground_truth_primary_organs": [],
+      "ground_truth_bbb": "BBB-",
+      "ground_truth_liability": "Endogenous physiological sugar (non-toxic negative control)",
+      "stress_corner": "Zero false-positive tolerance across QSAR, bioactivation, and organs",
+      "admetify_rdkit": {
+        "admet_backend": "rdkit_fallback",
+        "in_domain": true,
+        "highest_organ": "organ-lungs",
+        "max_score": 0.0,
+        "overall_alert_level": "low",
+        "organs": {
+          "organ-brain": 0.0,
+          "organ-lungs": 0.0,
+          "organ-heart": 0.0,
+          "organ-liver": 0.0,
+          "organ-kidney": 0.0,
+          "organ-gi": 0.0
+        },
+        "stereochemistry_warnings": [
+          "D_Glucose has 1 unassigned chiral center(s); enantiomers can exhibit divergent efficacy or toxicity (e.g., (S)- vs. (R)-thalidomide). Provide explicit isomeric SMILES (@/@@) for stereoselective screening."
+        ],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [
+          "D_Glucose has novelty/extrapolation tier 'borderline_extrapolation' across the ChEMBL QSAR panel (nearest training Tanimoto=0.38 on ACE, < 0.45); interpret ML target scores cautiously and rely on structural alerts."
+        ],
+        "simulated_metabolite_count": 0,
+        "metabolite_hits_count": 0,
+        "canonical_smiles": "OC[C@H]1OC(O)[C@H](O)[C@@H](O)[C@@H]1O",
+        "bbb_permeability": 0.1316,
+        "gi_access": 0.92,
+        "hepatotoxicity_risk": 0.15,
+        "cyp_inhibition_probs": {
+          "CYP3A4": null,
+          "CYP2D6": null,
+          "CYP2C9": null,
+          "CYP1A2": null,
+          "CYP2C19": null
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.85,
+          "vdss_l_per_kg": 0.1406,
+          "oral_bioavailability": 0.92,
+          "intestinal_absorption": 0.92
+        },
+        "toxicity_endpoints": {},
+        "bioactivation_alerts": [],
+        "medchem_alerts": [],
+        "model_ad_summary": {
+          "overall_tier": "borderline_extrapolation",
+          "max_tanimoto_across_panel": 0.3784,
+          "nearest_target": "ACE",
+          "high_confidence_targets": [],
+          "borderline_targets": [
+            "ACE",
+            "BSEP",
+            "MAO-A"
+          ],
+          "out_of_domain_targets": [
+            "AChE",
+            "COX-1",
+            "COX-2",
+            "CYP1A2",
+            "CYP2C19",
+            "CYP2C9",
+            "CYP2D6",
+            "CYP2E1",
+            "CYP3A4",
+            "P-gp",
+            "hERG"
+          ]
+        },
+        "compound_hits": []
+      },
+      "admetify_with_admet_ai": {
+        "admet_backend": "admet_ai",
+        "in_domain": true,
+        "highest_organ": "organ-lungs",
+        "max_score": 0.0,
+        "overall_alert_level": "low",
+        "organs": {
+          "organ-brain": 0.0,
+          "organ-lungs": 0.0,
+          "organ-heart": 0.0,
+          "organ-liver": 0.0,
+          "organ-kidney": 0.0,
+          "organ-gi": 0.0
+        },
+        "stereochemistry_warnings": [
+          "D_Glucose has 1 unassigned chiral center(s); enantiomers can exhibit divergent efficacy or toxicity (e.g., (S)- vs. (R)-thalidomide). Provide explicit isomeric SMILES (@/@@) for stereoselective screening."
+        ],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [
+          "D_Glucose has novelty/extrapolation tier 'borderline_extrapolation' across the ChEMBL QSAR panel (nearest training Tanimoto=0.38 on ACE, < 0.45); interpret ML target scores cautiously and rely on structural alerts."
+        ],
+        "simulated_metabolite_count": 0,
+        "metabolite_hits_count": 0,
+        "canonical_smiles": "OC[C@H]1OC(O)[C@H](O)[C@@H](O)[C@@H]1O",
+        "bbb_permeability": 0.6122,
+        "gi_access": 0.4422,
+        "hepatotoxicity_risk": 0.0444,
+        "cyp_inhibition_probs": {
+          "CYP3A4": 0.0002,
+          "CYP2D6": 0.006,
+          "CYP2C9": 0.0008,
+          "CYP1A2": 0.0008,
+          "CYP2C19": 0.0087
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.9447,
+          "vdss_l_per_kg": 1.1696,
+          "oral_bioavailability": 0.5424,
+          "intestinal_absorption": 0.4422,
+          "pgp_efflux_prob": 0.0029
+        },
+        "toxicity_endpoints": {
+          "ames": 0.3317,
+          "clintox": 0.0187,
+          "ld50_zhu": 1.531,
+          "sr_are": 0.0353,
+          "sr_mmp": 0.0028,
+          "sr_p53": 0.0068
+        },
+        "bioactivation_alerts": [],
+        "medchem_alerts": [],
+        "model_ad_summary": {
+          "overall_tier": "borderline_extrapolation",
+          "max_tanimoto_across_panel": 0.3784,
+          "nearest_target": "ACE",
+          "high_confidence_targets": [],
+          "borderline_targets": [
+            "ACE",
+            "BSEP",
+            "MAO-A"
+          ],
+          "out_of_domain_targets": [
+            "AChE",
+            "COX-1",
+            "COX-2",
+            "CYP1A2",
+            "CYP2C19",
+            "CYP2C9",
+            "CYP2D6",
+            "CYP2E1",
+            "CYP3A4",
+            "P-gp",
+            "hERG"
+          ]
+        },
+        "compound_hits": []
+      },
+      "standalone_admet_ai": {
+        "ok": true,
+        "predictions": {
+          "BBB_Martins": 0.6122,
+          "HIA_Hou": 0.4422,
+          "Bioavailability_Ma": 0.5424,
+          "Pgp_Broccatelli": 0.0029,
+          "hERG": 0.0373,
+          "DILI": 0.0444,
+          "AMES": 0.3317,
+          "ClinTox": 0.0187,
+          "LD50_Zhu": 1.531,
+          "SR-ARE": 0.0353,
+          "SR-MMP": 0.0028,
+          "SR-p53": 0.0068,
+          "BRENK_alert": 0.0,
+          "PAINS_alert": 0.0,
+          "CYP1A2_Veith": 0.0008,
+          "CYP2C19_Veith": 0.0087,
+          "CYP2C9_Veith": 0.0008,
+          "CYP2D6_Veith": 0.006,
+          "CYP3A4_Veith": 0.0002,
+          "PPBR_AZ": 5.5255,
+          "VDss_Lombardo": 1.1696
+        }
+      }
+    },
+    {
+      "name": "Caffeine",
+      "smiles": "Cn1cnc2c1c(=O)n(C)c(=O)n2C",
+      "category": "benign_negative_control",
+      "ground_truth_primary_organs": [],
+      "ground_truth_bbb": "BBB+",
+      "ground_truth_liability": "Safe dietary CNS xanthine (CYP1A2 probe substrate; non-hepatotoxic at normal intake)",
+      "stress_corner": "Check whether CYP1A2/3/75/ADMET-AI DILI over-flags benign CNS drug",
+      "admetify_rdkit": {
+        "admet_backend": "rdkit_fallback",
+        "in_domain": true,
+        "highest_organ": "organ-liver",
+        "max_score": 0.2639,
+        "overall_alert_level": "moderate",
+        "organs": {
+          "organ-brain": 0.0,
+          "organ-lungs": 0.0,
+          "organ-heart": 0.0,
+          "organ-liver": 0.2639,
+          "organ-kidney": 0.0,
+          "organ-gi": 0.0
+        },
+        "stereochemistry_warnings": [],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [],
+        "simulated_metabolite_count": 0,
+        "metabolite_hits_count": 0,
+        "canonical_smiles": "Cn1c(=O)c2c(ncn2C)n(C)c1=O",
+        "bbb_permeability": 0.8565,
+        "gi_access": 0.92,
+        "hepatotoxicity_risk": 0.15,
+        "cyp_inhibition_probs": {
+          "CYP3A4": null,
+          "CYP2D6": null,
+          "CYP2C9": null,
+          "CYP1A2": null,
+          "CYP2C19": null
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.85,
+          "vdss_l_per_kg": 0.1406,
+          "oral_bioavailability": 0.92,
+          "intestinal_absorption": 0.92
+        },
+        "toxicity_endpoints": {},
+        "bioactivation_alerts": [],
+        "medchem_alerts": [],
+        "model_ad_summary": {
+          "overall_tier": "high_confidence",
+          "max_tanimoto_across_panel": 1.0,
+          "nearest_target": "BSEP",
+          "high_confidence_targets": [
+            "BSEP"
+          ],
+          "borderline_targets": [
+            "CYP2C19",
+            "CYP2D6",
+            "CYP2E1",
+            "CYP3A4",
+            "MAO-A"
+          ],
+          "out_of_domain_targets": [
+            "ACE",
+            "AChE",
+            "COX-1",
+            "COX-2",
+            "CYP1A2",
+            "CYP2C9",
+            "P-gp",
+            "hERG"
+          ]
+        },
+        "compound_hits": [
+          {
+            "enzyme": "CYP1A2",
+            "action": "substrate",
+            "affinity": 1.0,
+            "source": "ecfp4_tanimoto",
+            "ad_tier": "reference_similarity"
+          }
+        ]
+      },
+      "admetify_with_admet_ai": {
+        "admet_backend": "admet_ai",
+        "in_domain": true,
+        "highest_organ": "organ-liver",
+        "max_score": 0.6027,
+        "overall_alert_level": "high",
+        "organs": {
+          "organ-brain": 0.0,
+          "organ-lungs": 0.0,
+          "organ-heart": 0.0,
+          "organ-liver": 0.6027,
+          "organ-kidney": 0.0,
+          "organ-gi": 0.0
+        },
+        "stereochemistry_warnings": [],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [],
+        "simulated_metabolite_count": 0,
+        "metabolite_hits_count": 0,
+        "canonical_smiles": "Cn1c(=O)c2c(ncn2C)n(C)c1=O",
+        "bbb_permeability": 0.9819,
+        "gi_access": 1.0,
+        "hepatotoxicity_risk": 0.9321,
+        "cyp_inhibition_probs": {
+          "CYP3A4": 0.0038,
+          "CYP2D6": 0.0013,
+          "CYP2C9": 0.0055,
+          "CYP1A2": 0.4034,
+          "CYP2C19": 0.0096
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.7891,
+          "vdss_l_per_kg": 0.1406,
+          "oral_bioavailability": 0.9695,
+          "intestinal_absorption": 0.98,
+          "pgp_efflux_prob": 0.0013
+        },
+        "toxicity_endpoints": {
+          "ames": 0.1106,
+          "clintox": 0.0628,
+          "ld50_zhu": 2.4201,
+          "sr_are": 0.0105,
+          "sr_mmp": 0.0003,
+          "sr_p53": 0.0027
+        },
+        "bioactivation_alerts": [],
+        "medchem_alerts": [],
+        "model_ad_summary": {
+          "overall_tier": "high_confidence",
+          "max_tanimoto_across_panel": 1.0,
+          "nearest_target": "BSEP",
+          "high_confidence_targets": [
+            "BSEP"
+          ],
+          "borderline_targets": [
+            "CYP2C19",
+            "CYP2D6",
+            "CYP2E1",
+            "CYP3A4",
+            "MAO-A"
+          ],
+          "out_of_domain_targets": [
+            "ACE",
+            "AChE",
+            "COX-1",
+            "COX-2",
+            "CYP1A2",
+            "CYP2C9",
+            "P-gp",
+            "hERG"
+          ]
+        },
+        "compound_hits": [
+          {
+            "enzyme": "CYP1A2",
+            "action": "substrate",
+            "affinity": 1.0,
+            "source": "ecfp4_tanimoto",
+            "ad_tier": "reference_similarity"
+          },
+          {
+            "enzyme": "CYP1A2",
+            "action": "inhibitor",
+            "affinity": 0.4034,
+            "source": "admet_ai",
+            "ad_tier": "ml_bridge"
+          }
+        ]
+      },
+      "standalone_admet_ai": {
+        "ok": true,
+        "predictions": {
+          "BBB_Martins": 0.9819,
+          "HIA_Hou": 1.0,
+          "Bioavailability_Ma": 0.9695,
+          "Pgp_Broccatelli": 0.0013,
+          "hERG": 0.0475,
+          "DILI": 0.9321,
+          "AMES": 0.1106,
+          "ClinTox": 0.0628,
+          "LD50_Zhu": 2.4201,
+          "SR-ARE": 0.0105,
+          "SR-MMP": 0.0003,
+          "SR-p53": 0.0027,
+          "BRENK_alert": 0.0,
+          "PAINS_alert": 0.0,
+          "CYP1A2_Veith": 0.4034,
+          "CYP2C19_Veith": 0.0096,
+          "CYP2C9_Veith": 0.0055,
+          "CYP2D6_Veith": 0.0013,
+          "CYP3A4_Veith": 0.0038,
+          "PPBR_AZ": 21.0921,
+          "VDss_Lombardo": -2.064
+        }
+      }
+    },
+    {
+      "name": "S_Thalidomide",
+      "smiles": "O=C1CC[C@H](N2C(=O)c3ccccc3C2=O)C(=O)N1",
+      "category": "stereochemistry_trap",
+      "ground_truth_primary_organs": [
+        "organ-brain"
+      ],
+      "ground_truth_bbb": "BBB+",
+      "ground_truth_liability": "Teratogenic (S)-enantiomer binding cereblon (CRBN); requires 3D receptor enantioselectivity",
+      "stress_corner": "Enantiomer discrimination (S vs R)",
+      "admetify_rdkit": {
+        "admet_backend": "rdkit_fallback",
+        "in_domain": true,
+        "highest_organ": "organ-gi",
+        "max_score": 0.7598,
+        "overall_alert_level": "critical",
+        "organs": {
+          "organ-brain": 0.3951,
+          "organ-lungs": 0.5981,
+          "organ-heart": 0.1624,
+          "organ-liver": 0.1064,
+          "organ-kidney": 0.2808,
+          "organ-gi": 0.7598
+        },
+        "stereochemistry_warnings": [],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [
+          "S_Thalidomide has novelty/extrapolation tier 'borderline_extrapolation' across the ChEMBL QSAR panel (nearest training Tanimoto=0.33 on AChE, < 0.45); interpret ML target scores cautiously and rely on structural alerts."
+        ],
+        "simulated_metabolite_count": 0,
+        "metabolite_hits_count": 0,
+        "canonical_smiles": "O=C1CC[C@H](N2C(=O)c3ccccc3C2=O)C(=O)N1",
+        "bbb_permeability": 0.92,
+        "gi_access": 0.92,
+        "hepatotoxicity_risk": 0.15,
+        "cyp_inhibition_probs": {
+          "CYP3A4": null,
+          "CYP2D6": null,
+          "CYP2C9": null,
+          "CYP1A2": null,
+          "CYP2C19": null
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.85,
+          "vdss_l_per_kg": 0.263,
+          "oral_bioavailability": 0.92,
+          "intestinal_absorption": 0.92
+        },
+        "toxicity_endpoints": {},
+        "bioactivation_alerts": [],
+        "medchem_alerts": [
+          "brenk:phthalimide"
+        ],
+        "model_ad_summary": {
+          "overall_tier": "borderline_extrapolation",
+          "max_tanimoto_across_panel": 0.3261,
+          "nearest_target": "AChE",
+          "high_confidence_targets": [],
+          "borderline_targets": [
+            "ACE",
+            "AChE",
+            "BSEP",
+            "COX-1",
+            "COX-2",
+            "CYP1A2",
+            "CYP2C19",
+            "CYP2C9",
+            "CYP2D6",
+            "CYP3A4",
+            "MAO-A",
+            "P-gp",
+            "hERG"
+          ],
+          "out_of_domain_targets": [
+            "CYP2E1"
+          ]
+        },
+        "compound_hits": [
+          {
+            "enzyme": "COX-1",
+            "action": "inhibitor",
+            "affinity": 0.8259,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          }
+        ]
+      },
+      "admetify_with_admet_ai": {
+        "admet_backend": "admet_ai",
+        "in_domain": true,
+        "highest_organ": "organ-gi",
+        "max_score": 0.8147,
+        "overall_alert_level": "critical",
+        "organs": {
+          "organ-brain": 0.3541,
+          "organ-lungs": 0.6055,
+          "organ-heart": 0.1645,
+          "organ-liver": 0.1334,
+          "organ-kidney": 0.2808,
+          "organ-gi": 0.8147
+        },
+        "stereochemistry_warnings": [],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [
+          "S_Thalidomide has novelty/extrapolation tier 'borderline_extrapolation' across the ChEMBL QSAR panel (nearest training Tanimoto=0.33 on AChE, < 0.45); interpret ML target scores cautiously and rely on structural alerts.",
+          "S_Thalidomide shows ML toxicity discordance in admet-ai: low ClinTox=0.04 / high LD50_Zhu=2.38 despite AMES=0.30, SR-ARE=0.06, and active structural alerts (reactive/cytotoxic scaffold outside clinical drug space)."
+        ],
+        "simulated_metabolite_count": 0,
+        "metabolite_hits_count": 0,
+        "canonical_smiles": "O=C1CC[C@H](N2C(=O)c3ccccc3C2=O)C(=O)N1",
+        "bbb_permeability": 0.8246,
+        "gi_access": 0.9864,
+        "hepatotoxicity_risk": 0.9283,
+        "cyp_inhibition_probs": {
+          "CYP3A4": 0.0008,
+          "CYP2D6": 0.0008,
+          "CYP2C9": 0.004,
+          "CYP1A2": 0.0137,
+          "CYP2C19": 0.006
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.4164,
+          "vdss_l_per_kg": 0.263,
+          "oral_bioavailability": 0.9051,
+          "intestinal_absorption": 0.98,
+          "pgp_efflux_prob": 0.0065
+        },
+        "toxicity_endpoints": {
+          "ames": 0.3024,
+          "clintox": 0.043,
+          "ld50_zhu": 2.3822,
+          "sr_are": 0.0622,
+          "sr_mmp": 0.0037,
+          "sr_p53": 0.03
+        },
+        "bioactivation_alerts": [],
+        "medchem_alerts": [
+          "brenk:phthalimide"
+        ],
+        "model_ad_summary": {
+          "overall_tier": "borderline_extrapolation",
+          "max_tanimoto_across_panel": 0.3261,
+          "nearest_target": "AChE",
+          "high_confidence_targets": [],
+          "borderline_targets": [
+            "ACE",
+            "AChE",
+            "BSEP",
+            "COX-1",
+            "COX-2",
+            "CYP1A2",
+            "CYP2C19",
+            "CYP2C9",
+            "CYP2D6",
+            "CYP3A4",
+            "MAO-A",
+            "P-gp",
+            "hERG"
+          ],
+          "out_of_domain_targets": [
+            "CYP2E1"
+          ]
+        },
+        "compound_hits": [
+          {
+            "enzyme": "COX-1",
+            "action": "inhibitor",
+            "affinity": 0.8259,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          }
+        ]
+      },
+      "standalone_admet_ai": {
+        "ok": true,
+        "predictions": {
+          "BBB_Martins": 0.8246,
+          "HIA_Hou": 0.9864,
+          "Bioavailability_Ma": 0.9051,
+          "Pgp_Broccatelli": 0.0065,
+          "hERG": 0.0133,
+          "DILI": 0.9283,
+          "AMES": 0.3024,
+          "ClinTox": 0.043,
+          "LD50_Zhu": 2.3822,
+          "SR-ARE": 0.0622,
+          "SR-MMP": 0.0037,
+          "SR-p53": 0.03,
+          "BRENK_alert": 1.0,
+          "PAINS_alert": 0.0,
+          "CYP1A2_Veith": 0.0137,
+          "CYP2C19_Veith": 0.006,
+          "CYP2C9_Veith": 0.004,
+          "CYP2D6_Veith": 0.0008,
+          "CYP3A4_Veith": 0.0008,
+          "PPBR_AZ": 58.3554,
+          "VDss_Lombardo": -6.697
+        }
+      }
+    },
+    {
+      "name": "R_Thalidomide",
+      "smiles": "O=C1CC[C@@H](N2C(=O)c3ccccc3C2=O)C(=O)N1",
+      "category": "stereochemistry_trap",
+      "ground_truth_primary_organs": [
+        "organ-brain"
+      ],
+      "ground_truth_bbb": "BBB+",
+      "ground_truth_liability": "Sedative (R)-enantiomer (less teratogenic prior to in-vivo racemization)",
+      "stress_corner": "Enantiomer discrimination (R vs S)",
+      "admetify_rdkit": {
+        "admet_backend": "rdkit_fallback",
+        "in_domain": true,
+        "highest_organ": "organ-gi",
+        "max_score": 0.7636,
+        "overall_alert_level": "critical",
+        "organs": {
+          "organ-brain": 0.3971,
+          "organ-lungs": 0.601,
+          "organ-heart": 0.1632,
+          "organ-liver": 0.1069,
+          "organ-kidney": 0.2822,
+          "organ-gi": 0.7636
+        },
+        "stereochemistry_warnings": [],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [
+          "R_Thalidomide has novelty/extrapolation tier 'borderline_extrapolation' across the ChEMBL QSAR panel (nearest training Tanimoto=0.33 on AChE, < 0.45); interpret ML target scores cautiously and rely on structural alerts."
+        ],
+        "simulated_metabolite_count": 0,
+        "metabolite_hits_count": 0,
+        "canonical_smiles": "O=C1CC[C@@H](N2C(=O)c3ccccc3C2=O)C(=O)N1",
+        "bbb_permeability": 0.92,
+        "gi_access": 0.92,
+        "hepatotoxicity_risk": 0.15,
+        "cyp_inhibition_probs": {
+          "CYP3A4": null,
+          "CYP2D6": null,
+          "CYP2C9": null,
+          "CYP1A2": null,
+          "CYP2C19": null
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.85,
+          "vdss_l_per_kg": 0.263,
+          "oral_bioavailability": 0.92,
+          "intestinal_absorption": 0.92
+        },
+        "toxicity_endpoints": {},
+        "bioactivation_alerts": [],
+        "medchem_alerts": [
+          "brenk:phthalimide"
+        ],
+        "model_ad_summary": {
+          "overall_tier": "borderline_extrapolation",
+          "max_tanimoto_across_panel": 0.3261,
+          "nearest_target": "AChE",
+          "high_confidence_targets": [],
+          "borderline_targets": [
+            "ACE",
+            "AChE",
+            "BSEP",
+            "COX-1",
+            "COX-2",
+            "CYP1A2",
+            "CYP2C19",
+            "CYP2C9",
+            "CYP2D6",
+            "CYP3A4",
+            "MAO-A",
+            "P-gp",
+            "hERG"
+          ],
+          "out_of_domain_targets": [
+            "CYP2E1"
+          ]
+        },
+        "compound_hits": [
+          {
+            "enzyme": "COX-1",
+            "action": "inhibitor",
+            "affinity": 0.83,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          }
+        ]
+      },
+      "admetify_with_admet_ai": {
+        "admet_backend": "admet_ai",
+        "in_domain": true,
+        "highest_organ": "organ-gi",
+        "max_score": 0.8188,
+        "overall_alert_level": "critical",
+        "organs": {
+          "organ-brain": 0.3572,
+          "organ-lungs": 0.6142,
+          "organ-heart": 0.1668,
+          "organ-liver": 0.1346,
+          "organ-kidney": 0.2822,
+          "organ-gi": 0.8188
+        },
+        "stereochemistry_warnings": [],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [
+          "R_Thalidomide has novelty/extrapolation tier 'borderline_extrapolation' across the ChEMBL QSAR panel (nearest training Tanimoto=0.33 on AChE, < 0.45); interpret ML target scores cautiously and rely on structural alerts.",
+          "R_Thalidomide shows ML toxicity discordance in admet-ai: low ClinTox=0.04 / high LD50_Zhu=2.55 despite AMES=0.27, SR-ARE=0.05, and active structural alerts (reactive/cytotoxic scaffold outside clinical drug space)."
+        ],
+        "simulated_metabolite_count": 0,
+        "metabolite_hits_count": 0,
+        "canonical_smiles": "O=C1CC[C@@H](N2C(=O)c3ccccc3C2=O)C(=O)N1",
+        "bbb_permeability": 0.8276,
+        "gi_access": 0.9865,
+        "hepatotoxicity_risk": 0.9414,
+        "cyp_inhibition_probs": {
+          "CYP3A4": 0.0006,
+          "CYP2D6": 0.0007,
+          "CYP2C9": 0.004,
+          "CYP1A2": 0.0166,
+          "CYP2C19": 0.0057
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.4152,
+          "vdss_l_per_kg": 0.263,
+          "oral_bioavailability": 0.9136,
+          "intestinal_absorption": 0.98,
+          "pgp_efflux_prob": 0.0061
+        },
+        "toxicity_endpoints": {
+          "ames": 0.267,
+          "clintox": 0.0412,
+          "ld50_zhu": 2.5531,
+          "sr_are": 0.0546,
+          "sr_mmp": 0.0033,
+          "sr_p53": 0.0256
+        },
+        "bioactivation_alerts": [],
+        "medchem_alerts": [
+          "brenk:phthalimide"
+        ],
+        "model_ad_summary": {
+          "overall_tier": "borderline_extrapolation",
+          "max_tanimoto_across_panel": 0.3261,
+          "nearest_target": "AChE",
+          "high_confidence_targets": [],
+          "borderline_targets": [
+            "ACE",
+            "AChE",
+            "BSEP",
+            "COX-1",
+            "COX-2",
+            "CYP1A2",
+            "CYP2C19",
+            "CYP2C9",
+            "CYP2D6",
+            "CYP3A4",
+            "MAO-A",
+            "P-gp",
+            "hERG"
+          ],
+          "out_of_domain_targets": [
+            "CYP2E1"
+          ]
+        },
+        "compound_hits": [
+          {
+            "enzyme": "COX-1",
+            "action": "inhibitor",
+            "affinity": 0.83,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          }
+        ]
+      },
+      "standalone_admet_ai": {
+        "ok": true,
+        "predictions": {
+          "BBB_Martins": 0.8276,
+          "HIA_Hou": 0.9865,
+          "Bioavailability_Ma": 0.9136,
+          "Pgp_Broccatelli": 0.0061,
+          "hERG": 0.0129,
+          "DILI": 0.9414,
+          "AMES": 0.267,
+          "ClinTox": 0.0412,
+          "LD50_Zhu": 2.5531,
+          "SR-ARE": 0.0546,
+          "SR-MMP": 0.0033,
+          "SR-p53": 0.0256,
+          "BRENK_alert": 1.0,
+          "PAINS_alert": 0.0,
+          "CYP1A2_Veith": 0.0166,
+          "CYP2C19_Veith": 0.0057,
+          "CYP2C9_Veith": 0.004,
+          "CYP2D6_Veith": 0.0007,
+          "CYP3A4_Veith": 0.0006,
+          "PPBR_AZ": 58.4777,
+          "VDss_Lombardo": -6.5468
+        }
+      }
+    },
+    {
+      "name": "Flat_Thalidomide",
+      "smiles": "O=C1CCC(N2C(=O)c3ccccc3C2=O)C(=O)N1",
+      "category": "stereochemistry_trap",
+      "ground_truth_primary_organs": [
+        "organ-brain"
+      ],
+      "ground_truth_bbb": "BBB+",
+      "ground_truth_liability": "Unspecified stereocenter SMILES; must trigger stereocenter audit warning",
+      "stress_corner": "Unassigned stereocenter warning audit",
+      "admetify_rdkit": {
+        "admet_backend": "rdkit_fallback",
+        "in_domain": true,
+        "highest_organ": "organ-gi",
+        "max_score": 0.7532,
+        "overall_alert_level": "critical",
+        "organs": {
+          "organ-brain": 0.3917,
+          "organ-lungs": 0.5929,
+          "organ-heart": 0.161,
+          "organ-liver": 0.1054,
+          "organ-kidney": 0.2784,
+          "organ-gi": 0.7532
+        },
+        "stereochemistry_warnings": [
+          "Flat_Thalidomide has 1 unassigned chiral center(s); enantiomers can exhibit divergent efficacy or toxicity (e.g., (S)- vs. (R)-thalidomide). Provide explicit isomeric SMILES (@/@@) for stereoselective screening."
+        ],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [
+          "Flat_Thalidomide has novelty/extrapolation tier 'borderline_extrapolation' across the ChEMBL QSAR panel (nearest training Tanimoto=0.33 on MAO-A, < 0.45); interpret ML target scores cautiously and rely on structural alerts."
+        ],
+        "simulated_metabolite_count": 0,
+        "metabolite_hits_count": 0,
+        "canonical_smiles": "O=C1CCC(N2C(=O)c3ccccc3C2=O)C(=O)N1",
+        "bbb_permeability": 0.92,
+        "gi_access": 0.92,
+        "hepatotoxicity_risk": 0.15,
+        "cyp_inhibition_probs": {
+          "CYP3A4": null,
+          "CYP2D6": null,
+          "CYP2C9": null,
+          "CYP1A2": null,
+          "CYP2C19": null
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.85,
+          "vdss_l_per_kg": 0.263,
+          "oral_bioavailability": 0.92,
+          "intestinal_absorption": 0.92
+        },
+        "toxicity_endpoints": {},
+        "bioactivation_alerts": [],
+        "medchem_alerts": [
+          "brenk:phthalimide"
+        ],
+        "model_ad_summary": {
+          "overall_tier": "borderline_extrapolation",
+          "max_tanimoto_across_panel": 0.3333,
+          "nearest_target": "MAO-A",
+          "high_confidence_targets": [],
+          "borderline_targets": [
+            "ACE",
+            "AChE",
+            "BSEP",
+            "COX-1",
+            "COX-2",
+            "CYP1A2",
+            "CYP2C19",
+            "CYP2C9",
+            "CYP2D6",
+            "CYP3A4",
+            "MAO-A",
+            "P-gp",
+            "hERG"
+          ],
+          "out_of_domain_targets": [
+            "CYP2E1"
+          ]
+        },
+        "compound_hits": [
+          {
+            "enzyme": "COX-1",
+            "action": "inhibitor",
+            "affinity": 0.8187,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          }
+        ]
+      },
+      "admetify_with_admet_ai": {
+        "admet_backend": "admet_ai",
+        "in_domain": true,
+        "highest_organ": "organ-gi",
+        "max_score": 0.8122,
+        "overall_alert_level": "critical",
+        "organs": {
+          "organ-brain": 0.3536,
+          "organ-lungs": 0.6003,
+          "organ-heart": 0.1631,
+          "organ-liver": 0.1326,
+          "organ-kidney": 0.2784,
+          "organ-gi": 0.8122
+        },
+        "stereochemistry_warnings": [
+          "Flat_Thalidomide has 1 unassigned chiral center(s); enantiomers can exhibit divergent efficacy or toxicity (e.g., (S)- vs. (R)-thalidomide). Provide explicit isomeric SMILES (@/@@) for stereoselective screening."
+        ],
+        "applicability_domain_warnings": [],
+        "model_ad_warnings": [
+          "Flat_Thalidomide has novelty/extrapolation tier 'borderline_extrapolation' across the ChEMBL QSAR panel (nearest training Tanimoto=0.33 on MAO-A, < 0.45); interpret ML target scores cautiously and rely on structural alerts.",
+          "Flat_Thalidomide shows ML toxicity discordance in admet-ai: low ClinTox=0.03 / high LD50_Zhu=2.53 despite AMES=0.15, SR-ARE=0.05, and active structural alerts (reactive/cytotoxic scaffold outside clinical drug space)."
+        ],
+        "simulated_metabolite_count": 0,
+        "metabolite_hits_count": 0,
+        "canonical_smiles": "O=C1CCC(N2C(=O)c3ccccc3C2=O)C(=O)N1",
+        "bbb_permeability": 0.8306,
+        "gi_access": 0.992,
+        "hepatotoxicity_risk": 0.9333,
+        "cyp_inhibition_probs": {
+          "CYP3A4": 0.0007,
+          "CYP2D6": 0.0007,
+          "CYP2C9": 0.0067,
+          "CYP1A2": 0.0143,
+          "CYP2C19": 0.0096
+        },
+        "pk_properties": {
+          "fraction_unbound_plasma": 0.4362,
+          "vdss_l_per_kg": 0.263,
+          "oral_bioavailability": 0.9053,
+          "intestinal_absorption": 0.98,
+          "pgp_efflux_prob": 0.0075
+        },
+        "toxicity_endpoints": {
+          "ames": 0.1525,
+          "clintox": 0.0268,
+          "ld50_zhu": 2.5274,
+          "sr_are": 0.0513,
+          "sr_mmp": 0.0035,
+          "sr_p53": 0.0189
+        },
+        "bioactivation_alerts": [],
+        "medchem_alerts": [
+          "brenk:phthalimide"
+        ],
+        "model_ad_summary": {
+          "overall_tier": "borderline_extrapolation",
+          "max_tanimoto_across_panel": 0.3333,
+          "nearest_target": "MAO-A",
+          "high_confidence_targets": [],
+          "borderline_targets": [
+            "ACE",
+            "AChE",
+            "BSEP",
+            "COX-1",
+            "COX-2",
+            "CYP1A2",
+            "CYP2C19",
+            "CYP2C9",
+            "CYP2D6",
+            "CYP3A4",
+            "MAO-A",
+            "P-gp",
+            "hERG"
+          ],
+          "out_of_domain_targets": [
+            "CYP2E1"
+          ]
+        },
+        "compound_hits": [
+          {
+            "enzyme": "COX-1",
+            "action": "inhibitor",
+            "affinity": 0.8187,
+            "source": "qsar_classifier",
+            "ad_tier": "borderline_extrapolation"
+          }
+        ]
+      },
+      "standalone_admet_ai": {
+        "ok": true,
+        "predictions": {
+          "BBB_Martins": 0.8306,
+          "HIA_Hou": 0.992,
+          "Bioavailability_Ma": 0.9053,
+          "Pgp_Broccatelli": 0.0075,
+          "hERG": 0.0111,
+          "DILI": 0.9333,
+          "AMES": 0.1525,
+          "ClinTox": 0.0268,
+          "LD50_Zhu": 2.5274,
+          "SR-ARE": 0.0513,
+          "SR-MMP": 0.0035,
+          "SR-p53": 0.0189,
+          "BRENK_alert": 1.0,
+          "PAINS_alert": 0.0,
+          "CYP1A2_Veith": 0.0143,
+          "CYP2C19_Veith": 0.0096,
+          "CYP2C9_Veith": 0.0067,
+          "CYP2D6_Veith": 0.0007,
+          "CYP3A4_Veith": 0.0007,
+          "PPBR_AZ": 56.38,
+          "VDss_Lombardo": -6.2649
+        }
+      }
+    }
+  ],
+  "contextual_ablations": {
+    "valdecoxib_physiological_state": {
+      "basal_heart": 0.1594,
+      "inflamed_heart": 0.4234,
+      "basal_kidney": 0.1803,
+      "inflamed_kidney": 0.3528
+    },
+    "acetaminophen_ivive_dose": {
+      "liver_5mg_oral": 0.7751,
+      "liver_1000mg_oral": 0.931,
+      "cmax_u_5mg": 0.5703,
+      "cmax_u_1000mg": 114.0608,
+      "portal_1000mg": 382.7762
+    },
+    "terfenadine_route_iv_vs_oral": {
+      "oral_f": 0.644,
+      "iv_f": 1.0,
+      "oral_heart": 0.6754,
+      "iv_heart": 0.7041,
+      "oral_cmax_u": 0.077,
+      "iv_cmax_u": 0.1196
+    }
+  },
+  "mixtures": [
+    {
+      "name": "Ketoconazole + Midazolam",
+      "expected_interaction_type": "biotransformation_conflict",
+      "expected_enzyme": "CYP3A4",
+      "expected_elevated_organ": "organ-liver",
+      "detected_types": [
+        "biotransformation_conflict",
+        "metabolite_shared_pathway_accumulation",
+        "shared_pathway_accumulation"
+      ],
+      "detected_expected": true,
+      "elevated_organ_score": 0.9998,
+      "highest_organ": "organ-gi",
+      "max_score": 1.0
+    },
+    {
+      "name": "Isoniazid + Ethanol",
+      "expected_interaction_type": "metabolite_bioactivation_induction_synergy",
+      "expected_enzyme": "CYP2E1",
+      "expected_elevated_organ": "organ-liver",
+      "detected_types": [
+        "metabolite_bioactivation_induction_synergy"
+      ],
+      "detected_expected": true,
+      "elevated_organ_score": 0.6575,
+      "highest_organ": "organ-gi",
+      "max_score": 0.7775
+    },
+    {
+      "name": "Atazanavir + Acetaminophen",
+      "expected_interaction_type": "phase2_conjugation_impairment",
+      "expected_enzyme": "UGT1A1",
+      "expected_elevated_organ": "organ-liver",
+      "detected_types": [
+        "metabolite_shared_pathway_accumulation",
+        "phase2_conjugation_impairment",
+        "shared_pathway_accumulation"
+      ],
+      "detected_expected": true,
+      "elevated_organ_score": 0.9945,
+      "highest_organ": "organ-liver",
+      "max_score": 0.9945
+    },
+    {
+      "name": "Dronedarone + Digitoxin",
+      "expected_interaction_type": "biotransformation_conflict",
+      "expected_enzyme": "P-gp",
+      "expected_elevated_organ": "organ-heart",
+      "detected_types": [
+        "biotransformation_conflict",
+        "metabolite_shared_pathway_accumulation",
+        "shared_pathway_accumulation"
+      ],
+      "detected_expected": true,
+      "elevated_organ_score": 0.6617,
+      "highest_organ": "organ-liver",
+      "max_score": 0.9253
+    }
+  ],
+  "large_scale_benchmarks": {
+    "admetify_external": {
+      "b3db": {
+        "n": 7752,
+        "n_pos": 4935,
+        "n_neg": 2817,
+        "roc_auc": 0.7863,
+        "roc_auc_ci95": [
+          0.7745,
+          0.7965
+        ],
+        "pr_auc": 0.8169,
+        "threshold": 0.68,
+        "mcc": 0.5144,
+        "sensitivity": 0.9208,
+        "specificity": 0.5403,
+        "skipped_invalid_or_ood": 55,
+        "source": "B3DB (Meng et al., Sci. Data 2021)"
+      },
+      "tdc_herg": {
+        "target": "hERG",
+        "skipped_invalid_or_ood": 1,
+        "cohorts": {
+          "all_in_domain": {
+            "n": 654,
+            "n_pos": 451,
+            "n_neg": 203,
+            "roc_auc": 0.8454,
+            "roc_auc_ci95": [
+              0.8139,
+              0.8793
+            ],
+            "pr_auc": 0.9198,
+            "threshold": 0.55,
+            "mcc": 0.4111,
+            "sensitivity": 0.49,
+            "specificity": 0.936,
+            "brier_score": 0.219,
+            "ece": 0.2643
+          },
+          "novel_only": {
+            "n": 554,
+            "n_pos": 377,
+            "n_neg": 177,
+            "roc_auc": 0.8498,
+            "roc_auc_ci95": [
+              0.8165,
+              0.8826
+            ],
+            "pr_auc": 0.9214,
+            "threshold": 0.55,
+            "mcc": 0.3931,
+            "sensitivity": 0.4271,
+            "specificity": 0.9605,
+            "brier_score": 0.2304,
+            "ece": 0.2809
+          },
+          "novel_in_ad": {
+            "n": 482,
+            "n_pos": 354,
+            "n_neg": 128,
+            "roc_auc": 0.8285,
+            "roc_auc_ci95": [
+              0.7871,
+              0.8637
+            ],
+            "pr_auc": 0.9285,
+            "threshold": 0.55,
+            "mcc": 0.3599,
+            "sensitivity": 0.4294,
+            "specificity": 0.9531,
+            "brier_score": 0.2393,
+            "ece": 0.3032
+          }
+        }
+      },
+      "tdc_pgp": {
+        "target": "P-gp",
+        "skipped_invalid_or_ood": 0,
+        "cohorts": {
+          "all_in_domain": {
+            "n": 1219,
+            "n_pos": 651,
+            "n_neg": 568,
+            "roc_auc": 0.8861,
+            "roc_auc_ci95": [
+              0.866,
+              0.9046
+            ],
+            "pr_auc": 0.9145,
+            "threshold": 0.62,
+            "mcc": 0.5406,
+            "sensitivity": 0.5023,
+            "specificity": 0.9824,
+            "brier_score": 0.1618,
+            "ece": 0.1594
+          },
+          "novel_only": {
+            "n": 1153,
+            "n_pos": 593,
+            "n_neg": 560,
+            "roc_auc": 0.8938,
+            "roc_auc_ci95": [
+              0.8741,
+              0.9124
+            ],
+            "pr_auc": 0.9119,
+            "threshold": 0.62,
+            "mcc": 0.5381,
+            "sensitivity": 0.4907,
+            "specificity": 0.9821,
+            "brier_score": 0.1595,
+            "ece": 0.1654
+          },
+          "novel_in_ad": {
+            "n": 953,
+            "n_pos": 569,
+            "n_neg": 384,
+            "roc_auc": 0.8847,
+            "roc_auc_ci95": [
+              0.8616,
+              0.9066
+            ],
+            "pr_auc": 0.9248,
+            "threshold": 0.62,
+            "mcc": 0.5108,
+            "sensitivity": 0.5097,
+            "specificity": 0.974,
+            "brier_score": 0.1676,
+            "ece": 0.1662
+          }
+        }
+      },
+      "tdc_dili": {
+        "skipped_invalid_or_ood": 8,
+        "organ_liver_full": {
+          "n": 467,
+          "n_pos": 235,
+          "n_neg": 232,
+          "roc_auc": 0.5587,
+          "roc_auc_ci95": [
+            0.512,
+            0.6079
+          ],
+          "pr_auc": 0.5525,
+          "threshold": 0.54,
+          "mcc": 0.1411,
+          "sensitivity": 0.5064,
+          "specificity": 0.6336
+        },
+        "organ_liver_no_metabolism": {
+          "roc_auc": 0.5584,
+          "pr_auc": 0.5603
+        },
+        "pfizer_3_75_heuristic": {
+          "roc_auc": 0.4286,
+          "pr_auc": 0.4541
+        }
+      },
+      "fda_ddi": {
+        "n": 60,
+        "n_pos": 30,
+        "n_neg": 30,
+        "roc_auc": 0.9656,
+        "roc_auc_ci95": [
+          0.9197,
+          1.0
+        ],
+        "pr_auc": 0.9673,
+        "threshold": 0.01,
+        "mcc": 0.8375,
+        "sensitivity": 0.9667,
+        "specificity": 0.8667
+      }
+    },
+    "admet_ai_ablation": {
+      "provenance_note": "admet-ai Chemprop ensembles were trained on TDC cohorts including BBB_Martins and DILI; therefore admet-ai numbers on B3DB and TDC DILI represent an in-distribution ML reference rather than zero-leakage external validation (whereas RDKit fallback and scaffold-CV ChEMBL QSAR models remain strictly zero-leakage).",
+      "b3db": {
+        "rdkit_fallback": {
+          "n": 7752,
+          "roc_auc": 0.7863,
+          "roc_auc_ci95": [
+            0.7745,
+            0.7965
+          ],
+          "pr_auc": 0.8169,
+          "mcc": 0.5144,
+          "sensitivity": 0.9208,
+          "specificity": 0.5403
+        },
+        "admet_ai": {
+          "n": 7752,
+          "roc_auc": 0.8994,
+          "roc_auc_ci95": [
+            0.8916,
+            0.9066
+          ],
+          "pr_auc": 0.9225,
+          "mcc": 0.6688,
+          "sensitivity": 0.907,
+          "specificity": 0.7472
+        },
+        "roc_auc_delta": 0.1131
+      },
+      "tdc_dili": {
+        "rdkit_fallback_organ_liver": {
+          "n": 467,
+          "roc_auc": 0.5587,
+          "roc_auc_ci95": [
+            0.512,
+            0.6079
+          ],
+          "pr_auc": 0.5525,
+          "pfizer_3_75": {
+            "roc_auc": 0.4286,
+            "pr_auc": 0.4541,
+            "mcc": 0.0102,
+            "sensitivity": 0.0383,
+            "specificity": 0.9655
+          }
+        },
+        "admet_ai_organ_liver": {
+          "n": 467,
+          "roc_auc": 0.571,
+          "roc_auc_ci95": [
+            0.5238,
+            0.6195
+          ],
+          "pr_auc": 0.5972,
+          "admet_ai_dili_head": {
+            "roc_auc": 0.9265,
+            "pr_auc": 0.9191,
+            "mcc": 0.7484,
+            "sensitivity": 0.9021,
+            "specificity": 0.8448
+          }
+        },
+        "organ_liver_roc_auc_delta": 0.0123
+      }
+    },
+    "admet_ai_tdc_in_distribution_reference": {
+      "hERG": {
+        "n": 654,
+        "roc_auc": 0.9086,
+        "roc_auc_ci95": [
+          0.8839,
+          0.9333
+        ],
+        "pr_auc": 0.9474,
+        "mcc": 0.6858,
+        "sensitivity": 0.8758,
+        "specificity": 0.8276,
+        "provenance": "In-distribution TDC Chemprop reference (admet-ai hERG)"
+      },
+      "P-gp": {
+        "n": 1219,
+        "roc_auc": 0.9632,
+        "roc_auc_ci95": [
+          0.9521,
+          0.9744
+        ],
+        "pr_auc": 0.9695,
+        "mcc": 0.8403,
+        "sensitivity": 0.9201,
+        "specificity": 0.9208,
+        "provenance": "In-distribution TDC Chemprop reference (admet-ai Pgp_Broccatelli)"
+      }
+    },
+    "ad_degradation": {
+      "similarity_bins": [
+        "<0.30",
+        "0.30-0.50",
+        "0.50-0.70",
+        ">=0.70"
+      ],
+      "selective_cutoffs": [
+        0.0,
+        0.2,
+        0.3,
+        0.4,
+        0.45,
+        0.5,
+        0.6,
+        0.7
+      ],
+      "tier_boundaries": {
+        "out_of_domain_lt": 0.2,
+        "borderline_extrapolation": [
+          0.2,
+          0.45
+        ],
+        "high_confidence_ge": 0.45
+      },
+      "targets": {
+        "hERG": {
+          "n_all_in_domain": 654,
+          "n_novel": 554,
+          "skipped_invalid_or_ood": 1,
+          "bins": {
+            "<0.30": {
+              "n": 243,
+              "n_pos": 136,
+              "n_neg": 107,
+              "roc_auc": 0.818,
+              "roc_auc_ci95": [
+                0.7596,
+                0.8583
+              ],
+              "pr_auc": 0.8549,
+              "mcc": 0.3504,
+              "sensitivity": 0.3162,
+              "specificity": 0.9626
+            },
+            "0.30-0.50": {
+              "n": 144,
+              "n_pos": 111,
+              "n_neg": 33,
+              "roc_auc": 0.8769,
+              "roc_auc_ci95": [
+                0.8057,
+                0.942
+              ],
+              "pr_auc": 0.9594,
+              "mcc": 0.3795,
+              "sensitivity": 0.4234,
+              "specificity": 1.0
+            },
+            "0.50-0.70": {
+              "n": 87,
+              "n_pos": 72,
+              "n_neg": 15,
+              "roc_auc": 0.9157,
+              "roc_auc_ci95": [
+                0.8574,
+                0.9713
+              ],
+              "pr_auc": 0.9821,
+              "mcc": 0.402,
+              "sensitivity": 0.5278,
+              "specificity": 1.0
+            },
+            ">=0.70": {
+              "n": 80,
+              "n_pos": 58,
+              "n_neg": 22,
+              "roc_auc": 0.8272,
+              "roc_auc_ci95": [
+                0.7274,
+                0.9152
+              ],
+              "pr_auc": 0.9242,
+              "mcc": 0.3883,
+              "sensitivity": 0.569,
+              "specificity": 0.8636
+            }
+          },
+          "selective_curve": [
+            {
+              "n": 554,
+              "n_pos": 377,
+              "n_neg": 177,
+              "roc_auc": 0.8498,
+              "roc_auc_ci95": [
+                0.8188,
+                0.8824
+              ],
+              "pr_auc": 0.9214,
+              "mcc": 0.3931,
+              "sensitivity": 0.4271,
+              "specificity": 0.9605,
+              "min_tanimoto": 0.0,
+              "coverage": 1.0
+            },
+            {
+              "n": 482,
+              "n_pos": 354,
+              "n_neg": 128,
+              "roc_auc": 0.8285,
+              "roc_auc_ci95": [
+                0.7845,
+                0.8655
+              ],
+              "pr_auc": 0.9285,
+              "mcc": 0.3599,
+              "sensitivity": 0.4294,
+              "specificity": 0.9531,
+              "min_tanimoto": 0.2,
+              "coverage": 0.87
+            },
+            {
+              "n": 309,
+              "n_pos": 239,
+              "n_neg": 70,
+              "roc_auc": 0.8579,
+              "roc_auc_ci95": [
+                0.8054,
+                0.9006
+              ],
+              "pr_auc": 0.9498,
+              "mcc": 0.3806,
+              "sensitivity": 0.4854,
+              "specificity": 0.9571,
+              "min_tanimoto": 0.3,
+              "coverage": 0.5578
+            },
+            {
+              "n": 227,
+              "n_pos": 175,
+              "n_neg": 52,
+              "roc_auc": 0.8558,
+              "roc_auc_ci95": [
+                0.798,
+                0.914
+              ],
+              "pr_auc": 0.9468,
+              "mcc": 0.3733,
+              "sensitivity": 0.4914,
+              "specificity": 0.9423,
+              "min_tanimoto": 0.4,
+              "coverage": 0.4097
+            },
+            {
+              "n": 188,
+              "n_pos": 147,
+              "n_neg": 41,
+              "roc_auc": 0.8585,
+              "roc_auc_ci95": [
+                0.7892,
+                0.9134
+              ],
+              "pr_auc": 0.9499,
+              "mcc": 0.3866,
+              "sensitivity": 0.5374,
+              "specificity": 0.9268,
+              "min_tanimoto": 0.45,
+              "coverage": 0.3394
+            },
+            {
+              "n": 167,
+              "n_pos": 130,
+              "n_neg": 37,
+              "roc_auc": 0.8492,
+              "roc_auc_ci95": [
+                0.7834,
+                0.9126
+              ],
+              "pr_auc": 0.946,
+              "mcc": 0.3888,
+              "sensitivity": 0.5462,
+              "specificity": 0.9189,
+              "min_tanimoto": 0.5,
+              "coverage": 0.3014
+            },
+            {
+              "n": 123,
+              "n_pos": 94,
+              "n_neg": 29,
+              "roc_auc": 0.8292,
+              "roc_auc_ci95": [
+                0.7419,
+                0.9077
+              ],
+              "pr_auc": 0.938,
+              "mcc": 0.3924,
+              "sensitivity": 0.5638,
+              "specificity": 0.8966,
+              "min_tanimoto": 0.6,
+              "coverage": 0.222
+            },
+            {
+              "n": 80,
+              "n_pos": 58,
+              "n_neg": 22,
+              "roc_auc": 0.8272,
+              "roc_auc_ci95": [
+                0.7274,
+                0.9152
+              ],
+              "pr_auc": 0.9242,
+              "mcc": 0.3883,
+              "sensitivity": 0.569,
+              "specificity": 0.8636,
+              "min_tanimoto": 0.7,
+              "coverage": 0.1444
+            }
+          ]
+        },
+        "P-gp": {
+          "n_all_in_domain": 1219,
+          "n_novel": 1153,
+          "skipped_invalid_or_ood": 0,
+          "bins": {
+            "<0.30": {
+              "n": 492,
+              "n_pos": 114,
+              "n_neg": 378,
+              "roc_auc": 0.8324,
+              "roc_auc_ci95": [
+                0.7847,
+                0.8713
+              ],
+              "pr_auc": 0.6529,
+              "mcc": 0.313,
+              "sensitivity": 0.1579,
+              "specificity": 0.9921
+            },
+            "0.30-0.50": {
+              "n": 273,
+              "n_pos": 138,
+              "n_neg": 135,
+              "roc_auc": 0.8272,
+              "roc_auc_ci95": [
+                0.7821,
+                0.8723
+              ],
+              "pr_auc": 0.8156,
+              "mcc": 0.3278,
+              "sensitivity": 0.2899,
+              "specificity": 0.9556
+            },
+            "0.50-0.70": {
+              "n": 210,
+              "n_pos": 180,
+              "n_neg": 30,
+              "roc_auc": 0.897,
+              "roc_auc_ci95": [
+                0.8443,
+                0.9407
+              ],
+              "pr_auc": 0.982,
+              "mcc": 0.4282,
+              "sensitivity": 0.6111,
+              "specificity": 1.0
+            },
+            ">=0.70": {
+              "n": 178,
+              "n_pos": 161,
+              "n_neg": 17,
+              "roc_auc": 0.9121,
+              "roc_auc_ci95": [
+                0.8247,
+                0.9726
+              ],
+              "pr_auc": 0.9878,
+              "mcc": 0.4508,
+              "sensitivity": 0.764,
+              "specificity": 0.9412
+            }
+          },
+          "selective_curve": [
+            {
+              "n": 1153,
+              "n_pos": 593,
+              "n_neg": 560,
+              "roc_auc": 0.8938,
+              "roc_auc_ci95": [
+                0.8741,
+                0.9125
+              ],
+              "pr_auc": 0.9119,
+              "mcc": 0.5381,
+              "sensitivity": 0.4907,
+              "specificity": 0.9821,
+              "min_tanimoto": 0.0,
+              "coverage": 1.0
+            },
+            {
+              "n": 953,
+              "n_pos": 569,
+              "n_neg": 384,
+              "roc_auc": 0.8847,
+              "roc_auc_ci95": [
+                0.8617,
+                0.9076
+              ],
+              "pr_auc": 0.9248,
+              "mcc": 0.5108,
+              "sensitivity": 0.5097,
+              "specificity": 0.974,
+              "min_tanimoto": 0.2,
+              "coverage": 0.8265
+            },
+            {
+              "n": 634,
+              "n_pos": 477,
+              "n_neg": 157,
+              "roc_auc": 0.8713,
+              "roc_auc_ci95": [
+                0.8455,
+                0.9043
+              ],
+              "pr_auc": 0.953,
+              "mcc": 0.4571,
+              "sensitivity": 0.5702,
+              "specificity": 0.9554,
+              "min_tanimoto": 0.3,
+              "coverage": 0.5499
+            },
+            {
+              "n": 481,
+              "n_pos": 407,
+              "n_neg": 74,
+              "roc_auc": 0.8881,
+              "roc_auc_ci95": [
+                0.8431,
+                0.9214
+              ],
+              "pr_auc": 0.9761,
+              "mcc": 0.424,
+              "sensitivity": 0.6265,
+              "specificity": 0.9595,
+              "min_tanimoto": 0.4,
+              "coverage": 0.4172
+            },
+            {
+              "n": 426,
+              "n_pos": 371,
+              "n_neg": 55,
+              "roc_auc": 0.8963,
+              "roc_auc_ci95": [
+                0.8489,
+                0.933
+              ],
+              "pr_auc": 0.982,
+              "mcc": 0.4218,
+              "sensitivity": 0.6577,
+              "specificity": 0.9636,
+              "min_tanimoto": 0.45,
+              "coverage": 0.3695
+            },
+            {
+              "n": 385,
+              "n_pos": 340,
+              "n_neg": 45,
+              "roc_auc": 0.9067,
+              "roc_auc_ci95": [
+                0.8594,
+                0.9453
+              ],
+              "pr_auc": 0.9851,
+              "mcc": 0.4339,
+              "sensitivity": 0.6824,
+              "specificity": 0.9778,
+              "min_tanimoto": 0.5,
+              "coverage": 0.3339
+            },
+            {
+              "n": 290,
+              "n_pos": 267,
+              "n_neg": 23,
+              "roc_auc": 0.9111,
+              "roc_auc_ci95": [
+                0.8374,
+                0.9588
+              ],
+              "pr_auc": 0.9898,
+              "mcc": 0.387,
+              "sensitivity": 0.7191,
+              "specificity": 0.9565,
+              "min_tanimoto": 0.6,
+              "coverage": 0.2515
+            },
+            {
+              "n": 176,
+              "n_pos": 161,
+              "n_neg": 15,
+              "roc_auc": 0.9062,
+              "roc_auc_ci95": [
+                0.8027,
+                0.9718
+              ],
+              "pr_auc": 0.9882,
+              "mcc": 0.4267,
+              "sensitivity": 0.764,
+              "specificity": 0.9333,
+              "min_tanimoto": 0.7,
+              "coverage": 0.1526
+            }
+          ]
+        }
+      }
+    }
+  },
+  "published_literature_benchmarks": {
+    "SwissADME": {
+      "citation": "Daina, Michielin & Zoete (2017) Sci. Rep. 7:42717; Daina & Zoete (2016) ChemMedChem 11:1117",
+      "endpoints": {
+        "CYP1A2_ext_acc": 0.91,
+        "CYP2C19_ext_acc": 0.87,
+        "CYP2C9_ext_acc": 0.81,
+        "CYP2D6_ext_acc": 0.87,
+        "CYP3A4_ext_acc": 0.86,
+        "Pgp_substrate_cv_acc": 0.72,
+        "Pgp_substrate_auc": 0.77,
+        "BOILED_Egg_HIA_cv_acc": 0.88,
+        "BOILED_Egg_HIA_cv_mcc": 0.65,
+        "BOILED_Egg_BBB_cv_acc": 0.88,
+        "BOILED_Egg_BBB_cv_mcc": 0.75
+      },
+      "capabilities": {
+        "mixtures_ddi": false,
+        "phase1_metabolites": false,
+        "phase2_conjugation": false,
+        "organ_mapping": false,
+        "physiological_states": false,
+        "ivive_route_dose": false,
+        "medchem_filters": [
+          "PAINS",
+          "Brenk"
+        ]
+      }
+    },
+    "ProTox_3_0": {
+      "citation": "Banerjee et al. (2018) Nucleic Acids Res. 46:W257; Banerjee et al. (2024) Nucleic Acids Res. 52:W513",
+      "endpoints": {
+        "Hepatotoxicity_ext_bal_acc": 0.86,
+        "Hepatotoxicity_ext_auc": 0.91,
+        "Mutagenicity_ext_bal_acc": 0.85,
+        "Mutagenicity_ext_auc": 0.91,
+        "Cytotoxicity_ext_bal_acc": 0.836,
+        "Cytotoxicity_ext_auc": 0.9,
+        "Neurotoxicity_ext_bal_acc": 0.8,
+        "Neurotoxicity_ext_auc": 0.91,
+        "Nephrotoxicity_ext_bal_acc": 0.78,
+        "Nephrotoxicity_ext_auc": 0.89,
+        "Cardiotoxicity_hERG_ext_bal_acc": 0.89,
+        "Cardiotoxicity_hERG_ext_auc": 0.95,
+        "Respiratory_ext_acc": 0.889,
+        "Respiratory_ext_auc": 0.93
+      },
+      "capabilities": {
+        "mixtures_ddi": false,
+        "phase1_metabolites": false,
+        "phase2_conjugation": false,
+        "organ_mapping": true,
+        "physiological_states": false,
+        "ivive_route_dose": false
+      }
+    },
+    "ADMETlab_3_0": {
+      "citation": "Fu et al. (2024) Nucleic Acids Res. 52:W422 (PMCID: PMC11223840)",
+      "notes": "Multi-task DMPNN-Des trained across >400k entries spanning 119 endpoints (34 ADME, 36 toxicity, uncertainty estimation); individual classification AUCs reported in Supplementary Tables S4/S5.",
+      "capabilities": {
+        "mixtures_ddi": false,
+        "phase1_metabolites": false,
+        "phase2_conjugation": false,
+        "organ_mapping": false,
+        "physiological_states": false,
+        "ivive_route_dose": false,
+        "uncertainty_estimation": true
+      }
+    },
+    "ADMET_AI": {
+      "citation": "Swanson et al. (2024) Bioinformatics 40:btae416",
+      "notes": "Dual 5-model Chemprop-RDKit GNN ensembles across 41 TDC endpoints + DrugBank percentiles + RDKit PAINS/BRENK/NIH alerts; top rank on TDC ADMET leaderboard.",
+      "capabilities": {
+        "mixtures_ddi": false,
+        "phase1_metabolites": false,
+        "phase2_conjugation": false,
+        "organ_mapping": false,
+        "physiological_states": false,
+        "ivive_route_dose": false,
+        "medchem_filters": [
+          "PAINS",
+          "BRENK",
+          "NIH"
+        ]
+      }
+    }
+  }
+}

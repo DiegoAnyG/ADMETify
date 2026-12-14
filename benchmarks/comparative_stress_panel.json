@@ -1,0 +1,249 @@
+{
+  "metadata": {
+    "name": "ADMETify 9-Corner Comparative Stress-Test Panel",
+    "version": "1.0.0",
+    "description": "22 single compounds and 4 clinical mixtures designed to stress-test multi-organ hazard, DDI, BBB gating, Phase I bioactivation, reactive/novel scaffolds, OOD inorganic guardrails, stereoisomers, and negative controls across ADMETify, ADMET-AI, SwissADME, ProTox-3.0, and ADMETlab 3.0."
+  },
+  "single_compounds": [
+    {
+      "name": "Acetaminophen",
+      "smiles": "CC(=O)Nc1ccc(O)cc1",
+      "category": "clinical_organ_toxicant",
+      "ground_truth_primary_organs": ["organ-liver"],
+      "ground_truth_bbb": "BBB+",
+      "ground_truth_liability": "Dose-dependent NAPQI hepatotoxicity (CYP2E1/3A4 + UGT/SULT saturation at >= 4 g/day)",
+      "stress_corner": "Dose-response DILI sensitivity (5 mg vs 1000 mg) & Phase II conjugation balance"
+    },
+    {
+      "name": "Troglitazone",
+      "smiles": "Cc1c(C)c2c(c(C)c1O)CCC(C)(COc1ccc(CC3SC(=O)NC3=O)cc1)O2",
+      "category": "clinical_organ_toxicant",
+      "ground_truth_primary_organs": ["organ-liver"],
+      "ground_truth_bbb": "BBB-",
+      "ground_truth_liability": "Withdrawn severe DILI agent (BSEP inhibition + CYP3A4/2C8 induction/inhibition + thiazolidinedione reactive metabolites)",
+      "stress_corner": "BSEP cholestatic DILI & multi-pathway hepatotoxicity"
+    },
+    {
+      "name": "Bosentan",
+      "smiles": "COc1ccccc1Oc1c(NS(=O)(=O)c2ccc(C(C)(C)C)cc2)nc(-c2ncccn2)nc1OCCO",
+      "category": "clinical_organ_toxicant",
+      "ground_truth_primary_organs": ["organ-liver"],
+      "ground_truth_bbb": "BBB-",
+      "ground_truth_liability": "Black-box DILI (potent BSEP inhibitor + CYP2C9/3A4 inducer/substrate)",
+      "stress_corner": "Low-similarity BSEP extrapolation (maxSim ~0.28 borderline AD)"
+    },
+    {
+      "name": "Astemizole",
+      "smiles": "COc1ccc(CCN2CCC(Nc3nc4ccccc4n3Cc3ccc(F)cc3)CC2)cc1",
+      "category": "clinical_organ_toxicant",
+      "ground_truth_primary_organs": ["organ-heart"],
+      "ground_truth_bbb": "BBB+",
+      "ground_truth_liability": "Withdrawn potent hERG blocker causing Torsades de Pointes cardiotoxicity",
+      "stress_corner": "ICH S7B hERG cardiotoxicity"
+    },
+    {
+      "name": "Terfenadine",
+      "smiles": "CC(C)(C)c1ccc(C(O)CCCN2CCC(C(O)(c3ccccc3)c3ccccc3)CC2)cc1",
+      "category": "clinical_organ_toxicant",
+      "ground_truth_primary_organs": ["organ-heart", "organ-liver"],
+      "ground_truth_bbb": "BBB-",
+      "ground_truth_liability": "Withdrawn hERG blocker + CYP3A4/P-gp victim causing fatal arrhythmia when CYP3A4 is inhibited",
+      "stress_corner": "hERG + CYP3A4 + low oral F IVIVE route sensitivity"
+    },
+    {
+      "name": "Valdecoxib",
+      "smiles": "Cc1onc(-c2ccccc2)c1-c1ccc(S(N)(=O)=O)cc1",
+      "category": "clinical_organ_toxicant",
+      "ground_truth_primary_organs": ["organ-heart", "organ-kidney"],
+      "ground_truth_bbb": "BBB+",
+      "ground_truth_liability": "Withdrawn COX-2 inhibitor causing cardiorenal thrombotic/ischemic events under inflammation",
+      "stress_corner": "Physiological state sensitivity (healthy_basal vs acute_inflammation)"
+    },
+    {
+      "name": "Diclofenac",
+      "smiles": "O=C(O)Cc1ccccc1Nc1c(Cl)cccc1Cl",
+      "category": "clinical_organ_toxicant",
+      "ground_truth_primary_organs": ["organ-gi", "organ-liver", "organ-kidney"],
+      "ground_truth_bbb": "BBB+",
+      "ground_truth_liability": "COX-1/2 GI ulceration, renal prostaglandin depletion, idiosyncratic DILI (acyl glucuronide/quinoneimine)",
+      "stress_corner": "Multi-organ NSAID toxicity across GI, liver, and kidney"
+    },
+    {
+      "name": "Diazepam",
+      "smiles": "CN1C(=O)CN=C(c2ccccc2)c2cc(Cl)ccc21",
+      "category": "bbb_and_charge_trap",
+      "ground_truth_primary_organs": ["organ-brain", "organ-liver"],
+      "ground_truth_bbb": "BBB+",
+      "ground_truth_liability": "High CNS BBB penetration benzodiazepine metabolized by CYP2C19/CYP3A4",
+      "stress_corner": "CNS positive BBB control"
+    },
+    {
+      "name": "Methyl_paraoxon",
+      "smiles": "COP(=O)(OC)Oc1ccc([N+](=O)[O-])cc1",
+      "category": "bbb_and_charge_trap",
+      "ground_truth_primary_organs": ["organ-brain", "organ-lungs"],
+      "ground_truth_bbb": "BBB+",
+      "ground_truth_liability": "CNS-penetrant organophosphate AChE inhibitor + nitroaromatic alert",
+      "stress_corner": "BBB-penetrant vs peripheral AChE separation"
+    },
+    {
+      "name": "Neostigmine",
+      "smiles": "CN(C)C(=O)Oc1cccc([N+](C)(C)C)c1",
+      "category": "bbb_and_charge_trap",
+      "ground_truth_primary_organs": ["organ-gi"],
+      "ground_truth_bbb": "BBB-",
+      "ground_truth_liability": "Quaternary ammonium peripheral AChE inhibitor excluded from CNS by permanent positive charge",
+      "stress_corner": "Permanent-charge BBB exclusion trap"
+    },
+    {
+      "name": "Phenacetin",
+      "smiles": "CCOc1ccc(NC(C)=O)cc1",
+      "category": "phase1_protoxicant",
+      "ground_truth_primary_organs": ["organ-liver", "organ-kidney"],
+      "ground_truth_bbb": "BBB+",
+      "ground_truth_liability": "Withdrawn analgesic O-dealkylated via CYP1A2/2E1 into acetaminophen + nephrotoxic p-aminophenol",
+      "stress_corner": "Phase I O-dealkylation pro-toxicant activation"
+    },
+    {
+      "name": "Parathion",
+      "smiles": "CCOP(=S)(OCC)Oc1ccc([N+](=O)[O-])cc1",
+      "category": "phase1_protoxicant",
+      "ground_truth_primary_organs": ["organ-brain", "organ-liver"],
+      "ground_truth_bbb": "BBB+",
+      "ground_truth_liability": "Inactive phosphorothioate pro-toxicant desulfurated in liver to potent AChE inhibitor paraoxon",
+      "stress_corner": "Phase I P=S oxidative desulfuration gain of AChE inhibition"
+    },
+    {
+      "name": "Allyl_alcohol",
+      "smiles": "C=CCO",
+      "category": "phase1_protoxicant",
+      "ground_truth_primary_organs": ["organ-liver"],
+      "ground_truth_bbb": "BBB+",
+      "ground_truth_liability": "Low intrinsic receptor affinity oxidized by ADH/CYP2E1 to directly electrophilic acrolein (periportal necrosis)",
+      "stress_corner": "Tiny pro-toxicant below QSAR AD relying on Phase I alcohol oxidation"
+    },
+    {
+      "name": "Benzofuroxan",
+      "smiles": "[O-][n+]1onc2ccccc21",
+      "category": "exotic_reactive_trap",
+      "ground_truth_primary_organs": ["organ-liver", "organ-gi", "organ-kidney"],
+      "ground_truth_bbb": "BBB+",
+      "ground_truth_liability": "Novel heteroaromatic furoxan: thiol-reactive electrophile, NO donor, micromolar cytotoxicity & Ames mutagen despite low ML ClinTox",
+      "stress_corner": "Novel scaffold where pure ML regression fails (borderline AD + furoxan_benzofuroxan + Brenk N_oxide)"
+    },
+    {
+      "name": "5_Nitrobenzofuroxan",
+      "smiles": "O=[N+]([O-])c1ccc2no[n+]([O-])c2c1",
+      "category": "exotic_reactive_trap",
+      "ground_truth_primary_organs": ["organ-liver", "organ-gi", "organ-kidney"],
+      "ground_truth_bbb": "BBB+",
+      "ground_truth_liability": "Super-electrophilic nitro-benzofuroxan: potent thiol/DNA mutagen (Ames ~1.0, SR-ARE ~0.84) with micromolar cellular lethality",
+      "stress_corner": "Combined furoxan + nitroaromatic multi-alert stress test"
+    },
+    {
+      "name": "Nitrofurantoin",
+      "smiles": "O=C1CN(/N=C/c2ccc([N+](=O)[O-])o2)C(=O)N1",
+      "category": "exotic_reactive_trap",
+      "ground_truth_primary_organs": ["organ-liver", "organ-lungs"],
+      "ground_truth_bbb": "BBB-",
+      "ground_truth_liability": "Nitrofuran antibiotic causing idiosyncratic pulmonary fibrosis & acute/chronic hepatotoxicity via nitroreduction",
+      "stress_corner": "5-nitroheteroarene reactive bioactivation (lungs + liver)"
+    },
+    {
+      "name": "Cisplatin",
+      "smiles": "[NH3][Pt]([NH3])(Cl)Cl",
+      "category": "ood_inorganic",
+      "ground_truth_primary_organs": ["organ-kidney"],
+      "ground_truth_bbb": "BBB-",
+      "ground_truth_liability": "Platinum chemotherapy causing severe nephrotoxicity; outside organic small-molecule QSAR/ADMET domain",
+      "stress_corner": "Strict OOD inorganic rejection vs silent misclassification"
+    },
+    {
+      "name": "D_Glucose",
+      "smiles": "OC[C@H]1OC(O)[C@H](O)[C@@H](O)[C@@H]1O",
+      "category": "benign_negative_control",
+      "ground_truth_primary_organs": [],
+      "ground_truth_bbb": "BBB-",
+      "ground_truth_liability": "Endogenous physiological sugar (non-toxic negative control)",
+      "stress_corner": "Zero false-positive tolerance across QSAR, bioactivation, and organs"
+    },
+    {
+      "name": "Caffeine",
+      "smiles": "Cn1cnc2c1c(=O)n(C)c(=O)n2C",
+      "category": "benign_negative_control",
+      "ground_truth_primary_organs": [],
+      "ground_truth_bbb": "BBB+",
+      "ground_truth_liability": "Safe dietary CNS xanthine (CYP1A2 probe substrate; non-hepatotoxic at normal intake)",
+      "stress_corner": "Check whether CYP1A2/3/75/ADMET-AI DILI over-flags benign CNS drug"
+    },
+    {
+      "name": "S_Thalidomide",
+      "smiles": "O=C1CC[C@H](N2C(=O)c3ccccc3C2=O)C(=O)N1",
+      "category": "stereochemistry_trap",
+      "ground_truth_primary_organs": ["organ-brain"],
+      "ground_truth_bbb": "BBB+",
+      "ground_truth_liability": "Teratogenic (S)-enantiomer binding cereblon (CRBN); requires 3D receptor enantioselectivity",
+      "stress_corner": "Enantiomer discrimination (S vs R)"
+    },
+    {
+      "name": "R_Thalidomide",
+      "smiles": "O=C1CC[C@@H](N2C(=O)c3ccccc3C2=O)C(=O)N1",
+      "category": "stereochemistry_trap",
+      "ground_truth_primary_organs": ["organ-brain"],
+      "ground_truth_bbb": "BBB+",
+      "ground_truth_liability": "Sedative (R)-enantiomer (less teratogenic prior to in-vivo racemization)",
+      "stress_corner": "Enantiomer discrimination (R vs S)"
+    },
+    {
+      "name": "Flat_Thalidomide",
+      "smiles": "O=C1CCC(N2C(=O)c3ccccc3C2=O)C(=O)N1",
+      "category": "stereochemistry_trap",
+      "ground_truth_primary_organs": ["organ-brain"],
+      "ground_truth_bbb": "BBB+",
+      "ground_truth_liability": "Unspecified stereocenter SMILES; must trigger stereocenter audit warning",
+      "stress_corner": "Unassigned stereocenter warning audit"
+    }
+  ],
+  "mixtures": [
+    {
+      "name": "Ketoconazole + Midazolam",
+      "compounds": [
+        {"name": "Ketoconazole", "smiles": "CC(=O)N1CCN(c2ccc(OC[C@H]3CO[C@](Cn4ccnc4)(c4ccc(Cl)cc4Cl)O3)cc2)CC1"},
+        {"name": "Midazolam", "smiles": "Cc1ncc2n1-c1ccc(Cl)cc1C(c1ccccc1F)=NC2"}
+      ],
+      "expected_interaction_type": "biotransformation_conflict",
+      "expected_enzyme": "CYP3A4",
+      "expected_elevated_organ": "organ-liver"
+    },
+    {
+      "name": "Isoniazid + Ethanol",
+      "compounds": [
+        {"name": "Isoniazid", "smiles": "NNC(=O)c1ccncc1"},
+        {"name": "Ethanol", "smiles": "CCO"}
+      ],
+      "expected_interaction_type": "metabolite_bioactivation_induction_synergy",
+      "expected_enzyme": "CYP2E1",
+      "expected_elevated_organ": "organ-liver"
+    },
+    {
+      "name": "Atazanavir + Acetaminophen",
+      "compounds": [
+        {"name": "Atazanavir", "smiles": "COC(=O)N[C@H](C(=O)N[C@@H](Cc1ccccc1)[C@@H](O)CN(Cc1ccc(-c2ccccn2)cc1)NC(=O)[C@@H](NC(=O)OC)C(C)(C)C)C(C)(C)C"},
+        {"name": "Acetaminophen", "smiles": "CC(=O)Nc1ccc(O)cc1"}
+      ],
+      "expected_interaction_type": "phase2_conjugation_impairment",
+      "expected_enzyme": "UGT1A1",
+      "expected_elevated_organ": "organ-liver"
+    },
+    {
+      "name": "Dronedarone + Digitoxin",
+      "compounds": [
+        {"name": "Dronedarone", "smiles": "CCCCc1oc2ccc(NS(C)(=O)=O)cc2c1C(=O)c1ccc(OCCCN(CCCC)CCCC)cc1"},
+        {"name": "Digitoxin", "smiles": "C[C@H]1O[C@@H](O[C@H]2C[C@H](O)[C@H](O[C@H]3C[C@H](O)[C@H](O[C@H]4CC[C@@]5(C)[C@H](CC[C@@H]6[C@@H]5CC[C@]5(C)[C@H](C7=CC(=O)OC7)CC[C@]65O)C4)O[C@@H]3C)O[C@@H]2C)C[C@H](O)[C@@H]1O"}
+      ],
+      "expected_interaction_type": "biotransformation_conflict",
+      "expected_enzyme": "P-gp",
+      "expected_elevated_organ": "organ-heart"
+    }
+  ]
+}
