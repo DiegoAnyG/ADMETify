@@ -7,15 +7,41 @@ import json
 import os
 import subprocess
 from dataclasses import dataclass, field
-from typing import Any
+import math
+from typing import Any, Sequence
 
 from core.chemistry import StandardizedCompound
 
 CYP_TARGETS: tuple[str, ...] = ("CYP3A4", "CYP2D6", "CYP2C9", "CYP1A2", "CYP2C19")
+ADMET_AI_JSON_PREFIX = "__ADMETIFY_BATCH_JSON__:"
+ADMET_AI_KEEP_COLS: tuple[str, ...] = (
+    "BBB_Martins",
+    "HIA_Hou",
+    "Bioavailability_Ma",
+    "DILI",
+    "PPBR_AZ",
+    "VDss_Lombardo",
+    "Pgp_Broccatelli",
+    "CYP3A4_Veith",
+    "CYP2D6_Veith",
+    "CYP2C9_Veith",
+    "CYP1A2_Veith",
+    "CYP2C19_Veith",
+)
 
 
 def _clamp(value: float, low: float = 0.0, high: float = 1.0) -> float:
     return max(low, min(high, value))
+
+
+def _safe_float(raw: Any, default: float) -> float:
+    if raw is None:
+        return default
+    try:
+        val = float(raw)
+        return default if not math.isfinite(val) else val
+    except (TypeError, ValueError):
+        return default
 
 
 @dataclass(frozen=True)
@@ -61,6 +87,7 @@ class AdmetBridge:
         self.prefer_ml = prefer_ml
         self.python_executable = python_executable or os.environ.get("ADMETIFY_ADMET_PYTHON")
         self._ml_model: Any | None = None
+        self._cache: dict[str, AdmetPrediction] = {}
         self._backend = self._detect_backend()
 
     @property
@@ -94,43 +121,114 @@ class AdmetBridge:
             return False
 
     def predict(self, compound: StandardizedCompound) -> AdmetPrediction:
-        """Predict ADME organ-access gates and toxicity flags for a compound."""
-        if self._backend == "admet_ai":
-            try:
-                return self._predict_with_admet_ai(compound)
-            except Exception as exc:
-                fallback = self._predict_with_rdkit_fallback(compound)
-                return AdmetPrediction(
-                    canonical_smiles=fallback.canonical_smiles,
-                    backend="rdkit_fallback",
-                    data_status="rdkit_heuristic_fallback",
-                    access_factors=fallback.access_factors,
-                    hepatotoxicity_risk=fallback.hepatotoxicity_risk,
-                    cyp_inhibition_probs=fallback.cyp_inhibition_probs,
-                    descriptors=fallback.descriptors,
-                    pk_properties=fallback.pk_properties,
-                    notes=f"{fallback.notes} (admet-ai fallback triggered: {exc})",
-                )
-        return self._predict_with_rdkit_fallback(compound)
+        """Predict ADME organ-access gates and toxicity flags for a single compound."""
+        return self.predict_batch([compound])[0]
 
-    def _predict_with_admet_ai(self, compound: StandardizedCompound) -> AdmetPrediction:
-        preds: dict[str, Any]
-        if self.python_executable and importlib.util.find_spec("admet_ai") is None:
-            preds = self._run_admet_ai_subprocess(compound.canonical_smiles)
-        else:
-            preds = self._run_admet_ai_inprocess(compound.canonical_smiles)
+    def predict_batch(
+        self,
+        compounds: Sequence[StandardizedCompound],
+        chunk_size: int = 1024,
+    ) -> list[AdmetPrediction]:
+        """Batch-predict ADME properties, reusing cached results by canonical SMILES."""
+        comp_list = list(compounds)
+        if not comp_list:
+            return []
 
+        uncached_by_smiles: dict[str, StandardizedCompound] = {}
+        for cmpd in comp_list:
+            if cmpd.canonical_smiles not in self._cache and cmpd.canonical_smiles not in uncached_by_smiles:
+                uncached_by_smiles[cmpd.canonical_smiles] = cmpd
+
+        if uncached_by_smiles:
+            if self._backend == "admet_ai":
+                uncached_smiles = list(uncached_by_smiles.keys())
+                try:
+                    if self.python_executable and importlib.util.find_spec("admet_ai") is None:
+                        rows = self._run_admet_ai_batch_subprocess(uncached_smiles, chunk_size=chunk_size)
+                    else:
+                        rows = self._run_admet_ai_batch_inprocess(uncached_smiles, chunk_size=chunk_size)
+                    for smi, cmpd in uncached_by_smiles.items():
+                        row = rows.get(smi)
+                        if isinstance(row, dict) and row:
+                            self._cache[smi] = self._build_admet_ai_prediction(cmpd, row)
+                        else:
+                            self._cache[smi] = self._predict_with_rdkit_fallback(cmpd)
+                except Exception as exc:
+                    results: list[AdmetPrediction] = []
+                    for cmpd in comp_list:
+                        cached = self._cache.get(cmpd.canonical_smiles)
+                        if cached is not None:
+                            results.append(cached)
+                        else:
+                            fallback = self._predict_with_rdkit_fallback(cmpd)
+                            results.append(
+                                AdmetPrediction(
+                                    canonical_smiles=fallback.canonical_smiles,
+                                    backend="rdkit_fallback",
+                                    data_status="rdkit_heuristic_fallback",
+                                    access_factors=fallback.access_factors,
+                                    hepatotoxicity_risk=fallback.hepatotoxicity_risk,
+                                    cyp_inhibition_probs=fallback.cyp_inhibition_probs,
+                                    descriptors=fallback.descriptors,
+                                    pk_properties=fallback.pk_properties,
+                                    notes=f"{fallback.notes} (admet-ai fallback triggered: {exc})",
+                                )
+                            )
+                    return results
+            else:
+                for smi, cmpd in uncached_by_smiles.items():
+                    self._cache[smi] = self._predict_with_rdkit_fallback(cmpd)
+
+        return [self._cache[cmpd.canonical_smiles] for cmpd in comp_list]
+
+    def _build_admet_ai_prediction(
+        self,
+        compound: StandardizedCompound,
+        preds: dict[str, Any],
+    ) -> AdmetPrediction:
         fallback = self._predict_with_rdkit_fallback(compound)
-        bbb = float(_clamp(float(preds.get("BBB_Martins", fallback.access_factors["bbb_permeability"]))))
-        hia = float(_clamp(float(preds.get("HIA_Hou", fallback.access_factors["gi_access"]))))
-        bioavail = float(_clamp(float(preds.get("Bioavailability_Ma", fallback.access_factors["systemic_access"]))))
-        dili = float(_clamp(float(preds.get("DILI", fallback.hepatotoxicity_risk))))
+        bbb = _clamp(_safe_float(preds.get("BBB_Martins"), fallback.access_factors["bbb_permeability"]))
+        hia = _clamp(_safe_float(preds.get("HIA_Hou"), fallback.access_factors["gi_access"]))
+        bioavail = _clamp(
+            _safe_float(preds.get("Bioavailability_Ma"), fallback.access_factors["systemic_access"])
+        )
+        dili = _clamp(_safe_float(preds.get("DILI"), fallback.hepatotoxicity_risk))
+
+        ppbr_raw = preds.get("PPBR_AZ")
+        if ppbr_raw is not None and math.isfinite(float(ppbr_raw)):
+            ppbr_val = float(ppbr_raw)
+            ppbr_frac = ppbr_val / 100.0 if ppbr_val > 1.0 else ppbr_val
+            fup = _clamp(1.0 - ppbr_frac, 0.005, 0.98)
+        else:
+            fup = fallback.pk_properties["fraction_unbound_plasma"]
+
+        vdss_raw = preds.get("VDss_Lombardo")
+        vdss_note = ""
+        if vdss_raw is not None and math.isfinite(float(vdss_raw)) and float(vdss_raw) >= 0.07:
+            vdss_l_kg = _clamp(float(vdss_raw), 0.07, 30.0)
+        else:
+            vdss_l_kg = fallback.pk_properties["vdss_l_per_kg"]
+            if vdss_raw is not None:
+                vdss_note = " VDss_Lombardo <= 0.07 undershoot replaced by RDKit proxy."
+
+        pk_props: dict[str, float] = {
+            "fraction_unbound_plasma": round(fup, 4),
+            "vdss_l_per_kg": round(vdss_l_kg, 4),
+            "oral_bioavailability": round(_clamp(bioavail, 0.05, 0.98), 4),
+            "intestinal_absorption": round(_clamp(hia, 0.10, 0.98), 4),
+        }
+        pgp_raw = preds.get("Pgp_Broccatelli")
+        if pgp_raw is not None and math.isfinite(float(pgp_raw)):
+            pk_props["pgp_efflux_prob"] = round(_clamp(float(pgp_raw)), 4)
 
         cyp_probs: dict[str, float | None] = {}
         for cyp in CYP_TARGETS:
-            key = f"{cyp}_Veith"
-            raw = preds.get(key)
-            cyp_probs[cyp] = None if raw is None else round(_clamp(float(raw)), 4)
+            raw = preds.get(f"{cyp}_Veith")
+            cyp_probs[cyp] = (
+                None
+                if raw is None or not math.isfinite(float(raw))
+                else round(_clamp(float(raw)), 4)
+            )
 
         access = {
             "bbb_permeability": round(bbb, 4),
@@ -146,37 +244,118 @@ class AdmetBridge:
             access_factors=access,
             hepatotoxicity_risk=round(dili, 4),
             cyp_inhibition_probs=cyp_probs,
+            pk_properties=pk_props,
             descriptors=dict(compound.descriptors),
-            notes="Predictions generated via local admet-ai ML models (renal_access uses RDKit proxy).",
+            notes=(
+                "Predictions generated via local admet-ai ML models "
+                "(PPBR_AZ, VDss_Lombardo, HIA_Hou, Bioavailability_Ma, BBB_Martins, DILI, "
+                "Pgp_Broccatelli, CYP*_Veith; renal_access uses RDKit proxy)."
+                f"{vdss_note}"
+            ),
         )
 
-    def _run_admet_ai_inprocess(self, smiles: str) -> dict[str, Any]:
+    @staticmethod
+    def _extract_model_rows(res: Any, chunk: list[str]) -> dict[str, dict[str, float | None]]:
+        rows: dict[str, dict[str, float | None]] = {}
+        if hasattr(res, "columns") and hasattr(res, "to_dict"):
+            cols = [c for c in ADMET_AI_KEEP_COLS if c in res.columns]
+            sub = res[cols]
+            if len(sub) == len(chunk):
+                for smi, rec in zip(chunk, sub.to_dict(orient="records")):
+                    rows[smi] = {
+                        k: (None if v is None or not math.isfinite(float(v)) else float(v))
+                        for k, v in rec.items()
+                    }
+            else:
+                for smi in chunk:
+                    if smi in sub.index:
+                        rec = sub.loc[smi]
+                        rows[smi] = {
+                            k: (None if rec[k] is None or not math.isfinite(float(rec[k])) else float(rec[k]))
+                            for k in cols
+                        }
+        elif isinstance(res, dict) and chunk:
+            smi = chunk[0]
+            rows[smi] = {
+                k: float(res[k])
+                for k in ADMET_AI_KEEP_COLS
+                if k in res and res[k] is not None and math.isfinite(float(res[k]))
+            }
+        return rows
+
+    def _run_admet_ai_batch_inprocess(
+        self,
+        smiles_list: list[str],
+        chunk_size: int = 1024,
+    ) -> dict[str, dict[str, float | None]]:
         from admet_ai import ADMETModel  # type: ignore[import-not-found]
 
         if self._ml_model is None:
             self._ml_model = ADMETModel()
-        result = self._ml_model.predict(smiles=smiles)
-        if hasattr(result, "to_dict"):
-            return dict(result.to_dict())
-        return dict(result)
+        out: dict[str, dict[str, float | None]] = {}
+        for start in range(0, len(smiles_list), max(1, chunk_size)):
+            chunk = smiles_list[start : start + chunk_size]
+            res = self._ml_model.predict(smiles=chunk[0] if len(chunk) == 1 else chunk)
+            out.update(self._extract_model_rows(res, chunk))
+        return out
 
-    def _run_admet_ai_subprocess(self, smiles: str) -> dict[str, Any]:
+    def _run_admet_ai_batch_subprocess(
+        self,
+        smiles_list: list[str],
+        chunk_size: int = 1024,
+    ) -> dict[str, dict[str, float | None]]:
         assert self.python_executable is not None
+        keep_cols_json = json.dumps(list(ADMET_AI_KEEP_COLS))
         script = (
-            "import json, sys; "
-            "from admet_ai import ADMETModel; "
-            "m = ADMETModel(); "
-            "r = m.predict(smiles=sys.argv[1]); "
-            "print(json.dumps(r.to_dict() if hasattr(r, 'to_dict') else dict(r)))"
+            "import contextlib, json, math, sys\n"
+            f"KEEP_COLS = {keep_cols_json}\n"
+            "payload = json.loads(sys.stdin.read())\n"
+            "smiles_list = payload['smiles']\n"
+            "chunk_size = max(1, int(payload.get('chunk_size', 1024)))\n"
+            "out = {}\n"
+            "with contextlib.redirect_stdout(sys.stderr):\n"
+            "    from admet_ai import ADMETModel\n"
+            "    model = ADMETModel()\n"
+            "    for start in range(0, len(smiles_list), chunk_size):\n"
+            "        chunk = smiles_list[start:start + chunk_size]\n"
+            "        res = model.predict(smiles=chunk[0] if len(chunk) == 1 else chunk)\n"
+            "        if hasattr(res, 'columns') and hasattr(res, 'to_dict'):\n"
+            "            cols = [c for c in KEEP_COLS if c in res.columns]\n"
+            "            sub = res[cols]\n"
+            "            if len(sub) == len(chunk):\n"
+            "                for smi, rec in zip(chunk, sub.to_dict(orient='records')):\n"
+            "                    out[smi] = {k: (None if v is None or not math.isfinite(float(v)) else float(v)) for k, v in rec.items()}\n"
+            "            else:\n"
+            "                for smi in chunk:\n"
+            "                    if smi in sub.index:\n"
+            "                        rec = sub.loc[smi]\n"
+            "                        out[smi] = {k: (None if rec[k] is None or not math.isfinite(float(rec[k])) else float(rec[k])) for k in cols}\n"
+            "        elif isinstance(res, dict) and chunk:\n"
+            "            out[chunk[0]] = {k: float(res[k]) for k in KEEP_COLS if k in res and res[k] is not None and math.isfinite(float(res[k]))}\n"
+            f"print({ADMET_AI_JSON_PREFIX!r} + json.dumps(out))\n"
         )
         proc = subprocess.run(
-            [self.python_executable, "-c", script, smiles],
+            [self.python_executable, "-c", script],
+            input=json.dumps({"smiles": smiles_list, "chunk_size": chunk_size}),
             capture_output=True,
             text=True,
-            timeout=120,
+            timeout=600,
             check=True,
         )
-        return json.loads(proc.stdout.strip())
+        return self._parse_batch_stdout(proc.stdout)
+
+    @staticmethod
+    def _parse_batch_stdout(stdout_text: str) -> dict[str, dict[str, Any]]:
+        for line in reversed(stdout_text.splitlines()):
+            if line.startswith(ADMET_AI_JSON_PREFIX):
+                return dict(json.loads(line[len(ADMET_AI_JSON_PREFIX) :]))
+        stripped = stdout_text.strip()
+        if stripped.startswith("{"):
+            return dict(json.loads(stripped))
+        raise ValueError("Missing __ADMETIFY_BATCH_JSON__ marker in admet-ai subprocess output.")
+
+    def _run_admet_ai_subprocess(self, smiles: str) -> dict[str, Any]:
+        return self._run_admet_ai_batch_subprocess([smiles]).get(smiles, {})
 
     def _predict_with_rdkit_fallback(self, compound: StandardizedCompound) -> AdmetPrediction:
         d = compound.descriptors

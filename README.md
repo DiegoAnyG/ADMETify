@@ -14,7 +14,7 @@ An open-source, auditable prototype for holistic multi-organ hazard screening of
 2. **Cheminformatics, Bioactivation, QSAR & Mixture Engine (`core/`)**
    - `core/chemistry.py`: RDKit SMILES validation, salt stripping, neutralization, cached chirality-aware Morgan fingerprints (ECFP4, radius 2, 2048 bits, `includeChirality=True`), formal/permanent-charge and 3D-character (`Fsp3`, chiral centers, spiro/bridgehead) descriptors, stereocenter audit (`inspect_stereochemistry`), on-demand `ETKDGv3+MMFF94` 3D shape descriptors (`NPR1`, `NPR2`, `PBF`, `Rg`), and organic Applicability Domain checks.
    - `core/qsar.py`: 2058-dim chiral ECFP4+descriptor featurization, Murcko scaffold `GroupKFold` evaluation, Platt sigmoid calibration with Brier & Expected Calibration Error (ECE) scoring, 95% bootstrap ROC-AUC confidence intervals, strictly nested OOF MCC threshold selection, and dual OECD Principle 3 Model Applicability Domain gating (`max_train_tanimoto >= 0.20` AND physicochemical descriptor bounding box on `mw`, `logp`, `tpsa`, `heavy_atoms`).
-   - `core/admet_bridge.py`: Modular interface for optional `admet-ai` inference (`ADMETIFY_ADMET_PYTHON`) with a deterministic RDKit physicochemical fallback (including permanent-charge BBB exclusion and PK heuristics `f_up`, `Vdss`, `Fa`, `F`).
+   - `core/admet_bridge.py`: Batched, cached (`canonical_smiles`) interface for optional `admet-ai` inference (`ADMETIFY_ADMET_PYTHON` over stdin-chunked IPC extracting `PPBR_AZ`, `VDss_Lombardo` with undershoot proxy guard, `HIA_Hou`, `Bioavailability_Ma`, `BBB_Martins`, `DILI`, `Pgp_Broccatelli`, and `CYP*_Veith`) with a deterministic RDKit physicochemical fallback.
    - `core/ivive.py`: Static IVIVE & administration-route exposure module (`oral` vs `iv`, daily `dose_mg`) modeling oral first-pass bioavailability (`F`), plasma unbound fraction (`f_up`), distribution volume (`Vdss`), systemic unbound `Cmax,u`, FDA portal hepatic inlet concentration (`I_in,max,u`), GI lumen concentration, and daily-dose DILI burden scaling (neutral `1.0x` when no dose is provided).
    - `core/bioactivation.py`: 11 literature-curated RDKit SMARTS rules detecting reactive-metabolite precursors and direct electrophiles.
    - `core/metabolism.py`: 12 literature-curated RDKit reaction SMARTS rules for human Phase I biotransformation (ester/amide hydrolysis, oxidative desulfuration, primary alcohol oxidation, aromatic O-dealkylation, secondary/tertiary N-dealkylation, para-aminophenol quinoneimine oxidation, S-oxidation to sulfoxide/sulfone, aryl nitro reduction, and alkene epoxidation) plus 6 Phase II conjugation rules (`UGT1A1/1A9/2B7` glucuronidation, `SULT1A1` sulfation, `NAT1/2` acetylation, `GSTA1/M1/P1` GSH trapping, capped at `0.35` attenuation and modulated by physiological state capacity), with polyol/OOD guardrails and optional 2-generation cascades.
@@ -44,6 +44,7 @@ streamlit run app/streamlit_app.py
 pytest -v
 python benchmarks/run_benchmarks.py
 python benchmarks/run_external_benchmarks.py
+python benchmarks/run_external_benchmarks.py --compare-admet-ai --admet-python $ADMETIFY_ADMET_PYTHON
 python benchmarks/calibrate_threshold.py
 ```
 
@@ -58,6 +59,18 @@ Evaluated strictly out-of-sample (zero parameter/threshold tuning to external co
 | **TDC hERG (`herg`, Novel)** | `554` (`654` all) | **`0.8498`** `[0.8165, 0.8826]` | **`0.9214`** | Strong cardiac safety ranking on unseen hERG compounds (`Spec = 96.0%`) |
 | **B3DB Blood-Brain Barrier** (Meng et al., 2021) | `7,752` | **`0.7863`** `[0.7745, 0.7965]` | **`0.8169`** | Zero-parameter physicochemical BBB gate (`92.1%` sensitivity) |
 | **TDC DILI (`dili`, Liver Score)** | `467` | `0.5587` `[0.5120, 0.6079]` | `0.5525` | Outperforms standalone Pfizer 3/75 (`AUC = 0.4286`); confirms clinical DILI requires daily dose & immune/mitochondrial kinetics |
+
+#### Optional ML Backend Ablation (`rdkit_fallback` vs. batched `admet-ai`)
+
+> [!NOTE]
+> `admet-ai` Chemprop ensembles were trained on TDC cohorts including `BBB_Martins` and `DILI`; `admet-ai` metrics below (`benchmarks/results/admet_ai_ablation.json`) therefore serve as an **in-distribution ML reference** alongside strictly zero-leakage RDKit heuristics and scaffold-CV ChEMBL QSAR models.
+
+| Cohort | Backend | ROC-AUC [95% CI] | PR-AUC | Key Detail |
+|---|---|---:|---:|---|
+| **B3DB BBB** (`n=7,752`) | `rdkit_fallback` | `0.7863` `[0.7745, 0.7965]` | `0.8169` | `MCC = 0.5144`, `Sens = 92.1%`, `Spec = 54.0%` |
+| **B3DB BBB** (`n=7,752`) | `admet_ai` (`BBB_Martins`) | **`0.8994`** `[0.8916, 0.9066]` | **`0.9225`** | `MCC = 0.6688`, `Sens = 90.7%`, `Spec = 74.7%` (`+0.1131` AUC) |
+| **TDC DILI** (`n=467`) | `rdkit_fallback` (`organ-liver`) | `0.5587` `[0.5120, 0.6079]` | `0.5525` | `Pfizer 3/75`: `AUC = 0.4286`, `MCC = 0.0102` |
+| **TDC DILI** (`n=467`) | `admet_ai` (`organ-liver`) | `0.5710` `[0.5238, 0.6195]` | `0.5972` | `admet-ai DILI head` *(in-distribution)*: `AUC = 0.9265`, `PR = 0.9191`, `MCC = 0.7484` |
 
 ### Out-of-Sample Benchmark Summary (QSAR vs. Tanimoto Baseline)
 

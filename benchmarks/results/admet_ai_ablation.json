@@ -1,0 +1,65 @@
+{
+  "provenance_note": "admet-ai Chemprop ensembles were trained on TDC cohorts including BBB_Martins and DILI; therefore admet-ai numbers on B3DB and TDC DILI represent an in-distribution ML reference rather than zero-leakage external validation (whereas RDKit fallback and scaffold-CV ChEMBL QSAR models remain strictly zero-leakage).",
+  "b3db": {
+    "rdkit_fallback": {
+      "n": 7752,
+      "roc_auc": 0.7863,
+      "roc_auc_ci95": [
+        0.7745,
+        0.7965
+      ],
+      "pr_auc": 0.8169,
+      "mcc": 0.5144,
+      "sensitivity": 0.9208,
+      "specificity": 0.5403
+    },
+    "admet_ai": {
+      "n": 7752,
+      "roc_auc": 0.8994,
+      "roc_auc_ci95": [
+        0.8916,
+        0.9066
+      ],
+      "pr_auc": 0.9225,
+      "mcc": 0.6688,
+      "sensitivity": 0.907,
+      "specificity": 0.7472
+    },
+    "roc_auc_delta": 0.1131
+  },
+  "tdc_dili": {
+    "rdkit_fallback_organ_liver": {
+      "n": 467,
+      "roc_auc": 0.5587,
+      "roc_auc_ci95": [
+        0.512,
+        0.6079
+      ],
+      "pr_auc": 0.5525,
+      "pfizer_3_75": {
+        "roc_auc": 0.4286,
+        "pr_auc": 0.4541,
+        "mcc": 0.0102,
+        "sensitivity": 0.0383,
+        "specificity": 0.9655
+      }
+    },
+    "admet_ai_organ_liver": {
+      "n": 467,
+      "roc_auc": 0.571,
+      "roc_auc_ci95": [
+        0.5238,
+        0.6195
+      ],
+      "pr_auc": 0.5972,
+      "admet_ai_dili_head": {
+        "roc_auc": 0.9265,
+        "pr_auc": 0.9191,
+        "mcc": 0.7484,
+        "sensitivity": 0.9021,
+        "specificity": 0.8448
+      }
+    },
+    "organ_liver_roc_auc_delta": 0.0123
+  }
+}

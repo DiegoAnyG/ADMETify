@@ -31,7 +31,8 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from core.admet_bridge import AdmetBridge  # noqa: E402
-from core.chemistry import InvalidSmilesError, standardize_smiles  # noqa: E402
+from core.chemistry import InvalidSmilesError, StandardizedCompound, standardize_smiles  # noqa: E402
+from core.metabolism import simulate_phase1_metabolites  # noqa: E402
 from core.mixture_engine import MixtureEngine  # noqa: E402
 from core.qsar import (  # noqa: E402
     QsarModelRegistry,
@@ -121,12 +122,12 @@ def _compute_binary_metrics(
     return payload
 
 
-def evaluate_b3db(path: Path) -> dict[str, Any]:
+def evaluate_b3db(path: Path, bridge: AdmetBridge | None = None) -> dict[str, Any]:
     """Evaluate BBB permeability gating against B3DB (Meng et al., Sci. Data 2021)."""
     df = pd.read_csv(path, sep="\t")
-    bridge = AdmetBridge(prefer_ml=False)
+    active_bridge = bridge or AdmetBridge(prefer_ml=False)
+    valid_cmpds: list[StandardizedCompound] = []
     ys: list[int] = []
-    scores: list[float] = []
     skipped = 0
 
     for smi, lbl in zip(df["SMILES"], df["BBB+/BBB-"]):
@@ -142,10 +143,14 @@ def evaluate_b3db(path: Path) -> dict[str, Any]:
             skipped += 1
             continue
         ys.append(1 if lbl == "BBB+" else 0)
-        scores.append(float(bridge.predict(std).access_factors["bbb_permeability"]))
+        valid_cmpds.append(std)
+
+    preds = active_bridge.predict_batch(valid_cmpds)
+    scores = [float(p.access_factors["bbb_permeability"]) for p in preds]
 
     metrics = _compute_binary_metrics(np.array(ys), np.array(scores))
     metrics["skipped_invalid_or_ood"] = skipped
+    metrics["admet_backend"] = active_bridge.backend_name
     metrics["source"] = "B3DB (Meng et al., Sci. Data 2021)"
     return metrics
 
@@ -203,17 +208,16 @@ def evaluate_tdc_target(
     }
 
 
-def evaluate_tdc_dili(path: Path) -> dict[str, Any]:
-    """Evaluate holistic organ-liver score vs. Pfizer 3/75 heuristic on TDC DILI."""
+def evaluate_tdc_dili(path: Path, bridge: AdmetBridge | None = None) -> dict[str, Any]:
+    """Evaluate holistic organ-liver score vs. hepatotoxicity proxy on TDC DILI."""
     df = pd.read_csv(path, sep="\t")
-    engine = MixtureEngine(admet_bridge=AdmetBridge(prefer_ml=False))
+    active_bridge = bridge or AdmetBridge(prefer_ml=False)
+    engine = MixtureEngine(admet_bridge=active_bridge)
+    valid_cmpds: list[StandardizedCompound] = []
     ys: list[int] = []
-    liver_on: list[float] = []
-    liver_no_met: list[float] = []
-    hep_375: list[float] = []
     skipped = 0
 
-    for idx, (smi, lbl) in enumerate(zip(df["Drug"], df["Y"])):
+    for smi, lbl in zip(df["Drug"], df["Y"]):
         try:
             std = standardize_smiles(str(smi))
         except InvalidSmilesError:
@@ -222,27 +226,46 @@ def evaluate_tdc_dili(path: Path) -> dict[str, Any]:
         if not std.applicability_domain["in_domain"]:
             skipped += 1
             continue
+        valid_cmpds.append(std)
+        ys.append(int(lbl))
+
+    # Warm batch cache for parents + generated Phase I metabolites in one pass.
+    all_met_cmpds = [
+        met.compound
+        for std in valid_cmpds
+        for met in simulate_phase1_metabolites(std, max_generations=1, max_metabolites=6)
+    ]
+    active_bridge.predict_batch([*valid_cmpds, *all_met_cmpds])
+
+    liver_on: list[float] = []
+    liver_no_met: list[float] = []
+    hep_proxy: list[float] = []
+    for idx, std in enumerate(valid_cmpds):
         res_on = engine.evaluate([(f"DILI_{idx}", std.canonical_smiles)], simulate_metabolites=True)
         res_off = engine.evaluate([(f"DILI_{idx}", std.canonical_smiles)], simulate_metabolites=False)
-        ys.append(int(lbl))
         liver_on.append(float(res_on["organs"]["organ-liver"]["score"]))
         liver_no_met.append(float(res_off["organs"]["organ-liver"]["score"]))
-        hep_375.append(float(res_on["compounds"][0]["admet"]["hepatotoxicity_risk"]))
+        hep_proxy.append(float(res_on["compounds"][0]["admet"]["hepatotoxicity_risk"]))
 
     y_arr = np.array(ys, dtype=np.int32)
     full_metrics = _compute_binary_metrics(y_arr, np.array(liver_on))
     no_met_metrics = _compute_binary_metrics(y_arr, np.array(liver_no_met))
-    pfizer_metrics = _compute_binary_metrics(y_arr, np.array(hep_375))
+    proxy_metrics = _compute_binary_metrics(y_arr, np.array(hep_proxy))
+    proxy_key = "admet_ai_dili_model" if active_bridge.backend_name == "admet_ai" else "pfizer_3_75_heuristic"
     return {
+        "admet_backend": active_bridge.backend_name,
         "skipped_invalid_or_ood": skipped,
         "organ_liver_full": full_metrics,
         "organ_liver_no_metabolism": {
             "roc_auc": no_met_metrics["roc_auc"],
             "pr_auc": no_met_metrics["pr_auc"],
         },
-        "pfizer_3_75_heuristic": {
-            "roc_auc": pfizer_metrics["roc_auc"],
-            "pr_auc": pfizer_metrics["pr_auc"],
+        proxy_key: {
+            "roc_auc": proxy_metrics["roc_auc"],
+            "pr_auc": proxy_metrics["pr_auc"],
+            "mcc": proxy_metrics["mcc"],
+            "sensitivity": proxy_metrics["sensitivity"],
+            "specificity": proxy_metrics["specificity"],
         },
     }
 
@@ -371,11 +394,108 @@ def run_external_benchmarks(
     return summary
 
 
+def run_admet_ai_ablation(
+    cache_dir: Path = DEFAULT_CACHE_DIR,
+    results_dir: Path = DEFAULT_RESULTS_DIR,
+    admet_python: str | None = None,
+) -> dict[str, Any]:
+    """Compare batched admet-ai ML backend vs RDKit heuristic fallback on B3DB and TDC DILI."""
+    paths = ensure_external_datasets(cache_dir=cache_dir)
+    fb_bridge = AdmetBridge(prefer_ml=False)
+    ml_bridge = AdmetBridge(prefer_ml=True, python_executable=admet_python)
+    if ml_bridge.backend_name != "admet_ai":
+        raise RuntimeError(
+            "admet-ai backend is not active; pass --admet-python or set ADMETIFY_ADMET_PYTHON."
+        )
+
+    b3db_fb = evaluate_b3db(paths["b3db.tsv"], bridge=fb_bridge)
+    b3db_ml = evaluate_b3db(paths["b3db.tsv"], bridge=ml_bridge)
+    dili_fb = evaluate_tdc_dili(paths["tdc_dili.tab"], bridge=fb_bridge)
+    dili_ml = evaluate_tdc_dili(paths["tdc_dili.tab"], bridge=ml_bridge)
+
+    ablation = {
+        "provenance_note": (
+            "admet-ai Chemprop ensembles were trained on TDC cohorts including BBB_Martins and DILI; "
+            "therefore admet-ai numbers on B3DB and TDC DILI represent an in-distribution ML reference "
+            "rather than zero-leakage external validation (whereas RDKit fallback and scaffold-CV ChEMBL "
+            "QSAR models remain strictly zero-leakage)."
+        ),
+        "b3db": {
+            "rdkit_fallback": {
+                "n": b3db_fb["n"],
+                "roc_auc": b3db_fb["roc_auc"],
+                "roc_auc_ci95": b3db_fb["roc_auc_ci95"],
+                "pr_auc": b3db_fb["pr_auc"],
+                "mcc": b3db_fb["mcc"],
+                "sensitivity": b3db_fb["sensitivity"],
+                "specificity": b3db_fb["specificity"],
+            },
+            "admet_ai": {
+                "n": b3db_ml["n"],
+                "roc_auc": b3db_ml["roc_auc"],
+                "roc_auc_ci95": b3db_ml["roc_auc_ci95"],
+                "pr_auc": b3db_ml["pr_auc"],
+                "mcc": b3db_ml["mcc"],
+                "sensitivity": b3db_ml["sensitivity"],
+                "specificity": b3db_ml["specificity"],
+            },
+            "roc_auc_delta": round(b3db_ml["roc_auc"] - b3db_fb["roc_auc"], 4),
+        },
+        "tdc_dili": {
+            "rdkit_fallback_organ_liver": {
+                "n": dili_fb["organ_liver_full"]["n"],
+                "roc_auc": dili_fb["organ_liver_full"]["roc_auc"],
+                "roc_auc_ci95": dili_fb["organ_liver_full"]["roc_auc_ci95"],
+                "pr_auc": dili_fb["organ_liver_full"]["pr_auc"],
+                "pfizer_3_75": dili_fb["pfizer_3_75_heuristic"],
+            },
+            "admet_ai_organ_liver": {
+                "n": dili_ml["organ_liver_full"]["n"],
+                "roc_auc": dili_ml["organ_liver_full"]["roc_auc"],
+                "roc_auc_ci95": dili_ml["organ_liver_full"]["roc_auc_ci95"],
+                "pr_auc": dili_ml["organ_liver_full"]["pr_auc"],
+                "admet_ai_dili_head": dili_ml["admet_ai_dili_model"],
+            },
+            "organ_liver_roc_auc_delta": round(
+                dili_ml["organ_liver_full"]["roc_auc"] - dili_fb["organ_liver_full"]["roc_auc"], 4
+            ),
+        },
+    }
+    results_dir.mkdir(parents=True, exist_ok=True)
+    out_path = results_dir / "admet_ai_ablation.json"
+    out_path.write_text(json.dumps(ablation, indent=2) + "\n", encoding="utf-8")
+    return ablation
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run ADMETify large-scale external clinical benchmarks.")
     parser.add_argument("--cache-dir", type=Path, default=DEFAULT_CACHE_DIR)
     parser.add_argument("--results-dir", type=Path, default=DEFAULT_RESULTS_DIR)
+    parser.add_argument("--admet-python", type=str, default=None)
+    parser.add_argument("--compare-admet-ai", action="store_true")
     args = parser.parse_args()
+
+    if args.compare_admet_ai:
+        ablation = run_admet_ai_ablation(
+            cache_dir=args.cache_dir,
+            results_dir=args.results_dir,
+            admet_python=args.admet_python,
+        )
+        print("=== ADMETify admet-ai vs RDKit Fallback External Ablation ===")
+        b3 = ablation["b3db"]
+        di = ablation["tdc_dili"]
+        print(
+            f"B3DB BBB (n={b3['admet_ai']['n']}): rdkit AUC={b3['rdkit_fallback']['roc_auc']:.4f} | "
+            f"admet-ai AUC={b3['admet_ai']['roc_auc']:.4f} ({b3['roc_auc_delta']:+.4f})"
+        )
+        print(
+            f"TDC DILI (n={di['admet_ai_organ_liver']['n']}): "
+            f"rdkit organ-liver AUC={di['rdkit_fallback_organ_liver']['roc_auc']:.4f} "
+            f"(Pfizer3/75={di['rdkit_fallback_organ_liver']['pfizer_3_75']['roc_auc']:.4f}) | "
+            f"admet-ai organ-liver AUC={di['admet_ai_organ_liver']['roc_auc']:.4f} "
+            f"(DILI head={di['admet_ai_organ_liver']['admet_ai_dili_head']['roc_auc']:.4f})"
+        )
+        return
 
     summary = run_external_benchmarks(cache_dir=args.cache_dir, results_dir=args.results_dir)
     print("=== ADMETify Large-Scale External Clinical Validation ===")

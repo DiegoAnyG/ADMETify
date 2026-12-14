@@ -371,8 +371,9 @@ class MixtureEngine:
                     + "; ".join(reasons)
                 )
 
+        parent_admet_list = self.admet_bridge.predict_batch(in_domain_compounds)
         admet_by_idx: dict[int, AdmetPrediction] = {
-            idx: self.admet_bridge.predict(cmpd) for idx, cmpd in enumerate(in_domain_compounds)
+            idx: pred for idx, pred in enumerate(parent_admet_list)
         }
         exposure_by_idx: dict[int, IviveExposure] = {
             idx: estimate_ivive_exposure(
@@ -662,14 +663,26 @@ class MixtureEngine:
         }
 
         if effective_simulate_metabolites:
-            for parent_idx, parent_cmpd in enumerate(in_domain_compounds):
-                parent_alert_ids = {a.alert_id for a in bioactivation_by_idx[parent_idx]}
-                inhibited_for_parent, inh_sources_for_parent = _inhibited_phase2_for(parent_idx)
-                simulated: list[SimulatedMetabolite] = simulate_phase1_metabolites(
+            simulated_by_parent: dict[int, list[SimulatedMetabolite]] = {
+                parent_idx: simulate_phase1_metabolites(
                     parent_cmpd,
                     max_generations=1,
                     max_metabolites=self.max_metabolites_per_compound,
                 )
+                for parent_idx, parent_cmpd in enumerate(in_domain_compounds)
+            }
+            all_met_compounds = [
+                met.compound
+                for parent_idx in range(len(in_domain_compounds))
+                for met in simulated_by_parent[parent_idx]
+            ]
+            if all_met_compounds:
+                self.admet_bridge.predict_batch(all_met_compounds)
+
+            for parent_idx, parent_cmpd in enumerate(in_domain_compounds):
+                parent_alert_ids = {a.alert_id for a in bioactivation_by_idx[parent_idx]}
+                inhibited_for_parent, inh_sources_for_parent = _inhibited_phase2_for(parent_idx)
+                simulated = simulated_by_parent[parent_idx]
                 for met_idx, met in enumerate(simulated):
                     met_admet = self.admet_bridge.predict(met.compound)
                     met_alerts = detect_bioactivation_alerts(met.compound)
