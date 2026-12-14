@@ -14,6 +14,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from core.chemistry import InvalidSmilesError, standardize_smiles, tanimoto_similarity  # noqa: E402
+from rdkit import Chem  # noqa: E402
 
 DEFAULT_CACHE_DIR = Path("/tmp/admetify_curation")
 DEFAULT_GTEX_DIR = Path("/tmp/admetify_gtex")
@@ -90,17 +91,25 @@ def _collect_benchmark_smiles(benchmark_path: Path) -> set[str]:
         return set()
     data = json.loads(benchmark_path.read_text(encoding="utf-8"))
     forbidden: set[str] = set()
+
+    def _add(smiles: str, name: str | None = None) -> None:
+        std = standardize_smiles(smiles, name=name)
+        forbidden.add(std.canonical_smiles)
+        forbidden.add(Chem.MolToSmiles(std.mol, isomericSmiles=False, canonical=True))
+
     for item in data.get("single_positives", []):
-        forbidden.add(standardize_smiles(item["smiles"], name=item["name"]).canonical_smiles)
+        _add(item["smiles"], item["name"])
     for mix in data.get("mixture_positives", []):
         for cmpd in mix.get("compounds", []):
-            forbidden.add(standardize_smiles(cmpd["smiles"], name=cmpd["name"]).canonical_smiles)
+            _add(cmpd["smiles"], cmpd["name"])
     for item in data.get("negative_controls", []):
-        forbidden.add(standardize_smiles(item["smiles"], name=item["name"]).canonical_smiles)
+        _add(item["smiles"], item["name"])
     pair = data.get("bbb_differential_pair", {})
     for key in ("cns_positive", "peripheral_control"):
         if key in pair:
-            forbidden.add(standardize_smiles(pair[key]["smiles"], name=pair[key]["name"]).canonical_smiles)
+            _add(pair[key]["smiles"], pair[key]["name"])
+    for item in data.get("phase1_metabolism_controls", []):
+        _add(item["smiles"], item["name"])
     return forbidden
 
 
@@ -197,6 +206,7 @@ def _extract_chembl_inhibitors(
     activity_records: list[dict[str, Any]],
     forbidden_smiles: set[str],
     existing_smiles: set[str],
+    min_pchembl: float = 6.0,
 ) -> list[dict[str, Any]]:
     candidates: list[tuple[int, float, dict[str, Any], Any]] = []
     seen_canonical: set[str] = set()
@@ -213,7 +223,7 @@ def _extract_chembl_inhibitors(
             pchembl = float(pchembl_raw)
         except (TypeError, ValueError):
             continue
-        if pchembl < 6.0:
+        if pchembl < min_pchembl:
             continue
 
         mol_id = str(rec.get("molecule_chembl_id", "")).strip()
@@ -226,7 +236,12 @@ def _extract_chembl_inhibitors(
 
         if not std.applicability_domain.get("in_domain", False):
             continue
-        if std.canonical_smiles in forbidden_smiles or std.canonical_smiles in existing_smiles:
+        flat_smi = Chem.MolToSmiles(std.mol, isomericSmiles=False, canonical=True)
+        if (
+            std.canonical_smiles in forbidden_smiles
+            or flat_smi in forbidden_smiles
+            or std.canonical_smiles in existing_smiles
+        ):
             continue
         if std.canonical_smiles in seen_canonical:
             continue
@@ -361,12 +376,16 @@ def curate_from_caches(
             if ki_path.exists():
                 act_records.extend(json.loads(ki_path.read_text(encoding="utf-8")).get("activities", []))
 
-            chembl_inhibitors = _extract_chembl_inhibitors(
-                symbol=symbol,
-                activity_records=act_records,
-                forbidden_smiles=forbidden_smiles,
-                existing_smiles=existing_smiles,
-            )
+            for cutoff in (6.0, 5.5, 5.0):
+                chembl_inhibitors = _extract_chembl_inhibitors(
+                    symbol=symbol,
+                    activity_records=act_records,
+                    forbidden_smiles=forbidden_smiles,
+                    existing_smiles=existing_smiles,
+                    min_pchembl=cutoff,
+                )
+                if len(chembl_inhibitors) >= 3:
+                    break
             total_chembl_inhibitors += len(chembl_inhibitors)
             enz["reference_ligands"] = preserved_probes + chembl_inhibitors
 

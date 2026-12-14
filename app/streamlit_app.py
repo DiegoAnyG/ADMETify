@@ -149,7 +149,7 @@ def main() -> None:
     evaluation = engine.evaluate(entries, strict=False)
 
     qsar_label = (
-        f"QSAR active ({evaluation['qsar_models_loaded']}/12 enzymes)"
+        f"QSAR active ({evaluation['qsar_models_loaded']}/{len(engine.subgraph['enzymes'])} targets)"
         if evaluation["use_qsar"] and evaluation["qsar_models_loaded"] > 0
         else "Tanimoto baseline"
     )
@@ -231,7 +231,8 @@ def main() -> None:
     with right_col:
         if evaluation["summary"]["max_organ_score"] == 0.0:
             st.info(
-                "**Applicability Domain Notice:** No input compound matched the 12-enzyme seed panel "
+                f"**Applicability Domain Notice:** No input compound matched the "
+                f"{len(engine.subgraph['enzymes'])}-target safety and metabolism panel "
                 "above the current ECFP4 Tanimoto threshold. A score of `0.00` means *no structural "
                 "precedent in the current subgraph* — it is **not** proof of biological safety."
             )

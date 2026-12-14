@@ -51,7 +51,9 @@ def test_persisted_qsar_bundle_and_metrics_load_cleanly():
 
     registry = QsarModelRegistry.load()
     assert registry is not None
-    assert len(registry.models) >= 8
+    assert len(registry.models) >= 13
+    for required_target in ("hERG", "BSEP", "P-gp"):
+        assert registry.has_model(required_target)
 
     metrics = json.loads(DEFAULT_QSAR_METRICS_PATH.read_text(encoding="utf-8"))
     assert metrics["zero_benchmark_leakage_enforced"] is True
@@ -59,7 +61,7 @@ def test_persisted_qsar_bundle_and_metrics_load_cleanly():
     assert metrics["chiral_fingerprints"] is True
     assert metrics["feature_dim"] == 2058
     assert metrics["calibration_method"] == "sigmoid"
-    assert metrics["summary"]["trained_enzymes_count"] >= 10
+    assert metrics["summary"]["trained_enzymes_count"] >= 13
     assert metrics["summary"]["mean_scaffold_cv_roc_auc"] >= 0.80
     assert metrics["summary"]["mean_brier_score"] <= 0.20
     assert metrics["summary"]["mean_ece"] <= 0.15

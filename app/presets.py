@@ -78,6 +78,20 @@ PRESET_EXAMPLES: dict[str, dict[str, str]] = {
             "Ethanol, CCO"
         ),
     },
+    "Cardiac hERG Safety Screen (Astemizole)": {
+        "description": (
+            "Demonstrates ICH S7B cardiac potassium channel (hERG / KCNH2) inhibition "
+            "screening on a withdrawn QT-prolonging antihistamine."
+        ),
+        "input_text": "Astemizole, COc1ccc(CCN2CCC(Nc3nc4ccccc4n3Cc3ccc(F)cc3)CC2)cc1",
+    },
+    "Cholestatic DILI / BSEP Screen (Bosentan)": {
+        "description": (
+            "Demonstrates bile salt export pump (BSEP / ABCB11) inhibition screening "
+            "for drug-induced cholestatic hepatotoxicity."
+        ),
+        "input_text": "Bosentan, COc1ccccc1Oc1c(NS(=O)(=O)c2ccc(C(C)(C)C)cc2)nc(-c2ncccn2)nc1OCCO",
+    },
 }
 
 DEFAULT_PRESET_NAME = "CYP3A4 Mixture Conflict (Ketoconazole + Midazolam)"

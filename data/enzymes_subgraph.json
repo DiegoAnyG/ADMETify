@@ -902,6 +902,18 @@
           "source_note": "ChEMBL curated CYP1A2 inhibitor (CHEMBL42428, IC50=11.0 nM, pChEMBL=7.96, assay=CHEMBL663698)"
         },
         {
+          "name": "CHEMBL122532",
+          "smiles": "COc1cc(/C=C\\c2cccs2)cc(OC)c1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL122532",
+          "assay_chembl_id": "CHEMBL926268",
+          "standard_type": "IC50",
+          "normalized_value_nM": 11.0,
+          "pchembl_value": 7.96,
+          "source_note": "ChEMBL curated CYP1A2 inhibitor (CHEMBL122532, IC50=11.0 nM, pChEMBL=7.96, assay=CHEMBL926268)"
+        },
+        {
           "name": "CHEMBL314132",
           "smiles": "COc1cccc2c(=O)n3c(nc12)-c1[nH]c2ccccc2c1CC3",
           "action": "inhibitor",
@@ -960,18 +972,6 @@
           "normalized_value_nM": 29.0,
           "pchembl_value": 7.54,
           "source_note": "ChEMBL curated CYP1A2 inhibitor (CHEMBL85106, IC50=29.0 nM, pChEMBL=7.54, assay=CHEMBL663694)"
-        },
-        {
-          "name": "CHEMBL413956",
-          "smiles": "Oc1c2ccccc2nc2c3nc4ccccc4c-3ccn12",
-          "action": "inhibitor",
-          "data_status": "chembl_curated",
-          "molecule_chembl_id": "CHEMBL413956",
-          "assay_chembl_id": "CHEMBL663694",
-          "standard_type": "IC50",
-          "normalized_value_nM": 30.0,
-          "pchembl_value": 7.52,
-          "source_note": "ChEMBL curated CYP1A2 inhibitor (CHEMBL413956, IC50=30.0 nM, pChEMBL=7.52, assay=CHEMBL663694)"
         }
       ],
       "organs_data_status": "hpa_ihc_gtex_rna_hybrid",
@@ -2757,6 +2757,599 @@
           "organ-heart": 0.4004,
           "organ-kidney": 0.3866,
           "organ-lungs": 0.8592
+        }
+      }
+    },
+    {
+      "symbol": "hERG",
+      "name": "Voltage-gated potassium channel hERG (KCNH2)",
+      "uniprot_id": "Q12809",
+      "role": "toxicity_target",
+      "data_status": "chembl_hpa_gtex_curated",
+      "target_chembl_id": "CHEMBL240",
+      "ensembl_id": "ENSG00000055118",
+      "organs": {
+        "organ-brain": 0.99,
+        "organ-gi": 1.0,
+        "organ-heart": 0.83,
+        "organ-kidney": 0.16,
+        "organ-lungs": 0.37
+      },
+      "organs_data_status": "gtex_rna_curated_hpa_ihc_absent",
+      "reference_ligands": [
+        {
+          "name": "Dofetilide",
+          "smiles": "CN(CCOc1ccc(NS(C)(=O)=O)cc1)CCc1ccc(NS(C)(=O)=O)cc1",
+          "action": "inhibitor",
+          "data_status": "fda_probe_curated",
+          "source_note": "ICH S7B / CiPA positive control hERG channel blocker"
+        },
+        {
+          "name": "Terfenadine",
+          "smiles": "CC(C)(C)c1ccc(C(O)CCCN2CCC(C(O)(c3ccccc3)c3ccccc3)CC2)cc1",
+          "action": "inhibitor",
+          "data_status": "fda_probe_curated",
+          "source_note": "FDA withdrawn hERG blocker causing QT prolongation"
+        },
+        {
+          "name": "DESMETHEYLASTEMIZOLE",
+          "smiles": "Oc1ccc(CCN2CCC(Nc3nc4ccccc4n3Cc3ccc(F)cc3)CC2)cc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL60796",
+          "assay_chembl_id": "CHEMBL766814",
+          "standard_type": "IC50",
+          "normalized_value_nM": 1.0,
+          "pchembl_value": 9.0,
+          "source_note": "ChEMBL curated hERG inhibitor (CHEMBL60796, IC50=1.0 nM, pChEMBL=9.00, assay=CHEMBL766814)"
+        },
+        {
+          "name": "COCAINE",
+          "smiles": "COC(=O)[C@H]1[C@@H](OC(=O)c2ccccc2)C[C@@H]2CC[C@H]1N2C",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL370805",
+          "assay_chembl_id": "CHEMBL822598",
+          "standard_type": "IC50",
+          "normalized_value_nM": 4.4,
+          "pchembl_value": 8.36,
+          "source_note": "ChEMBL curated hERG inhibitor (CHEMBL370805, IC50=4.4 nM, pChEMBL=8.36, assay=CHEMBL822598)"
+        },
+        {
+          "name": "CISAPRIDE",
+          "smiles": "COc1cc(N)c(Cl)cc1C(=O)NC1CCN(CCCOc2ccc(F)cc2)CC1OC",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL1729",
+          "assay_chembl_id": "CHEMBL691014",
+          "standard_type": "IC50",
+          "normalized_value_nM": 6.5,
+          "pchembl_value": 8.19,
+          "source_note": "ChEMBL curated hERG inhibitor (CHEMBL1729, IC50=6.5 nM, pChEMBL=8.19, assay=CHEMBL691014)"
+        },
+        {
+          "name": "IBUTILIDE",
+          "smiles": "CCCCCCCN(CC)CCCC(O)c1ccc(NS(C)(=O)=O)cc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL533",
+          "assay_chembl_id": "CHEMBL766814",
+          "standard_type": "IC50",
+          "normalized_value_nM": 10.0,
+          "pchembl_value": 8.0,
+          "source_note": "ChEMBL curated hERG inhibitor (CHEMBL533, IC50=10.0 nM, pChEMBL=8.00, assay=CHEMBL766814)"
+        },
+        {
+          "name": "SERTINDOLE",
+          "smiles": "O=C1NCCN1CCN1CCC(c2cn(-c3ccc(F)cc3)c3ccc(Cl)cc23)CC1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL12713",
+          "assay_chembl_id": "CHEMBL841079",
+          "standard_type": "IC50",
+          "normalized_value_nM": 14.0,
+          "pchembl_value": 7.85,
+          "source_note": "ChEMBL curated hERG inhibitor (CHEMBL12713, IC50=14.0 nM, pChEMBL=7.85, assay=CHEMBL841079)"
+        },
+        {
+          "name": "LIDOFLAZINE",
+          "smiles": "Cc1cccc(C)c1NC(=O)CN1CCN(CCCC(c2ccc(F)cc2)c2ccc(F)cc2)CC1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL92870",
+          "assay_chembl_id": "CHEMBL829152",
+          "standard_type": "IC50",
+          "normalized_value_nM": 15.85,
+          "pchembl_value": 7.8,
+          "source_note": "ChEMBL curated hERG inhibitor (CHEMBL92870, IC50=15.8 nM, pChEMBL=7.80, assay=CHEMBL829152)"
+        },
+        {
+          "name": "TOLTERODINE",
+          "smiles": "Cc1ccc(O)c([C@H](CCN(C(C)C)C(C)C)c2ccccc2)c1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL1382",
+          "assay_chembl_id": "CHEMBL829152",
+          "standard_type": "IC50",
+          "normalized_value_nM": 16.98,
+          "pchembl_value": 7.77,
+          "source_note": "ChEMBL curated hERG inhibitor (CHEMBL1382, IC50=17.0 nM, pChEMBL=7.77, assay=CHEMBL829152)"
+        },
+        {
+          "name": "PIMOZIDE",
+          "smiles": "O=c1[nH]c2ccccc2n1C1CCN(CCCC(c2ccc(F)cc2)c2ccc(F)cc2)CC1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL1423",
+          "assay_chembl_id": "CHEMBL691014",
+          "standard_type": "IC50",
+          "normalized_value_nM": 18.0,
+          "pchembl_value": 7.75,
+          "source_note": "ChEMBL curated hERG inhibitor (CHEMBL1423, IC50=18.0 nM, pChEMBL=7.75, assay=CHEMBL691014)"
+        },
+        {
+          "name": "TECASTEMIZOLE",
+          "smiles": "Fc1ccc(Cn2c(NC3CCNCC3)nc3ccccc32)cc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL61301",
+          "assay_chembl_id": "CHEMBL822598",
+          "standard_type": "IC50",
+          "normalized_value_nM": 28.0,
+          "pchembl_value": 7.55,
+          "source_note": "ChEMBL curated hERG inhibitor (CHEMBL61301, IC50=28.0 nM, pChEMBL=7.55, assay=CHEMBL822598)"
+        },
+        {
+          "name": "HALOPERIDOL",
+          "smiles": "O=C(CCCN1CCC(O)(c2ccc(Cl)cc2)CC1)c1ccc(F)cc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL54",
+          "assay_chembl_id": "CHEMBL691014",
+          "standard_type": "IC50",
+          "normalized_value_nM": 28.1,
+          "pchembl_value": 7.55,
+          "source_note": "ChEMBL curated hERG inhibitor (CHEMBL54, IC50=28.1 nM, pChEMBL=7.55, assay=CHEMBL691014)"
+        },
+        {
+          "name": "DROPERIDOL",
+          "smiles": "O=C(CCCN1CC=C(n2c(=O)[nH]c3ccccc32)CC1)c1ccc(F)cc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL1108",
+          "assay_chembl_id": "CHEMBL691014",
+          "standard_type": "IC50",
+          "normalized_value_nM": 32.2,
+          "pchembl_value": 7.49,
+          "source_note": "ChEMBL curated hERG inhibitor (CHEMBL1108, IC50=32.2 nM, pChEMBL=7.49, assay=CHEMBL691014)"
+        },
+        {
+          "name": "THIORIDAZINE",
+          "smiles": "CSc1ccc2c(c1)N(CCC1CCCCN1C)c1ccccc1S2",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL479",
+          "assay_chembl_id": "CHEMBL691014",
+          "standard_type": "IC50",
+          "normalized_value_nM": 35.7,
+          "pchembl_value": 7.45,
+          "source_note": "ChEMBL curated hERG inhibitor (CHEMBL479, IC50=35.7 nM, pChEMBL=7.45, assay=CHEMBL691014)"
+        }
+      ],
+      "gtex_metadata": {
+        "gencode_id": "ENSG00000055118.17",
+        "max_tpm_by_organ": {
+          "organ-brain": 75.278,
+          "organ-gi": 77.631,
+          "organ-heart": 36.435,
+          "organ-kidney": 1.001,
+          "organ-liver": 0.138,
+          "organ-lungs": 4.035
+        },
+        "rna_norm_by_organ": {
+          "organ-brain": 0.993,
+          "organ-gi": 1.0,
+          "organ-heart": 0.83,
+          "organ-kidney": 0.1589,
+          "organ-lungs": 0.3703
+        }
+      }
+    },
+    {
+      "symbol": "BSEP",
+      "name": "Bile Salt Export Pump (ABCB11)",
+      "uniprot_id": "O95342",
+      "role": "toxicity_target",
+      "data_status": "chembl_hpa_gtex_curated",
+      "target_chembl_id": "CHEMBL6020",
+      "ensembl_id": "ENSG00000073734",
+      "organs": {
+        "organ-liver": 1.0
+      },
+      "organs_data_status": "gtex_rna_curated_hpa_ihc_absent",
+      "reference_ligands": [
+        {
+          "name": "Troglitazone",
+          "smiles": "Cc1c(C)c2c(c(C)c1O)CCC(C)(COc1ccc(CC3SC(=O)NC3=O)cc1)O2",
+          "action": "inhibitor",
+          "data_status": "fda_probe_curated",
+          "source_note": "Withdrawn hepatotoxin and canonical BSEP inhibitor"
+        },
+        {
+          "name": "PIOGLITAZONE",
+          "smiles": "CCc1ccc(CCOc2ccc(CC3SC(=O)NC3=O)cc2)nc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL595",
+          "assay_chembl_id": "CHEMBL3540573",
+          "standard_type": "IC50",
+          "normalized_value_nM": 300.0,
+          "pchembl_value": 6.52,
+          "source_note": "ChEMBL curated BSEP inhibitor (CHEMBL595, IC50=300.0 nM, pChEMBL=6.52, assay=CHEMBL3540573)"
+        },
+        {
+          "name": "GLYBURIDE",
+          "smiles": "COc1ccc(Cl)cc1C(=O)NCCc1ccc(S(=O)(=O)NC(=O)NC2CCCCC2)cc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL472",
+          "assay_chembl_id": "CHEMBL4011669",
+          "standard_type": "IC50",
+          "normalized_value_nM": 1500.0,
+          "pchembl_value": 5.82,
+          "source_note": "ChEMBL curated BSEP inhibitor (CHEMBL472, IC50=1500.0 nM, pChEMBL=5.82, assay=CHEMBL4011669)"
+        },
+        {
+          "name": "VALINOMYCIN",
+          "smiles": "CC(C)[C@@H]1NC(=O)[C@H](C)OC(=O)[C@@H](C(C)C)NC(=O)[C@@H](C(C)C)OC(=O)[C@H](C(C)C)NC(=O)[C@H](C)OC(=O)[C@@H](C(C)C)NC(=O)[C@@H](C(C)C)OC(=O)[C@H](C(C)C)NC(=O)[C@H](C)OC(=O)[C@@H](C(C)C)NC(=O)[C@@H](C(C)C)OC1=O",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL223643",
+          "assay_chembl_id": "CHEMBL4011663",
+          "standard_type": "IC50",
+          "normalized_value_nM": 1600.0,
+          "pchembl_value": 5.8,
+          "source_note": "ChEMBL curated BSEP inhibitor (CHEMBL223643, IC50=1600.0 nM, pChEMBL=5.80, assay=CHEMBL4011663)"
+        },
+        {
+          "name": "MIFEPRISTONE",
+          "smiles": "CC#C[C@]1(O)CC[C@H]2[C@@H]3CCC4=CC(=O)CCC4=C3[C@@H](c3ccc(N(C)C)cc3)C[C@@]21C",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL1276308",
+          "assay_chembl_id": "CHEMBL4028921",
+          "standard_type": "IC50",
+          "normalized_value_nM": 2020.0,
+          "pchembl_value": 5.7,
+          "source_note": "ChEMBL curated BSEP inhibitor (CHEMBL1276308, IC50=2020.0 nM, pChEMBL=5.70, assay=CHEMBL4028921)"
+        },
+        {
+          "name": "EVEROLIMUS",
+          "smiles": "CO[C@H]1C[C@@H]2CC[C@@H](C)[C@@](O)(O2)C(=O)C(=O)N2CCCC[C@H]2C(=O)O[C@H]([C@H](C)C[C@@H]2CC[C@@H](OCCO)[C@H](OC)C2)CC(=O)[C@H](C)/C=C(\\C)[C@@H](O)[C@@H](OC)C(=O)[C@H](C)C[C@H](C)/C=C/C=C/C=C/1C",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL1908360",
+          "assay_chembl_id": "CHEMBL4028921",
+          "standard_type": "IC50",
+          "normalized_value_nM": 2000.0,
+          "pchembl_value": 5.7,
+          "source_note": "ChEMBL curated BSEP inhibitor (CHEMBL1908360, IC50=2000.0 nM, pChEMBL=5.70, assay=CHEMBL4028921)"
+        },
+        {
+          "name": "BMS-986020",
+          "smiles": "Cc1noc(-c2ccc(-c3ccc(C4(C(=O)O)CC4)cc3)cc2)c1NC(=O)O[C@H](C)c1ccccc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL4297270",
+          "assay_chembl_id": "CHEMBL6158896",
+          "standard_type": "IC50",
+          "normalized_value_nM": 1995.26,
+          "pchembl_value": 5.7,
+          "source_note": "ChEMBL curated BSEP inhibitor (CHEMBL4297270, IC50=1995.3 nM, pChEMBL=5.70, assay=CHEMBL6158896)"
+        },
+        {
+          "name": "RITONAVIR",
+          "smiles": "CC(C)c1nc(CN(C)C(=O)N[C@H](C(=O)N[C@@H](Cc2ccccc2)C[C@H](O)[C@H](Cc2ccccc2)NC(=O)OCc2cncs2)C(C)C)cs1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL163",
+          "assay_chembl_id": "CHEMBL4011663",
+          "standard_type": "IC50",
+          "normalized_value_nM": 2200.0,
+          "pchembl_value": 5.66,
+          "source_note": "ChEMBL curated BSEP inhibitor (CHEMBL163, IC50=2200.0 nM, pChEMBL=5.66, assay=CHEMBL4011663)"
+        },
+        {
+          "name": "TEMSIROLIMUS",
+          "smiles": "CO[C@H]1C[C@@H]2CC[C@@H](C)[C@@](O)(O2)C(=O)C(=O)N2CCCC[C@H]2C(=O)O[C@H]([C@H](C)C[C@@H]2CC[C@@H](OC(=O)C(C)(CO)CO)[C@H](OC)C2)CC(=O)[C@H](C)/C=C(\\C)[C@@H](O)[C@@H](OC)C(=O)[C@H](C)C[C@H](C)/C=C/C=C/C=C/1C",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL1201182",
+          "assay_chembl_id": "CHEMBL4028921",
+          "standard_type": "IC50",
+          "normalized_value_nM": 2690.0,
+          "pchembl_value": 5.57,
+          "source_note": "ChEMBL curated BSEP inhibitor (CHEMBL1201182, IC50=2690.0 nM, pChEMBL=5.57, assay=CHEMBL4028921)"
+        },
+        {
+          "name": "ROSIGLITAZONE",
+          "smiles": "CN(CCOc1ccc(CC2SC(=O)NC2=O)cc1)c1ccccn1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL121",
+          "assay_chembl_id": "CHEMBL4028921",
+          "standard_type": "IC50",
+          "normalized_value_nM": 2800.0,
+          "pchembl_value": 5.55,
+          "source_note": "ChEMBL curated BSEP inhibitor (CHEMBL121, IC50=2800.0 nM, pChEMBL=5.55, assay=CHEMBL4028921)"
+        },
+        {
+          "name": "KETOCONAZOLE",
+          "smiles": "CC(=O)N1CCN(c2ccc(OCC3COC(Cn4ccnc4)(c4ccc(Cl)cc4Cl)O3)cc2)CC1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL157101",
+          "assay_chembl_id": "CHEMBL3540573",
+          "standard_type": "IC50",
+          "normalized_value_nM": 2900.0,
+          "pchembl_value": 5.54,
+          "source_note": "ChEMBL curated BSEP inhibitor (CHEMBL157101, IC50=2900.0 nM, pChEMBL=5.54, assay=CHEMBL3540573)"
+        },
+        {
+          "name": "SAQUINAVIR",
+          "smiles": "CC(C)(C)NC(=O)[C@@H]1C[C@@H]2CCCC[C@@H]2CN1C[C@@H](O)[C@H](Cc1ccccc1)NC(=O)[C@H](CC(N)=O)NC(=O)c1ccc2ccccc2n1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL114",
+          "assay_chembl_id": "CHEMBL4011669",
+          "standard_type": "IC50",
+          "normalized_value_nM": 2900.0,
+          "pchembl_value": 5.54,
+          "source_note": "ChEMBL curated BSEP inhibitor (CHEMBL114, IC50=2900.0 nM, pChEMBL=5.54, assay=CHEMBL4011669)"
+        },
+        {
+          "name": "PRANLUKAST",
+          "smiles": "O=C(Nc1cccc2c(=O)cc(-c3nnn[nH]3)oc12)c1ccc(OCCCCc2ccccc2)cc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL21333",
+          "assay_chembl_id": "CHEMBL4028921",
+          "standard_type": "IC50",
+          "normalized_value_nM": 2970.0,
+          "pchembl_value": 5.53,
+          "source_note": "ChEMBL curated BSEP inhibitor (CHEMBL21333, IC50=2970.0 nM, pChEMBL=5.53, assay=CHEMBL4028921)"
+        }
+      ],
+      "gtex_metadata": {
+        "gencode_id": "ENSG00000073734.10",
+        "max_tpm_by_organ": {
+          "organ-brain": 0.037,
+          "organ-gi": 0.72,
+          "organ-heart": 0.096,
+          "organ-kidney": 0.006,
+          "organ-liver": 20.18,
+          "organ-lungs": 0.025
+        },
+        "rna_norm_by_organ": {
+          "organ-liver": 1.0
+        }
+      }
+    },
+    {
+      "symbol": "P-gp",
+      "name": "P-glycoprotein 1 / MDR1 efflux transporter (ABCB1)",
+      "uniprot_id": "P08183",
+      "role": "biotransformation",
+      "data_status": "chembl_hpa_gtex_curated",
+      "target_chembl_id": "CHEMBL4302",
+      "ensembl_id": "ENSG00000085563",
+      "organs": {
+        "organ-brain": 0.82,
+        "organ-gi": 1.0,
+        "organ-heart": 0.38,
+        "organ-kidney": 0.75,
+        "organ-liver": 0.64,
+        "organ-lungs": 0.4
+      },
+      "organs_data_status": "gtex_rna_curated_hpa_ihc_absent",
+      "reference_ligands": [
+        {
+          "name": "Quinidine",
+          "smiles": "C=C[C@H]1CN2CC[C@H]1C[C@H]2[C@H](O)c1ccnc2ccc(OC)cc12",
+          "action": "inhibitor",
+          "data_status": "fda_probe_curated",
+          "source_note": "FDA clinical probe P-gp efflux inhibitor"
+        },
+        {
+          "name": "Verapamil",
+          "smiles": "COc1ccc(CCN(C)CCCC(C#N)(c2ccc(OC)c(OC)c2)C(C)C)cc1OC",
+          "action": "inhibitor",
+          "data_status": "fda_probe_curated",
+          "source_note": "FDA clinical probe P-gp inhibitor"
+        },
+        {
+          "name": "Fexofenadine",
+          "smiles": "CC(C)(C(=O)O)c1ccc(C(O)CCCN2CCC(C(O)(c3ccccc3)c3ccccc3)CC2)cc1",
+          "action": "substrate",
+          "data_status": "fda_probe_curated",
+          "source_note": "FDA clinical probe P-gp substrate"
+        },
+        {
+          "name": "Digoxin",
+          "smiles": "C[C@H]1O[C@@H](O[C@H]2[C@@H](O)C[C@H](O[C@H]3[C@@H](O)C[C@H](O[C@H]4CC[C@@]5(C)[C@H](CC[C@@H]6[C@@H]5C[C@@H](O)[C@]5(C)[C@H](C7=CC(=O)OC7)CC[C@]65O)C4)O[C@@H]3C)O[C@@H]2C)C[C@H](O)[C@@H]1O",
+          "action": "substrate",
+          "data_status": "fda_probe_curated",
+          "source_note": "FDA clinical narrow-therapeutic-index P-gp substrate"
+        },
+        {
+          "name": "Rifampicin",
+          "smiles": "CO[C@H]1/C=C/O[C@@]2(C)Oc3c(C)c(O)c4c(O)c(c(/C=N/N5CCN(C)CC5)c(O)c4c3C2=O)NC(=O)/C(C)=C\\C=C\\[C@H](C)[C@H](O)[C@@H](C)[C@@H](O)[C@@H](C)[C@H](OC(C)=O)[C@@H]1C",
+          "action": "inducer",
+          "data_status": "fda_probe_curated",
+          "source_note": "FDA clinical P-gp / MDR1 inducer"
+        },
+        {
+          "name": "COMBRETASTATIN A4",
+          "smiles": "COc1ccc(/C=C\\c2cc(OC)c(OC)c(OC)c2)cc1O",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL67",
+          "assay_chembl_id": "CHEMBL2396369",
+          "standard_type": "IC50",
+          "normalized_value_nM": 11.5,
+          "pchembl_value": 7.94,
+          "source_note": "ChEMBL curated P-gp inhibitor (CHEMBL67, IC50=11.5 nM, pChEMBL=7.94, assay=CHEMBL2396369)"
+        },
+        {
+          "name": "TARIQUIDAR",
+          "smiles": "COc1cc2c(cc1OC)CN(CCc1ccc(NC(=O)c3cc(OC)c(OC)cc3NC(=O)c3cnc4ccccc4c3)cc1)CC2",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL348475",
+          "assay_chembl_id": "CHEMBL939118",
+          "standard_type": "IC50",
+          "normalized_value_nM": 38.0,
+          "pchembl_value": 7.42,
+          "source_note": "ChEMBL curated P-gp inhibitor (CHEMBL348475, IC50=38.0 nM, pChEMBL=7.42, assay=CHEMBL939118)"
+        },
+        {
+          "name": "ZOSUQUIDAR",
+          "smiles": "O[C@@H](COc1cccc2ncccc12)CN1CCN([C@@H]2c3ccccc3[C@@H]3[C@H](c4ccccc42)C3(F)F)CC1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL444172",
+          "assay_chembl_id": "CHEMBL2061056",
+          "standard_type": "IC50",
+          "normalized_value_nM": 58.88,
+          "pchembl_value": 7.23,
+          "source_note": "ChEMBL curated P-gp inhibitor (CHEMBL444172, IC50=58.9 nM, pChEMBL=7.23, assay=CHEMBL2061056)"
+        },
+        {
+          "name": "TAMOXIFEN",
+          "smiles": "CC/C(=C(\\c1ccccc1)c1ccc(OCCN(C)C)cc1)c1ccccc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL83",
+          "assay_chembl_id": "CHEMBL754774",
+          "standard_type": "Ki",
+          "normalized_value_nM": 100.0,
+          "pchembl_value": 7.0,
+          "source_note": "ChEMBL curated P-gp inhibitor (CHEMBL83, Ki=100.0 nM, pChEMBL=7.00, assay=CHEMBL754774)"
+        },
+        {
+          "name": "VINBLASTINE",
+          "smiles": "CC[C@]1(O)C[C@@H]2CN(CCc3c([nH]c4ccccc34)[C@@](C(=O)OC)(c3cc4c(cc3OC)N(C)[C@H]3[C@@](O)(C(=O)OC)[C@H](OC(C)=O)[C@]5(CC)C=CCN6CC[C@]43[C@@H]65)C2)C1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL159",
+          "assay_chembl_id": "CHEMBL753510",
+          "standard_type": "Ki",
+          "normalized_value_nM": 100.0,
+          "pchembl_value": 7.0,
+          "source_note": "ChEMBL curated P-gp inhibitor (CHEMBL159, Ki=100.0 nM, pChEMBL=7.00, assay=CHEMBL753510)"
+        },
+        {
+          "name": "RESERPINE",
+          "smiles": "COC(=O)[C@H]1[C@H]2C[C@@H]3c4[nH]c5cc(OC)ccc5c4CCN3C[C@H]2C[C@@H](OC(=O)c2cc(OC)c(OC)c(OC)c2)[C@@H]1OC",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL772",
+          "assay_chembl_id": "CHEMBL754774",
+          "standard_type": "Ki",
+          "normalized_value_nM": 100.0,
+          "pchembl_value": 7.0,
+          "source_note": "ChEMBL curated P-gp inhibitor (CHEMBL772, Ki=100.0 nM, pChEMBL=7.00, assay=CHEMBL754774)"
+        },
+        {
+          "name": "ELACRIDAR",
+          "smiles": "COc1cc2c(cc1OC)CN(CCc1ccc(NC(=O)c3cccc4c(=O)c5cccc(OC)c5[nH]c34)cc1)CC2",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL396298",
+          "assay_chembl_id": "CHEMBL957120",
+          "standard_type": "IC50",
+          "normalized_value_nM": 193.0,
+          "pchembl_value": 6.71,
+          "source_note": "ChEMBL curated P-gp inhibitor (CHEMBL396298, IC50=193.0 nM, pChEMBL=6.71, assay=CHEMBL957120)"
+        },
+        {
+          "name": "HALOPERIDOL",
+          "smiles": "O=C(CCCN1CCC(O)(c2ccc(Cl)cc2)CC1)c1ccc(F)cc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL54",
+          "assay_chembl_id": "CHEMBL753510",
+          "standard_type": "Ki",
+          "normalized_value_nM": 200.0,
+          "pchembl_value": 6.7,
+          "source_note": "ChEMBL curated P-gp inhibitor (CHEMBL54, Ki=200.0 nM, pChEMBL=6.70, assay=CHEMBL753510)"
+        },
+        {
+          "name": "NORVERAPAMIL",
+          "smiles": "COc1ccc(CCNCCCC(C#N)(c2ccc(OC)c(OC)c2)C(C)C)cc1OC",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL1298",
+          "assay_chembl_id": "CHEMBL2075363",
+          "standard_type": "IC50",
+          "normalized_value_nM": 300.0,
+          "pchembl_value": 6.52,
+          "source_note": "ChEMBL curated P-gp inhibitor (CHEMBL1298, IC50=300.0 nM, pChEMBL=6.52, assay=CHEMBL2075363)"
+        },
+        {
+          "name": "PROPAFENONE",
+          "smiles": "CCCNCC(O)COc1ccccc1C(=O)CCc1ccccc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL631",
+          "assay_chembl_id": "CHEMBL2061056",
+          "standard_type": "IC50",
+          "normalized_value_nM": 331.13,
+          "pchembl_value": 6.48,
+          "source_note": "ChEMBL curated P-gp inhibitor (CHEMBL631, IC50=331.1 nM, pChEMBL=6.48, assay=CHEMBL2061056)"
+        },
+        {
+          "name": "NELFINAVIR",
+          "smiles": "Cc1c(O)cccc1C(=O)N[C@@H](CSc1ccccc1)[C@H](O)CN1C[C@H]2CCCC[C@H]2C[C@H]1C(=O)NC(C)(C)C",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL584",
+          "assay_chembl_id": "CHEMBL754160",
+          "standard_type": "IC50",
+          "normalized_value_nM": 350.0,
+          "pchembl_value": 6.46,
+          "source_note": "ChEMBL curated P-gp inhibitor (CHEMBL584, IC50=350.0 nM, pChEMBL=6.46, assay=CHEMBL754160)"
+        },
+        {
+          "name": "CLOFAZIMINE",
+          "smiles": "CC(C)/N=c1\\cc2n(-c3ccc(Cl)cc3)c3ccccc3nc-2cc1Nc1ccc(Cl)cc1",
+          "action": "inhibitor",
+          "data_status": "chembl_curated",
+          "molecule_chembl_id": "CHEMBL1292",
+          "assay_chembl_id": "CHEMBL2076218",
+          "standard_type": "IC50",
+          "normalized_value_nM": 600.0,
+          "pchembl_value": 6.22,
+          "source_note": "ChEMBL curated P-gp inhibitor (CHEMBL1292, IC50=600.0 nM, pChEMBL=6.22, assay=CHEMBL2076218)"
+        }
+      ],
+      "gtex_metadata": {
+        "gencode_id": "ENSG00000085563.15",
+        "max_tpm_by_organ": {
+          "organ-brain": 13.925,
+          "organ-gi": 25.915,
+          "organ-heart": 2.531,
+          "organ-kidney": 10.675,
+          "organ-liver": 7.138,
+          "organ-lungs": 2.786
+        },
+        "rna_norm_by_organ": {
+          "organ-brain": 0.8209,
+          "organ-gi": 1.0,
+          "organ-heart": 0.3831,
+          "organ-kidney": 0.7463,
+          "organ-liver": 0.6367,
+          "organ-lungs": 0.4043
         }
       }
     }

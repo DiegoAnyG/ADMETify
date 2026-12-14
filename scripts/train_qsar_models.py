@@ -64,6 +64,8 @@ def collect_forbidden_benchmark_smiles(
         for key in ("cns_positive", "peripheral_control"):
             if key in pair:
                 _add(pair[key]["smiles"], pair[key]["name"])
+        for item in data.get("phase1_metabolism_controls", []):
+            _add(item["smiles"], item["name"])
 
     if inactives_path.exists():
         inact = json.loads(inactives_path.read_text(encoding="utf-8"))
@@ -142,7 +144,7 @@ def train_all_models(
     metrics_report: dict[str, Any] = {
         "curation_date": "2026-12-13",
         "data_source": (
-            "ChEMBL Database (paginated IC50/Ki actives pChEMBL >= 6.0, or >= 5.5 fallback "
+            "ChEMBL Database (paginated IC50/Ki actives pChEMBL >= 6.0, or >= 5.5 / 5.0 fallback "
             "for sparse targets; IC50/Ki inactives >= 30,000 nM)"
         ),
         "calibration_method": "sigmoid",
@@ -169,33 +171,34 @@ def train_all_models(
             }
             continue
 
-        active_cutoff = 6.0
-        actives = _extract_unique_compounds(
-            act_records,
-            is_active=True,
-            min_pchembl=active_cutoff,
+        raw_inactives = _extract_unique_compounds(
+            inact_records,
+            is_active=False,
+            min_pchembl=6.0,
             forbidden_smiles=forbidden_smiles,
         )
-        if len(actives) < MIN_CLASS_SAMPLES:
-            active_cutoff = 5.5
-            actives = _extract_unique_compounds(
+
+        active_cutoff = 6.0
+        actives: dict[str, StandardizedCompound] = {}
+        inactives: dict[str, StandardizedCompound] = {}
+        ambiguous: set[str] = set()
+        for cutoff in (6.0, 5.5, 5.0):
+            active_cutoff = cutoff
+            cand_actives = _extract_unique_compounds(
                 act_records,
                 is_active=True,
                 min_pchembl=active_cutoff,
                 forbidden_smiles=forbidden_smiles,
             )
-
-        inactives = _extract_unique_compounds(
-            inact_records,
-            is_active=False,
-            min_pchembl=active_cutoff,
-            forbidden_smiles=forbidden_smiles,
-        )
-
-        ambiguous = set(actives.keys()) & set(inactives.keys())
-        for smi in ambiguous:
-            actives.pop(smi, None)
-            inactives.pop(smi, None)
+            cand_inactives = dict(raw_inactives)
+            ambiguous = set(cand_actives.keys()) & set(cand_inactives.keys())
+            for smi in ambiguous:
+                cand_actives.pop(smi, None)
+                cand_inactives.pop(smi, None)
+            actives = cand_actives
+            inactives = cand_inactives
+            if len(actives) >= MIN_CLASS_SAMPLES:
+                break
 
         if len(actives) < MIN_CLASS_SAMPLES or len(inactives) < MIN_CLASS_SAMPLES:
             metrics_report["enzymes"][symbol] = {

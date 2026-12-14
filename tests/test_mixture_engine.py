@@ -35,9 +35,21 @@ def test_enzymes_subgraph_schema_and_curated_provenance():
     assert set(organs.keys()) == expected_organs
 
     enzymes = subgraph["enzymes"]
-    assert 10 <= len(enzymes) <= 12
+    assert 12 <= len(enzymes) <= 16
     symbols = {e["symbol"] for e in enzymes}
-    for required in ("CYP3A4", "CYP2D6", "CYP2C9", "CYP1A2", "AChE", "COX-1", "COX-2", "MAO-A"):
+    for required in (
+        "CYP3A4",
+        "CYP2D6",
+        "CYP2C9",
+        "CYP1A2",
+        "AChE",
+        "COX-1",
+        "COX-2",
+        "MAO-A",
+        "hERG",
+        "BSEP",
+        "P-gp",
+    ):
         assert required in symbols
 
     for enz in enzymes:
@@ -65,7 +77,7 @@ def test_enzymes_subgraph_schema_and_curated_provenance():
             assert lig["action"] in ("inhibitor", "substrate", "inducer")
             if lig["data_status"] == "chembl_curated":
                 assert lig["molecule_chembl_id"].startswith("CHEMBL")
-                assert lig["pchembl_value"] >= 6.0
+                assert lig["pchembl_value"] >= 5.0
             standardize_smiles(lig["smiles"], name=lig["name"])
 
 

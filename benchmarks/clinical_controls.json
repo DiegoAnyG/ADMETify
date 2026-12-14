@@ -77,6 +77,22 @@
       "expected_primary_organs": ["organ-liver", "organ-kidney"],
       "expected_bioactivation_alert": "para_alkoxyacetanilide",
       "literature_note": "Bioactivated via O-dealkylation to acetaminophen/NAPQI and nephrotoxic metabolites"
+    },
+    {
+      "name": "Astemizole",
+      "smiles": "COc1ccc(CCN2CCC(Nc3nc4ccccc4n3Cc3ccc(F)cc3)CC2)cc1",
+      "expected_enzyme": "hERG",
+      "expected_action": "inhibitor",
+      "expected_primary_organs": ["organ-heart", "organ-brain", "organ-gi"],
+      "literature_note": "Second-generation antihistamine withdrawn due to potent hERG blockade and torsades de pointes"
+    },
+    {
+      "name": "Bosentan",
+      "smiles": "COc1ccccc1Oc1c(NS(=O)(=O)c2ccc(C(C)(C)C)cc2)nc(-c2ncccn2)nc1OCCO",
+      "expected_enzyme": "BSEP",
+      "expected_action": "inhibitor",
+      "expected_primary_organs": ["organ-liver"],
+      "literature_note": "Dual endothelin receptor antagonist with black-box hepatotoxicity linked to BSEP inhibition"
     }
   ],
   "mixture_positives": [
@@ -147,6 +163,23 @@
       "expected_enzyme": "CYP3A4",
       "expected_elevated_organ": "organ-liver",
       "literature_note": "Anticonvulsant CYP3A4 inducer accelerating benzodiazepine clearance"
+    },
+    {
+      "name": "Dronedarone + Digitoxin",
+      "compounds": [
+        {
+          "name": "Dronedarone",
+          "smiles": "CCCCc1oc2ccc(NS(C)(=O)=O)cc2c1C(=O)c1ccc(OCCCN(CCCC)CCCC)cc1"
+        },
+        {
+          "name": "Digitoxin",
+          "smiles": "C[C@H]1O[C@@H](O[C@H]2[C@@H](O)C[C@H](O[C@H]3[C@@H](O)C[C@H](O[C@H]4CC[C@@]5(C)[C@H](CC[C@@H]6[C@@H]5CC[C@]5(C)[C@H](C7=CC(=O)OC7)CC[C@]65O)C4)O[C@@H]3C)O[C@@H]2C)C[C@H](O)[C@@H]1O"
+        }
+      ],
+      "expected_interaction_type": "biotransformation_conflict",
+      "expected_enzyme": "P-gp",
+      "expected_elevated_organ": "organ-gi",
+      "literature_note": "FDA clinical P-gp efflux inhibitor elevating cardiac glycoside exposure"
     }
   ],
   "negative_controls": [
