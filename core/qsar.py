@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Sequence
@@ -328,10 +328,20 @@ class QsarModelRegistry:
 
     models: dict[str, dict[str, Any]]
     metadata: dict[str, Any]
+    _decoded_fps_cache: dict[str, list[Any]] = field(default_factory=dict, init=False, repr=False)
 
     def has_model(self, enzyme_symbol: str) -> bool:
         """Return True if a trained QSAR inhibitor classifier is available for enzyme_symbol."""
         return enzyme_symbol in self.models
+
+    def _get_decoded_train_fps(self, enzyme_symbol: str) -> list[Any]:
+        cached = self._decoded_fps_cache.get(enzyme_symbol)
+        if cached is not None:
+            return cached
+        entry = self.models[enzyme_symbol]
+        decoded = [DataStructs.ExplicitBitVect(fp_bytes) for fp_bytes in entry.get("train_fps_bin", [])]
+        self._decoded_fps_cache[enzyme_symbol] = decoded
+        return decoded
 
     def predict_inhibitor_prob(
         self,
@@ -347,13 +357,12 @@ class QsarModelRegistry:
         X_query = featurize_compound(compound).reshape(1, -1)
         prob = float(entry["pipeline"].predict_proba(X_query)[0, 1])
 
-        train_fps_bin: list[bytes] = entry.get("train_fps_bin", [])
-        max_sim = 0.0
-        for fp_bytes in train_fps_bin:
-            train_fp = DataStructs.ExplicitBitVect(fp_bytes)
-            sim = tanimoto_similarity(compound.fingerprint, train_fp)
-            if sim > max_sim:
-                max_sim = sim
+        train_fps = self._get_decoded_train_fps(enzyme_symbol)
+        if train_fps:
+            sims = DataStructs.BulkTanimotoSimilarity(compound.fingerprint, train_fps)
+            max_sim = float(max(sims))
+        else:
+            max_sim = 0.0
 
         descriptor_bounds: dict[str, tuple[float, float]] = entry.get("descriptor_bounds", {})
         in_descriptor_box = all(

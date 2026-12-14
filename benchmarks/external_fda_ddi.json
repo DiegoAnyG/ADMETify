@@ -1,0 +1,851 @@
+{
+  "_metadata": {
+    "description": "60-pair FDA Clinical DDI positive and non-interacting clinical control cohort for ADMETify external evaluation.",
+    "source": "FDA Drug Development and Drug Interactions Tables (Public Domain)",
+    "n_pairs": 60,
+    "n_positives": 30,
+    "n_negatives": 30
+  },
+  "pairs": [
+    {
+      "pair_id": "DDI_Ketoconazole_Midazolam",
+      "drug_a": {
+        "name": "Ketoconazole",
+        "smiles": "CC(=O)N1CCN(c2ccc(OCC3COC(Cn4ccnc4)(c4ccc(Cl)cc4Cl)O3)cc2)CC1"
+      },
+      "drug_b": {
+        "name": "Midazolam",
+        "smiles": "Cc1ncc2n1-c1ccc(Cl)cc1C(c1ccccc1F)=NC2"
+      },
+      "label": 1,
+      "primary_target": "CYP3A4",
+      "mechanism": "inhibitor_substrate"
+    },
+    {
+      "pair_id": "DDI_Ketoconazole_Triazolam",
+      "drug_a": {
+        "name": "Ketoconazole",
+        "smiles": "CC(=O)N1CCN(c2ccc(OCC3COC(Cn4ccnc4)(c4ccc(Cl)cc4Cl)O3)cc2)CC1"
+      },
+      "drug_b": {
+        "name": "Triazolam",
+        "smiles": "Cc1nnc2n1-c1ccc(Cl)cc1C(c1ccccc1Cl)=NC2"
+      },
+      "label": 1,
+      "primary_target": "CYP3A4",
+      "mechanism": "inhibitor_substrate"
+    },
+    {
+      "pair_id": "DDI_Ketoconazole_Simvastatin",
+      "drug_a": {
+        "name": "Ketoconazole",
+        "smiles": "CC(=O)N1CCN(c2ccc(OCC3COC(Cn4ccnc4)(c4ccc(Cl)cc4Cl)O3)cc2)CC1"
+      },
+      "drug_b": {
+        "name": "Simvastatin",
+        "smiles": "CCC(C)(C)C(=O)O[C@H]1C[C@@H](C)C=C2C=C[C@H](C)[C@H](CC[C@@H]3C[C@@H](O)CC(=O)O3)[C@@H]21"
+      },
+      "label": 1,
+      "primary_target": "CYP3A4",
+      "mechanism": "inhibitor_substrate"
+    },
+    {
+      "pair_id": "DDI_Itraconazole_Midazolam",
+      "drug_a": {
+        "name": "Itraconazole",
+        "smiles": "CCC(C)n1ncn(-c2ccc(N3CCN(c4ccc(OCC5COC(Cn6cncn6)(c6ccc(Cl)cc6Cl)O5)cc4)CC3)cc2)c1=O"
+      },
+      "drug_b": {
+        "name": "Midazolam",
+        "smiles": "Cc1ncc2n1-c1ccc(Cl)cc1C(c1ccccc1F)=NC2"
+      },
+      "label": 1,
+      "primary_target": "CYP3A4",
+      "mechanism": "inhibitor_substrate"
+    },
+    {
+      "pair_id": "DDI_Itraconazole_Lovastatin",
+      "drug_a": {
+        "name": "Itraconazole",
+        "smiles": "CCC(C)n1ncn(-c2ccc(N3CCN(c4ccc(OCC5COC(Cn6cncn6)(c6ccc(Cl)cc6Cl)O5)cc4)CC3)cc2)c1=O"
+      },
+      "drug_b": {
+        "name": "Lovastatin",
+        "smiles": "CC[C@H](C)C(=O)O[C@H]1C[C@@H](C)C=C2C=C[C@H](C)[C@H](CC[C@@H]3C[C@@H](O)CC(=O)O3)[C@@H]21"
+      },
+      "label": 1,
+      "primary_target": "CYP3A4",
+      "mechanism": "inhibitor_substrate"
+    },
+    {
+      "pair_id": "DDI_Itraconazole_Simvastatin",
+      "drug_a": {
+        "name": "Itraconazole",
+        "smiles": "CCC(C)n1ncn(-c2ccc(N3CCN(c4ccc(OCC5COC(Cn6cncn6)(c6ccc(Cl)cc6Cl)O5)cc4)CC3)cc2)c1=O"
+      },
+      "drug_b": {
+        "name": "Simvastatin",
+        "smiles": "CCC(C)(C)C(=O)O[C@H]1C[C@@H](C)C=C2C=C[C@H](C)[C@H](CC[C@@H]3C[C@@H](O)CC(=O)O3)[C@@H]21"
+      },
+      "label": 1,
+      "primary_target": "CYP3A4",
+      "mechanism": "inhibitor_substrate"
+    },
+    {
+      "pair_id": "DDI_Clarithromycin_Midazolam",
+      "drug_a": {
+        "name": "Clarithromycin",
+        "smiles": "CC[C@H]1OC(=O)[C@H](C)[C@@H](O[C@H]2C[C@@](C)(OC)[C@@H](O)[C@H](C)O2)[C@H](C)[C@@H](O[C@@H]2O[C@H](C)C[C@H](N(C)C)[C@H]2O)[C@](C)(O)C[C@@H](C)C(=O)[C@H](C)[C@@H](O)[C@]1(C)O"
+      },
+      "drug_b": {
+        "name": "Midazolam",
+        "smiles": "Cc1ncc2n1-c1ccc(Cl)cc1C(c1ccccc1F)=NC2"
+      },
+      "label": 1,
+      "primary_target": "CYP3A4",
+      "mechanism": "inhibitor_substrate"
+    },
+    {
+      "pair_id": "DDI_Clarithromycin_Simvastatin",
+      "drug_a": {
+        "name": "Clarithromycin",
+        "smiles": "CC[C@H]1OC(=O)[C@H](C)[C@@H](O[C@H]2C[C@@](C)(OC)[C@@H](O)[C@H](C)O2)[C@H](C)[C@@H](O[C@@H]2O[C@H](C)C[C@H](N(C)C)[C@H]2O)[C@](C)(O)C[C@@H](C)C(=O)[C@H](C)[C@@H](O)[C@]1(C)O"
+      },
+      "drug_b": {
+        "name": "Simvastatin",
+        "smiles": "CCC(C)(C)C(=O)O[C@H]1C[C@@H](C)C=C2C=C[C@H](C)[C@H](CC[C@@H]3C[C@@H](O)CC(=O)O3)[C@@H]21"
+      },
+      "label": 1,
+      "primary_target": "CYP3A4",
+      "mechanism": "inhibitor_substrate"
+    },
+    {
+      "pair_id": "DDI_Erythromycin_Triazolam",
+      "drug_a": {
+        "name": "Erythromycin",
+        "smiles": "CC[C@H]1OC(=O)[C@H](C)[C@@H](O[C@H]2C[C@@](C)(OC)[C@@H](O)[C@H](C)O2)[C@H](C)[C@@H](O[C@@H]2O[C@H](C)C[C@H](N(C)C)[C@H]2O)[C@](C)(O)C[C@@H](C)C(=O)[C@H](C)[C@@H](O)[C@]1(C)O"
+      },
+      "drug_b": {
+        "name": "Triazolam",
+        "smiles": "Cc1nnc2n1-c1ccc(Cl)cc1C(c1ccccc1Cl)=NC2"
+      },
+      "label": 1,
+      "primary_target": "CYP3A4",
+      "mechanism": "inhibitor_substrate"
+    },
+    {
+      "pair_id": "DDI_Ritonavir_Midazolam",
+      "drug_a": {
+        "name": "Ritonavir",
+        "smiles": "CC(C)c1nc(CN(C)C(=O)N[C@H](C(=O)N[C@@H](Cc2ccccc2)C[C@H](O)[C@H](Cc2ccccc2)NC(=O)OCc2cncs2)C(C)C)cs1"
+      },
+      "drug_b": {
+        "name": "Midazolam",
+        "smiles": "Cc1ncc2n1-c1ccc(Cl)cc1C(c1ccccc1F)=NC2"
+      },
+      "label": 1,
+      "primary_target": "CYP3A4",
+      "mechanism": "inhibitor_substrate"
+    },
+    {
+      "pair_id": "DDI_Ritonavir_Simvastatin",
+      "drug_a": {
+        "name": "Ritonavir",
+        "smiles": "CC(C)c1nc(CN(C)C(=O)N[C@H](C(=O)N[C@@H](Cc2ccccc2)C[C@H](O)[C@H](Cc2ccccc2)NC(=O)OCc2cncs2)C(C)C)cs1"
+      },
+      "drug_b": {
+        "name": "Simvastatin",
+        "smiles": "CCC(C)(C)C(=O)O[C@H]1C[C@@H](C)C=C2C=C[C@H](C)[C@H](CC[C@@H]3C[C@@H](O)CC(=O)O3)[C@@H]21"
+      },
+      "label": 1,
+      "primary_target": "CYP3A4",
+      "mechanism": "inhibitor_substrate"
+    },
+    {
+      "pair_id": "DDI_Rifampicin_Midazolam",
+      "drug_a": {
+        "name": "Rifampicin",
+        "smiles": "CO[C@H]1/C=C/O[C@@]2(C)Oc3c(C)c(O)c4c(O)c(c(/C=N/N5CCN(C)CC5)c(O)c4c3C2=O)NC(=O)/C(C)=C\\C=C\\[C@H](C)[C@H](O)[C@@H](C)[C@@H](O)[C@@H](C)[C@H](OC(C)=O)[C@@H]1C"
+      },
+      "drug_b": {
+        "name": "Midazolam",
+        "smiles": "Cc1ncc2n1-c1ccc(Cl)cc1C(c1ccccc1F)=NC2"
+      },
+      "label": 1,
+      "primary_target": "CYP3A4",
+      "mechanism": "inducer_substrate"
+    },
+    {
+      "pair_id": "DDI_Carbamazepine_Simvastatin",
+      "drug_a": {
+        "name": "Carbamazepine",
+        "smiles": "NC(=O)N1c2ccccc2C=Cc2ccccc21"
+      },
+      "drug_b": {
+        "name": "Simvastatin",
+        "smiles": "CCC(C)(C)C(=O)O[C@H]1C[C@@H](C)C=C2C=C[C@H](C)[C@H](CC[C@@H]3C[C@@H](O)CC(=O)O3)[C@@H]21"
+      },
+      "label": 1,
+      "primary_target": "CYP3A4",
+      "mechanism": "inducer_substrate"
+    },
+    {
+      "pair_id": "DDI_Oxcarbazepine_Triazolam",
+      "drug_a": {
+        "name": "Oxcarbazepine",
+        "smiles": "NC(=O)N1c2ccccc2CC(=O)c2ccccc21"
+      },
+      "drug_b": {
+        "name": "Triazolam",
+        "smiles": "Cc1nnc2n1-c1ccc(Cl)cc1C(c1ccccc1Cl)=NC2"
+      },
+      "label": 1,
+      "primary_target": "CYP3A4",
+      "mechanism": "inducer_substrate"
+    },
+    {
+      "pair_id": "DDI_Quinidine_Dextromethorphan",
+      "drug_a": {
+        "name": "Quinidine",
+        "smiles": "C=C[C@H]1CN2CC[C@H]1C[C@H]2[C@H](O)c1ccnc2ccc(OC)cc12"
+      },
+      "drug_b": {
+        "name": "Dextromethorphan",
+        "smiles": "COc1ccc2c(c1)[C@@]13CCCC[C@@H]1[C@@H](C2)N(C)CC3"
+      },
+      "label": 1,
+      "primary_target": "CYP2D6",
+      "mechanism": "inhibitor_substrate"
+    },
+    {
+      "pair_id": "DDI_Quinidine_Desipramine",
+      "drug_a": {
+        "name": "Quinidine",
+        "smiles": "C=C[C@H]1CN2CC[C@H]1C[C@H]2[C@H](O)c1ccnc2ccc(OC)cc12"
+      },
+      "drug_b": {
+        "name": "Desipramine",
+        "smiles": "CNCCCN1c2ccccc2CCc2ccccc21"
+      },
+      "label": 1,
+      "primary_target": "CYP2D6",
+      "mechanism": "inhibitor_substrate"
+    },
+    {
+      "pair_id": "DDI_Fluoxetine_Dextromethorphan",
+      "drug_a": {
+        "name": "Fluoxetine",
+        "smiles": "CNCCC(Oc1ccc(C(F)(F)F)cc1)c1ccccc1"
+      },
+      "drug_b": {
+        "name": "Dextromethorphan",
+        "smiles": "COc1ccc2c(c1)[C@@]13CCCC[C@@H]1[C@@H](C2)N(C)CC3"
+      },
+      "label": 1,
+      "primary_target": "CYP2D6",
+      "mechanism": "inhibitor_substrate"
+    },
+    {
+      "pair_id": "DDI_Fluoxetine_Atomoxetine",
+      "drug_a": {
+        "name": "Fluoxetine",
+        "smiles": "CNCCC(Oc1ccc(C(F)(F)F)cc1)c1ccccc1"
+      },
+      "drug_b": {
+        "name": "Atomoxetine",
+        "smiles": "CNCC[C@@H](Oc1ccccc1C)c1ccccc1"
+      },
+      "label": 1,
+      "primary_target": "CYP2D6",
+      "mechanism": "inhibitor_substrate"
+    },
+    {
+      "pair_id": "DDI_Paroxetine_Desipramine",
+      "drug_a": {
+        "name": "Paroxetine",
+        "smiles": "Fc1ccc([C@@H]2CCNC[C@H]2COc2ccc3c(c2)OCO3)cc1"
+      },
+      "drug_b": {
+        "name": "Desipramine",
+        "smiles": "CNCCCN1c2ccccc2CCc2ccccc21"
+      },
+      "label": 1,
+      "primary_target": "CYP2D6",
+      "mechanism": "inhibitor_substrate"
+    },
+    {
+      "pair_id": "DDI_Paroxetine_Atomoxetine",
+      "drug_a": {
+        "name": "Paroxetine",
+        "smiles": "Fc1ccc([C@@H]2CCNC[C@H]2COc2ccc3c(c2)OCO3)cc1"
+      },
+      "drug_b": {
+        "name": "Atomoxetine",
+        "smiles": "CNCC[C@@H](Oc1ccccc1C)c1ccccc1"
+      },
+      "label": 1,
+      "primary_target": "CYP2D6",
+      "mechanism": "inhibitor_substrate"
+    },
+    {
+      "pair_id": "DDI_Fluconazole_S-Warfarin",
+      "drug_a": {
+        "name": "Fluconazole",
+        "smiles": "OC(Cn1cncn1)(Cn1cncn1)c1ccc(F)cc1F"
+      },
+      "drug_b": {
+        "name": "S-Warfarin",
+        "smiles": "CC(=O)C[C@@H](c1ccccc1)c1c(O)c2ccccc2oc1=O"
+      },
+      "label": 1,
+      "primary_target": "CYP2C9",
+      "mechanism": "inhibitor_substrate"
+    },
+    {
+      "pair_id": "DDI_Fluconazole_Tolbutamide",
+      "drug_a": {
+        "name": "Fluconazole",
+        "smiles": "OC(Cn1cncn1)(Cn1cncn1)c1ccc(F)cc1F"
+      },
+      "drug_b": {
+        "name": "Tolbutamide",
+        "smiles": "CCCCNC(=O)NS(=O)(=O)c1ccc(C)cc1"
+      },
+      "label": 1,
+      "primary_target": "CYP2C9",
+      "mechanism": "inhibitor_substrate"
+    },
+    {
+      "pair_id": "DDI_Sulfaphenazole_Tolbutamide",
+      "drug_a": {
+        "name": "Sulfaphenazole",
+        "smiles": "Nc1ccc(S(=O)(=O)Nc2ccnn2-c2ccccc2)cc1"
+      },
+      "drug_b": {
+        "name": "Tolbutamide",
+        "smiles": "CCCCNC(=O)NS(=O)(=O)c1ccc(C)cc1"
+      },
+      "label": 1,
+      "primary_target": "CYP2C9",
+      "mechanism": "inhibitor_substrate"
+    },
+    {
+      "pair_id": "DDI_Fluvoxamine_Theophylline",
+      "drug_a": {
+        "name": "Fluvoxamine",
+        "smiles": "COCCCC/C(=N\\OCCN)c1ccc(C(F)(F)F)cc1"
+      },
+      "drug_b": {
+        "name": "Theophylline",
+        "smiles": "Cn1c(=O)c2[nH]cnc2n(C)c1=O"
+      },
+      "label": 1,
+      "primary_target": "CYP1A2",
+      "mechanism": "inhibitor_substrate"
+    },
+    {
+      "pair_id": "DDI_Ciprofloxacin_Tizanidine",
+      "drug_a": {
+        "name": "Ciprofloxacin",
+        "smiles": "O=C(O)c1cn(C2CC2)c2cc(N3CCNCC3)c(F)cc2c1=O"
+      },
+      "drug_b": {
+        "name": "Tizanidine",
+        "smiles": "Clc1ccc2nsnc2c1NC1=NCCN1"
+      },
+      "label": 1,
+      "primary_target": "CYP1A2",
+      "mechanism": "inhibitor_substrate"
+    },
+    {
+      "pair_id": "DDI_Fluvoxamine_Omeprazole",
+      "drug_a": {
+        "name": "Fluvoxamine",
+        "smiles": "COCCCC/C(=N\\OCCN)c1ccc(C(F)(F)F)cc1"
+      },
+      "drug_b": {
+        "name": "Omeprazole",
+        "smiles": "COc1ccc2nc(S(=O)Cc3ncc(C)c(OC)c3C)[nH]c2c1"
+      },
+      "label": 1,
+      "primary_target": "CYP2C19",
+      "mechanism": "inhibitor_substrate"
+    },
+    {
+      "pair_id": "DDI_Fluvoxamine_S-Mephenytoin",
+      "drug_a": {
+        "name": "Fluvoxamine",
+        "smiles": "COCCCC/C(=N\\OCCN)c1ccc(C(F)(F)F)cc1"
+      },
+      "drug_b": {
+        "name": "S-Mephenytoin",
+        "smiles": "CC[C@@]1(c2ccccc2)NC(=O)N(C)C1=O"
+      },
+      "label": 1,
+      "primary_target": "CYP2C19",
+      "mechanism": "inhibitor_substrate"
+    },
+    {
+      "pair_id": "DDI_Isoniazid_Ethanol",
+      "drug_a": {
+        "name": "Isoniazid",
+        "smiles": "NNC(=O)c1ccncc1"
+      },
+      "drug_b": {
+        "name": "Ethanol",
+        "smiles": "CCO"
+      },
+      "label": 1,
+      "primary_target": "CYP2E1",
+      "mechanism": "metabolite_induction_synergy"
+    },
+    {
+      "pair_id": "DDI_Dronedarone_Digitoxin",
+      "drug_a": {
+        "name": "Dronedarone",
+        "smiles": "CCCCc1oc2ccc(NS(C)(=O)=O)cc2c1C(=O)c1ccc(OCCCN(CCCC)CCCC)cc1"
+      },
+      "drug_b": {
+        "name": "Digitoxin",
+        "smiles": "C[C@H]1O[C@@H](O[C@H]2[C@@H](O)C[C@H](O[C@H]3[C@@H](O)C[C@H](O[C@H]4CC[C@@]5(C)[C@H](CC[C@@H]6[C@@H]5CC[C@]5(C)[C@H](C7=CC(=O)OC7)CC[C@]65O)C4)O[C@@H]3C)O[C@@H]2C)C[C@H](O)[C@@H]1O"
+      },
+      "label": 1,
+      "primary_target": "P-gp",
+      "mechanism": "inhibitor_substrate"
+    },
+    {
+      "pair_id": "DDI_Atazanavir_Acetaminophen",
+      "drug_a": {
+        "name": "Atazanavir",
+        "smiles": "COC(=O)N[C@H](C(=O)N[C@@H](Cc1ccccc1)[C@@H](O)CN(Cc1ccc(-c2ccccn2)cc1)NC(=O)[C@@H](NC(=O)OC)C(C)(C)C)C(C)(C)C"
+      },
+      "drug_b": {
+        "name": "Acetaminophen",
+        "smiles": "CC(=O)Nc1ccc(O)cc1"
+      },
+      "label": 1,
+      "primary_target": "UGT1A1",
+      "mechanism": "phase2_impairment"
+    },
+    {
+      "pair_id": "NEG_Metformin_Atenolol",
+      "drug_a": {
+        "name": "Metformin",
+        "smiles": "CN(C)C(=N)NC(=N)N"
+      },
+      "drug_b": {
+        "name": "Atenolol",
+        "smiles": "CC(C)NCC(O)COc1ccc(CC(N)=O)cc1"
+      },
+      "label": 0,
+      "primary_target": "NONE",
+      "mechanism": "Renal/OCT vs passive beta-blocker"
+    },
+    {
+      "pair_id": "NEG_Metformin_Gabapentin",
+      "drug_a": {
+        "name": "Metformin",
+        "smiles": "CN(C)C(=N)NC(=N)N"
+      },
+      "drug_b": {
+        "name": "Gabapentin",
+        "smiles": "NCC1(CC(=O)O)CCCCC1"
+      },
+      "label": 0,
+      "primary_target": "NONE",
+      "mechanism": "Non-CYP renal pair"
+    },
+    {
+      "pair_id": "NEG_Metformin_Lisinopril",
+      "drug_a": {
+        "name": "Metformin",
+        "smiles": "CN(C)C(=N)NC(=N)N"
+      },
+      "drug_b": {
+        "name": "Lisinopril",
+        "smiles": "NCCCC[C@H](N[C@@H](CCc1ccccc1)C(=O)O)C(=O)N1CCC[C@H]1C(=O)O"
+      },
+      "label": 0,
+      "primary_target": "NONE",
+      "mechanism": "Non-CYP renal pair"
+    },
+    {
+      "pair_id": "NEG_Metformin_Allopurinol",
+      "drug_a": {
+        "name": "Metformin",
+        "smiles": "CN(C)C(=N)NC(=N)N"
+      },
+      "drug_b": {
+        "name": "Allopurinol",
+        "smiles": "O=c1[nH]cnc2[nH]ncc12"
+      },
+      "label": 0,
+      "primary_target": "NONE",
+      "mechanism": "Non-CYP renal/xanthine oxidase pair"
+    },
+    {
+      "pair_id": "NEG_Metformin_Levetiracetam",
+      "drug_a": {
+        "name": "Metformin",
+        "smiles": "CN(C)C(=N)NC(=N)N"
+      },
+      "drug_b": {
+        "name": "Levetiracetam",
+        "smiles": "CC[C@H](C(N)=O)N1CCCC1=O"
+      },
+      "label": 0,
+      "primary_target": "NONE",
+      "mechanism": "Non-CYP renal pair"
+    },
+    {
+      "pair_id": "NEG_Atenolol_Gabapentin",
+      "drug_a": {
+        "name": "Atenolol",
+        "smiles": "CC(C)NCC(O)COc1ccc(CC(N)=O)cc1"
+      },
+      "drug_b": {
+        "name": "Gabapentin",
+        "smiles": "NCC1(CC(=O)O)CCCCC1"
+      },
+      "label": 0,
+      "primary_target": "NONE",
+      "mechanism": "Non-CYP renal pair"
+    },
+    {
+      "pair_id": "NEG_Atenolol_Pregabalin",
+      "drug_a": {
+        "name": "Atenolol",
+        "smiles": "CC(C)NCC(O)COc1ccc(CC(N)=O)cc1"
+      },
+      "drug_b": {
+        "name": "Pregabalin",
+        "smiles": "CC(C)C[C@H](CN)CC(=O)O"
+      },
+      "label": 0,
+      "primary_target": "NONE",
+      "mechanism": "Non-CYP renal pair"
+    },
+    {
+      "pair_id": "NEG_Atenolol_Acyclovir",
+      "drug_a": {
+        "name": "Atenolol",
+        "smiles": "CC(C)NCC(O)COc1ccc(CC(N)=O)cc1"
+      },
+      "drug_b": {
+        "name": "Acyclovir",
+        "smiles": "Nc1nc(=O)c2ncn(COCCO)c2[nH]1"
+      },
+      "label": 0,
+      "primary_target": "NONE",
+      "mechanism": "Non-CYP renal pair"
+    },
+    {
+      "pair_id": "NEG_Gabapentin_Lisinopril",
+      "drug_a": {
+        "name": "Gabapentin",
+        "smiles": "NCC1(CC(=O)O)CCCCC1"
+      },
+      "drug_b": {
+        "name": "Lisinopril",
+        "smiles": "NCCCC[C@H](N[C@@H](CCc1ccccc1)C(=O)O)C(=O)N1CCC[C@H]1C(=O)O"
+      },
+      "label": 0,
+      "primary_target": "NONE",
+      "mechanism": "Non-CYP renal pair"
+    },
+    {
+      "pair_id": "NEG_Gabapentin_Famotidine",
+      "drug_a": {
+        "name": "Gabapentin",
+        "smiles": "NCC1(CC(=O)O)CCCCC1"
+      },
+      "drug_b": {
+        "name": "Famotidine",
+        "smiles": "N=C(N)Nc1nc(CSCCC(=N)NS(N)(=O)=O)cs1"
+      },
+      "label": 0,
+      "primary_target": "NONE",
+      "mechanism": "Non-CYP renal pair"
+    },
+    {
+      "pair_id": "NEG_Gabapentin_Amoxicillin",
+      "drug_a": {
+        "name": "Gabapentin",
+        "smiles": "NCC1(CC(=O)O)CCCCC1"
+      },
+      "drug_b": {
+        "name": "Amoxicillin",
+        "smiles": "CC1(C)S[C@@H]2[C@H](NC(=O)[C@H](N)c3ccc(O)cc3)C(=O)N2[C@H]1C(=O)O"
+      },
+      "label": 0,
+      "primary_target": "NONE",
+      "mechanism": "Non-CYP renal pair"
+    },
+    {
+      "pair_id": "NEG_Pregabalin_Levetiracetam",
+      "drug_a": {
+        "name": "Pregabalin",
+        "smiles": "CC(C)C[C@H](CN)CC(=O)O"
+      },
+      "drug_b": {
+        "name": "Levetiracetam",
+        "smiles": "CC[C@H](C(N)=O)N1CCCC1=O"
+      },
+      "label": 0,
+      "primary_target": "NONE",
+      "mechanism": "Non-CYP CNS renal pair"
+    },
+    {
+      "pair_id": "NEG_Pregabalin_Hydrochlorothiazide",
+      "drug_a": {
+        "name": "Pregabalin",
+        "smiles": "CC(C)C[C@H](CN)CC(=O)O"
+      },
+      "drug_b": {
+        "name": "Hydrochlorothiazide",
+        "smiles": "NS(=O)(=O)c1cc2c(cc1Cl)NCNS2(=O)=O"
+      },
+      "label": 0,
+      "primary_target": "NONE",
+      "mechanism": "Non-CYP renal pair"
+    },
+    {
+      "pair_id": "NEG_Lisinopril_Allopurinol",
+      "drug_a": {
+        "name": "Lisinopril",
+        "smiles": "NCCCC[C@H](N[C@@H](CCc1ccccc1)C(=O)O)C(=O)N1CCC[C@H]1C(=O)O"
+      },
+      "drug_b": {
+        "name": "Allopurinol",
+        "smiles": "O=c1[nH]cnc2[nH]ncc12"
+      },
+      "label": 0,
+      "primary_target": "NONE",
+      "mechanism": "Non-CYP ACEi + xanthine oxidase"
+    },
+    {
+      "pair_id": "NEG_Lisinopril_Acyclovir",
+      "drug_a": {
+        "name": "Lisinopril",
+        "smiles": "NCCCC[C@H](N[C@@H](CCc1ccccc1)C(=O)O)C(=O)N1CCC[C@H]1C(=O)O"
+      },
+      "drug_b": {
+        "name": "Acyclovir",
+        "smiles": "Nc1nc(=O)c2ncn(COCCO)c2[nH]1"
+      },
+      "label": 0,
+      "primary_target": "NONE",
+      "mechanism": "Non-CYP renal pair"
+    },
+    {
+      "pair_id": "NEG_Allopurinol_Famotidine",
+      "drug_a": {
+        "name": "Allopurinol",
+        "smiles": "O=c1[nH]cnc2[nH]ncc12"
+      },
+      "drug_b": {
+        "name": "Famotidine",
+        "smiles": "N=C(N)Nc1nc(CSCCC(=N)NS(N)(=O)=O)cs1"
+      },
+      "label": 0,
+      "primary_target": "NONE",
+      "mechanism": "Non-CYP renal pair"
+    },
+    {
+      "pair_id": "NEG_Acyclovir_Amoxicillin",
+      "drug_a": {
+        "name": "Acyclovir",
+        "smiles": "Nc1nc(=O)c2ncn(COCCO)c2[nH]1"
+      },
+      "drug_b": {
+        "name": "Amoxicillin",
+        "smiles": "CC1(C)S[C@@H]2[C@H](NC(=O)[C@H](N)c3ccc(O)cc3)C(=O)N2[C@H]1C(=O)O"
+      },
+      "label": 0,
+      "primary_target": "NONE",
+      "mechanism": "Non-CYP renal antiviral/antibiotic"
+    },
+    {
+      "pair_id": "NEG_Cetirizine_Metformin",
+      "drug_a": {
+        "name": "Cetirizine",
+        "smiles": "O=C(O)COCCN1CCN(C(c2ccccc2)c2ccc(Cl)cc2)CC1"
+      },
+      "drug_b": {
+        "name": "Metformin",
+        "smiles": "CN(C)C(=N)NC(=N)N"
+      },
+      "label": 0,
+      "primary_target": "NONE",
+      "mechanism": "Non-CYP H1 + biguanide"
+    },
+    {
+      "pair_id": "NEG_Cetirizine_Levetiracetam",
+      "drug_a": {
+        "name": "Cetirizine",
+        "smiles": "O=C(O)COCCN1CCN(C(c2ccccc2)c2ccc(Cl)cc2)CC1"
+      },
+      "drug_b": {
+        "name": "Levetiracetam",
+        "smiles": "CC[C@H](C(N)=O)N1CCCC1=O"
+      },
+      "label": 0,
+      "primary_target": "NONE",
+      "mechanism": "Non-CYP renal pair"
+    },
+    {
+      "pair_id": "NEG_Levetiracetam_Amoxicillin",
+      "drug_a": {
+        "name": "Levetiracetam",
+        "smiles": "CC[C@H](C(N)=O)N1CCCC1=O"
+      },
+      "drug_b": {
+        "name": "Amoxicillin",
+        "smiles": "CC1(C)S[C@@H]2[C@H](NC(=O)[C@H](N)c3ccc(O)cc3)C(=O)N2[C@H]1C(=O)O"
+      },
+      "label": 0,
+      "primary_target": "NONE",
+      "mechanism": "Non-CYP renal pair"
+    },
+    {
+      "pair_id": "NEG_Famotidine_Hydrochlorothiazide",
+      "drug_a": {
+        "name": "Famotidine",
+        "smiles": "N=C(N)Nc1nc(CSCCC(=N)NS(N)(=O)=O)cs1"
+      },
+      "drug_b": {
+        "name": "Hydrochlorothiazide",
+        "smiles": "NS(=O)(=O)c1cc2c(cc1Cl)NCNS2(=O)=O"
+      },
+      "label": 0,
+      "primary_target": "NONE",
+      "mechanism": "Non-CYP renal pair"
+    },
+    {
+      "pair_id": "NEG_D-Glucose_Metformin",
+      "drug_a": {
+        "name": "D-Glucose",
+        "smiles": "OC[C@H]1OC(O)[C@H](O)[C@@H](O)[C@@H]1O"
+      },
+      "drug_b": {
+        "name": "Metformin",
+        "smiles": "CN(C)C(=N)NC(=N)N"
+      },
+      "label": 0,
+      "primary_target": "NONE",
+      "mechanism": "Endogenous sugar + biguanide"
+    },
+    {
+      "pair_id": "NEG_D-Glucose_Lisinopril",
+      "drug_a": {
+        "name": "D-Glucose",
+        "smiles": "OC[C@H]1OC(O)[C@H](O)[C@@H](O)[C@@H]1O"
+      },
+      "drug_b": {
+        "name": "Lisinopril",
+        "smiles": "NCCCC[C@H](N[C@@H](CCc1ccccc1)C(=O)O)C(=O)N1CCC[C@H]1C(=O)O"
+      },
+      "label": 0,
+      "primary_target": "NONE",
+      "mechanism": "Endogenous sugar + ACEi"
+    },
+    {
+      "pair_id": "NEG_Glycine_Atenolol",
+      "drug_a": {
+        "name": "Glycine",
+        "smiles": "NCC(=O)O"
+      },
+      "drug_b": {
+        "name": "Atenolol",
+        "smiles": "CC(C)NCC(O)COc1ccc(CC(N)=O)cc1"
+      },
+      "label": 0,
+      "primary_target": "NONE",
+      "mechanism": "Endogenous amino acid + beta-blocker"
+    },
+    {
+      "pair_id": "NEG_Glycine_Gabapentin",
+      "drug_a": {
+        "name": "Glycine",
+        "smiles": "NCC(=O)O"
+      },
+      "drug_b": {
+        "name": "Gabapentin",
+        "smiles": "NCC1(CC(=O)O)CCCCC1"
+      },
+      "label": 0,
+      "primary_target": "NONE",
+      "mechanism": "Endogenous amino acid + gabapentinoid"
+    },
+    {
+      "pair_id": "NEG_Urea_Metformin",
+      "drug_a": {
+        "name": "Urea",
+        "smiles": "NC(N)=O"
+      },
+      "drug_b": {
+        "name": "Metformin",
+        "smiles": "CN(C)C(=N)NC(=N)N"
+      },
+      "label": 0,
+      "primary_target": "NONE",
+      "mechanism": "Endogenous metabolite + biguanide"
+    },
+    {
+      "pair_id": "NEG_Urea_Famotidine",
+      "drug_a": {
+        "name": "Urea",
+        "smiles": "NC(N)=O"
+      },
+      "drug_b": {
+        "name": "Famotidine",
+        "smiles": "N=C(N)Nc1nc(CSCCC(=N)NS(N)(=O)=O)cs1"
+      },
+      "label": 0,
+      "primary_target": "NONE",
+      "mechanism": "Endogenous metabolite + H2 blocker"
+    },
+    {
+      "pair_id": "NEG_D-Mannitol_Amoxicillin",
+      "drug_a": {
+        "name": "D-Mannitol",
+        "smiles": "OC[C@@H](O)[C@@H](O)[C@H](O)[C@H](O)CO"
+      },
+      "drug_b": {
+        "name": "Amoxicillin",
+        "smiles": "CC1(C)S[C@@H]2[C@H](NC(=O)[C@H](N)c3ccc(O)cc3)C(=O)N2[C@H]1C(=O)O"
+      },
+      "label": 0,
+      "primary_target": "NONE",
+      "mechanism": "Polyol + beta-lactam"
+    },
+    {
+      "pair_id": "NEG_Sucrose_Levetiracetam",
+      "drug_a": {
+        "name": "Sucrose",
+        "smiles": "OC[C@H]1O[C@](CO)(O[C@H]2O[C@H](CO)[C@@H](O)[C@H](O)[C@H]2O)[C@@H](O)[C@@H]1O"
+      },
+      "drug_b": {
+        "name": "Levetiracetam",
+        "smiles": "CC[C@H](C(N)=O)N1CCCC1=O"
+      },
+      "label": 0,
+      "primary_target": "NONE",
+      "mechanism": "Disaccharide + anticonvulsant"
+    },
+    {
+      "pair_id": "NEG_Hydrochlorothiazide_Allopurinol",
+      "drug_a": {
+        "name": "Hydrochlorothiazide",
+        "smiles": "NS(=O)(=O)c1cc2c(cc1Cl)NCNS2(=O)=O"
+      },
+      "drug_b": {
+        "name": "Allopurinol",
+        "smiles": "O=c1[nH]cnc2[nH]ncc12"
+      },
+      "label": 0,
+      "primary_target": "NONE",
+      "mechanism": "Thiazide + xanthine oxidase"
+    }
+  ]
+}

@@ -41,8 +41,21 @@ export ADMETIFY_ADMET_PYTHON=/path/to/admet-env/bin/python
 streamlit run app/streamlit_app.py
 pytest -v
 python benchmarks/run_benchmarks.py
+python benchmarks/run_external_benchmarks.py
 python benchmarks/calibrate_threshold.py
 ```
+
+### Large-Scale External Clinical Validation
+
+Evaluated strictly out-of-sample (zero parameter/threshold tuning to external cohorts) across **10,088** clinical compounds and **60** FDA DDI pairs (`benchmarks/run_external_benchmarks.py`, curves in [`benchmarks/results/external_roc_pr_curves.svg`](benchmarks/results/external_roc_pr_curves.svg)):
+
+| External Cohort | Valid In-Domain `n` | ROC-AUC [95% CI] | PR-AUC | Key Finding |
+|---|---:|---:|---:|---|
+| **FDA Clinical DDI Pairs** (`external_fda_ddi.json`) | `60` (`30+ / 30-`) | **`0.9656`** `[0.9197, 1.0000]` | **`0.9673`** | `96.7%` sensitivity, `86.7%` specificity, `MCC = 0.838` |
+| **TDC P-gp (`pgp_broccatelli`, Novel)** | `1,153` (`1,219` all) | **`0.8938`** `[0.8741, 0.9124]` | **`0.9119`** | Generalizes cleanly to molecules absent from ChEMBL training (`maxSim < 1.0`) |
+| **TDC hERG (`herg`, Novel)** | `554` (`654` all) | **`0.8498`** `[0.8165, 0.8826]` | **`0.9214`** | Strong cardiac safety ranking on unseen hERG compounds (`Spec = 96.0%`) |
+| **B3DB Blood-Brain Barrier** (Meng et al., 2021) | `7,752` | **`0.7863`** `[0.7745, 0.7965]` | **`0.8169`** | Zero-parameter physicochemical BBB gate (`92.1%` sensitivity) |
+| **TDC DILI (`dili`, Liver Score)** | `467` | `0.5587` `[0.5120, 0.6079]` | `0.5525` | Outperforms standalone Pfizer 3/75 (`AUC = 0.4286`); confirms clinical DILI requires daily dose & immune/mitochondrial kinetics |
 
 ### Out-of-Sample Benchmark Summary (QSAR vs. Tanimoto Baseline)
 

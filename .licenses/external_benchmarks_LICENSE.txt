@@ -1,0 +1,17 @@
+External Benchmark Dataset Notices (retrieved 2026-12-13)
+==============================================================
+
+1. B3DB (Blood-Brain Barrier Database):
+   Meng, F., Xi, Y., Huang, J., & Ayers, P. W. (2021). A curated diverse molecular database
+   of blood-brain barrier permeability with chemical descriptors. Scientific Data, 8, 289.
+   Source: https://github.com/theochem/B3DB (CC-BY 4.0)
+
+2. Therapeutics Data Commons (TDC) ADMET / Toxicity Benchmarks (`dili`, `herg`, `pgp_broccatelli`):
+   Huang, K. et al. (2021). Therapeutics Data Commons: Machine Learning Datasets and Tasks
+   for Drug Discovery and Development. NeurIPS Datasets and Benchmarks.
+   Source: https://tdcommons.ai/ & Harvard Dataverse (CC-BY 4.0 / MIT)
+
+3. FDA Clinical Drug-Drug Interaction (DDI) Tables:
+   U.S. Food and Drug Administration — Drug Development and Drug Interactions: Table of
+   Substrates, Inhibitors and Inducers (Public Domain).
+   Source: https://www.fda.gov/drugs/drug-interactions-labeling/drug-development-and-drug-interactions-table-substrates-inhibitors-and-inducers
