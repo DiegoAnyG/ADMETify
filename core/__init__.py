@@ -1,7 +1,13 @@
 """Core cheminformatics, ADMET, bioactivation, and mixture evaluation engine for ADMETify."""
 
 from core.admet_bridge import AdmetBridge, AdmetPrediction
-from core.bioactivation import BIOACTIVATION_RULES, BioactivationAlert, detect_bioactivation_alerts
+from core.bioactivation import (
+    BIOACTIVATION_RULES,
+    BioactivationAlert,
+    MedicinalChemistryAlert,
+    detect_bioactivation_alerts,
+    detect_medicinal_chemistry_alerts,
+)
 from core.ivive import (
     SUPPORTED_ROUTES,
     IviveExposure,
@@ -50,9 +56,11 @@ from core.mixture_engine import (
 )
 from core.qsar import (
     DEFAULT_QSAR_AD_TANIMOTO,
+    DEFAULT_QSAR_HIGH_CONFIDENCE_TANIMOTO,
     DEFAULT_QSAR_THRESHOLD,
     QsarModelRegistry,
     bootstrap_roc_auc_ci,
+    classify_ad_confidence,
     expected_calibration_error,
     featurize_compound,
     murcko_scaffold_smiles,
@@ -67,12 +75,14 @@ __all__ = [
     "DEFAULT_MORGAN_BITS",
     "DEFAULT_MORGAN_RADIUS",
     "DEFAULT_QSAR_AD_TANIMOTO",
+    "DEFAULT_QSAR_HIGH_CONFIDENCE_TANIMOTO",
     "DEFAULT_QSAR_THRESHOLD",
     "DEFAULT_SIMILARITY_THRESHOLD",
     "ENGINE_VERSION",
     "InvalidSmilesError",
     "IviveExposure",
     "LigandMatch",
+    "MedicinalChemistryAlert",
     "MixtureEngine",
     "PHASE1_RULES",
     "PHASE2_RULES",
@@ -88,12 +98,14 @@ __all__ = [
     "assess_phase2_conjugation",
     "bootstrap_roc_auc_ci",
     "check_applicability_domain",
+    "classify_ad_confidence",
     "classify_alert",
     "combine_risks",
     "compute_3d_shape_descriptors",
     "compute_descriptors",
     "compute_morgan_fingerprint",
     "detect_bioactivation_alerts",
+    "detect_medicinal_chemistry_alerts",
     "effective_enzyme_organs",
     "estimate_ivive_exposure",
     "expected_calibration_error",

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from rdkit import Chem
+from rdkit.Chem import FilterCatalog
 
 from core.chemistry import StandardizedCompound
 
@@ -224,7 +225,125 @@ BIOACTIVATION_RULES: tuple[BioactivationRule, ...] = (
         ),
         literature_reference="Kalgutkar et al. (2005) Curr. Drug Metab.",
     ),
+    _compile_rule(
+        alert_id="furoxan_benzofuroxan",
+        name="Furoxan / Benzofuroxan 1,2,5-oxadiazole 2-oxide",
+        smarts="[$([n+]([O-])on),$([N+]([O-])=C-C=N-O)]",
+        reactive_metabolite="Thiol-reactive electrophilic N-oxide & nitric oxide (NO) donor / redox stress",
+        primary_enzymes=(),
+        target_organs={"organ-liver": 0.40, "organ-gi": 0.30, "organ-kidney": 0.25},
+        mechanism_note=(
+            "Furoxans and benzofuroxans react directly with cysteine thiols, trigger nitrosative/"
+            "oxidative stress (ARE activation), and frequently exhibit micromolar cytotoxicity and Ames positivity."
+        ),
+        literature_reference="Cerecetto & Porcal (2005) Mini-Rev. Med. Chem.; Feelisch et al. (1992) J. Cardiovasc. Pharmacol.",
+    ),
+    _compile_rule(
+        alert_id="heteroarene_n_oxide",
+        name="Heteroarene N-oxide redox/bioreductive motif",
+        smarts="[n+;X3;!$([n+]([O-])on)]([O-])",
+        reactive_metabolite="Bioreductive N-oxide radical / hydroxylamine intermediate",
+        primary_enzymes=("CYP3A4", "CYP2E1"),
+        target_organs={"organ-liver": 0.30, "organ-kidney": 0.20},
+        mechanism_note=(
+            "Aromatic N-oxides undergo enzymatic one-electron bioreduction, generating DNA/protein-"
+            "damaging radicals and triggering Brenk structural alerts."
+        ),
+        literature_reference="Cerecetto & Gonzalez (2008) Mini-Rev. Med. Chem.; Ganley et al. (2001) Bioorg. Med. Chem.",
+    ),
+    _compile_rule(
+        alert_id="nitrofuran_nitroheteroarene",
+        name="5-Nitroheteroarene (nitrofuran / nitrothiophene / nitroimidazole)",
+        smarts="[$([NX3](=O)=O),$([NX3+](=O)[O-])][c;r5]",
+        reactive_metabolite="Nitro anion radical & nitroso/hydroxylamine DNA-reactive species",
+        primary_enzymes=("CYP2E1", "CYP1A2"),
+        target_organs={"organ-liver": 0.40, "organ-lungs": 0.30},
+        mechanism_note=(
+            "5-membered nitroheteroarenes undergo rapid nitroreductase/CYP activation into mutagenic "
+            "hydroxylamine intermediates and redox-cycling ROS (Kazius mutagen motif)."
+        ),
+        literature_reference="Boelsterli et al. (2006) Drug Metab. Rev.; Kazius et al. (2005) J. Med. Chem.",
+    ),
+    _compile_rule(
+        alert_id="alkyl_halide_alkylator",
+        name="Primary/unhindered alkyl halide electrophile",
+        smarts="[CX4;H2,H3][Cl,Br,I]",
+        reactive_metabolite="Direct SN2 DNA/protein alkylating agent",
+        primary_enzymes=(),
+        target_organs={"organ-liver": 0.35, "organ-lungs": 0.25},
+        mechanism_note=(
+            "Unhindered sp3 carbon-halide bond reacts directly with nucleophilic DNA and glutathione thiols."
+        ),
+        literature_reference="Kazius et al. (2005) J. Med. Chem.; Benigni & Bossa (2011) Chem. Rev.",
+    ),
+    _compile_rule(
+        alert_id="nitroso_group",
+        name="C-Nitroso electrophilic/mutagenic motif",
+        smarts="[#6][NX2]=O",
+        reactive_metabolite="Direct nitrosating / thiol-reactive electrophile",
+        primary_enzymes=(),
+        target_organs={"organ-liver": 0.40, "organ-kidney": 0.25},
+        mechanism_note=(
+            "Nitroso groups rapidly arylate or oxidize sulfhydryl residues and nucleic acid nucleophiles."
+        ),
+        literature_reference="Kazius et al. (2005) J. Med. Chem.; Kalgutkar et al. (2005)",
+    ),
 )
+
+
+@dataclass(frozen=True)
+class MedicinalChemistryAlert:
+    """Medicinal-chemistry structural filter match (Brenk, PAINS, or NIH)."""
+
+    catalog: str
+    description: str
+    data_status: str = "rdkit_filter_catalog"
+
+    def to_dict(self) -> dict[str, str]:
+        """Return a JSON-serializable representation."""
+        return {
+            "catalog": self.catalog,
+            "description": self.description,
+            "data_status": self.data_status,
+        }
+
+
+_MEDCHEM_CATALOGS: dict[str, FilterCatalog.FilterCatalog] = {}
+
+
+def _get_medchem_catalogs() -> dict[str, FilterCatalog.FilterCatalog]:
+    if not _MEDCHEM_CATALOGS:
+        specs = (
+            ("brenk", FilterCatalog.FilterCatalogParams.FilterCatalogs.BRENK),
+            ("pains", FilterCatalog.FilterCatalogParams.FilterCatalogs.PAINS),
+            ("nih", FilterCatalog.FilterCatalogParams.FilterCatalogs.NIH),
+        )
+        for name, enum_val in specs:
+            params = FilterCatalog.FilterCatalogParams()
+            params.AddCatalog(enum_val)
+            _MEDCHEM_CATALOGS[name] = FilterCatalog.FilterCatalog(params)
+    return _MEDCHEM_CATALOGS
+
+
+def detect_medicinal_chemistry_alerts(
+    compound: StandardizedCompound,
+) -> list[MedicinalChemistryAlert]:
+    """Detect Brenk, PAINS, and NIH medicinal-chemistry alerts using RDKit FilterCatalog."""
+    if not compound.applicability_domain.get("in_domain", True):
+        return []
+
+    seen: set[tuple[str, str]] = set()
+    alerts: list[MedicinalChemistryAlert] = []
+    for catalog_name, catalog in _get_medchem_catalogs().items():
+        for entry in catalog.GetMatches(compound.mol):
+            desc = str(entry.GetDescription())
+            key = (catalog_name, desc)
+            if key in seen:
+                continue
+            seen.add(key)
+            alerts.append(MedicinalChemistryAlert(catalog=catalog_name, description=desc))
+    alerts.sort(key=lambda item: (item.catalog, item.description))
+    return alerts
 
 
 def detect_bioactivation_alerts(compound: StandardizedCompound) -> list[BioactivationAlert]:

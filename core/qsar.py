@@ -39,7 +39,22 @@ DEFAULT_QSAR_MODEL_PATH = Path(__file__).resolve().parent.parent / "models" / "q
 DEFAULT_QSAR_METRICS_PATH = Path(__file__).resolve().parent.parent / "models" / "qsar_metrics.json"
 DEFAULT_QSAR_THRESHOLD = 0.50
 DEFAULT_QSAR_AD_TANIMOTO = 0.20
+DEFAULT_QSAR_HIGH_CONFIDENCE_TANIMOTO = 0.45
 MIN_CLASS_SAMPLES = 15
+
+
+def classify_ad_confidence(
+    max_sim: float,
+    in_descriptor_box: bool,
+    ad_tanimoto: float = DEFAULT_QSAR_AD_TANIMOTO,
+    high_confidence_tanimoto: float = DEFAULT_QSAR_HIGH_CONFIDENCE_TANIMOTO,
+) -> str:
+    """Classify OECD Principle 3 model applicability confidence into three tiers."""
+    if not in_descriptor_box or max_sim < ad_tanimoto:
+        return "out_of_domain"
+    if max_sim >= high_confidence_tanimoto:
+        return "high_confidence"
+    return "borderline_extrapolation"
 
 DESCRIPTOR_KEYS: tuple[str, ...] = (
     "mw",
@@ -371,6 +386,7 @@ class QsarModelRegistry:
         )
 
         cv_metrics = entry.get("scaffold_cv_metrics", {})
+        ad_tier = classify_ad_confidence(max_sim, in_descriptor_box, ad_tanimoto=ad_tanimoto)
         return {
             "probability": round(prob, 4),
             "threshold": round(float(entry.get("threshold", DEFAULT_QSAR_THRESHOLD)), 4),
@@ -379,6 +395,7 @@ class QsarModelRegistry:
             "max_train_tanimoto": round(max_sim, 4),
             "in_descriptor_box": in_descriptor_box,
             "in_model_domain": (max_sim >= ad_tanimoto) and in_descriptor_box,
+            "ad_confidence_tier": ad_tier,
         }
 
     def save(self, path: Path | str | None = None) -> Path:

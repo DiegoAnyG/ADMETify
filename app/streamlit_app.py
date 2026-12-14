@@ -245,6 +245,14 @@ def main() -> None:
             f"{stereo_lines}"
         )
 
+    if evaluation.get("model_ad_warnings"):
+        ad_lines = "\n".join(f"- {msg}" for msg in evaluation["model_ad_warnings"])
+        st.warning(
+            "**Chemical Novelty / Applicability Domain Audit:** One or more molecules sit near or "
+            "outside the training domain or show ML toxicity discordance:\n\n"
+            f"{ad_lines}"
+        )
+
     if evaluation["compound_count"] == 0:
         st.info("Enter at least one valid SMILES string in the sidebar to run the evaluation.")
         return
@@ -442,6 +450,14 @@ def main() -> None:
                     "Hepatic Access": cmpd["admet"]["access_factors"]["hepatic_access"],
                     "GI Access": cmpd["admet"]["access_factors"]["gi_access"],
                     "Bioactivation Alerts": len(cmpd["bioactivation_alerts"]),
+                    "MedChem Alerts (Brenk/PAINS/NIH)": ", ".join(
+                        f"{a['catalog'].upper()}:{a['description']}"
+                        for a in cmpd.get("medicinal_chemistry_alerts", [])
+                    ) or "None",
+                    "AD Tier (maxSim)": (
+                        f"{cmpd.get('model_ad_summary', {}).get('overall_tier', 'N/A')} "
+                        f"({cmpd.get('model_ad_summary', {}).get('max_tanimoto_across_panel', 0.0):.2f})"
+                    ),
                     "Phase II Pathways": ", ".join(
                         cmpd.get("phase2_conjugation", {}).get("matched_rule_ids", [])
                     ) or "None",

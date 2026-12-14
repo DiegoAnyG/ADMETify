@@ -8,7 +8,12 @@ from pathlib import Path
 from typing import Any, Iterable, Sequence
 
 from core.admet_bridge import AdmetBridge, AdmetPrediction
-from core.bioactivation import BioactivationAlert, detect_bioactivation_alerts
+from core.bioactivation import (
+    BioactivationAlert,
+    MedicinalChemistryAlert,
+    detect_bioactivation_alerts,
+    detect_medicinal_chemistry_alerts,
+)
 from core.chemistry import (
     InvalidSmilesError,
     StandardizedCompound,
@@ -32,9 +37,14 @@ from core.ivive import (
     estimate_ivive_exposure,
     normalize_route,
 )
-from core.qsar import DEFAULT_QSAR_THRESHOLD, QsarModelRegistry
+from core.qsar import (
+    DEFAULT_QSAR_HIGH_CONFIDENCE_TANIMOTO,
+    DEFAULT_QSAR_THRESHOLD,
+    QsarModelRegistry,
+    classify_ad_confidence,
+)
 
-ENGINE_VERSION = "0.8.0"
+ENGINE_VERSION = "0.9.0"
 DEFAULT_SUBGRAPH_PATH = Path(__file__).resolve().parent.parent / "data" / "enzymes_subgraph.json"
 DEFAULT_SIMILARITY_THRESHOLD = 0.25
 
@@ -179,6 +189,7 @@ class MixtureEngine:
         enz: dict[str, Any],
         admet: AdmetPrediction,
         effective_use_qsar: bool,
+        out_qsar_ad: dict[str, dict[str, Any]] | None = None,
     ) -> dict[str, dict[str, Any]]:
         """Score a single standardized molecule against one enzyme using Tanimoto, QSAR, and ADMET."""
         symbol = enz["symbol"]
@@ -213,10 +224,13 @@ class MixtureEngine:
                         "matched_ligand_smiles": match.ligand_smiles,
                         "source_method": "ecfp4_tanimoto",
                         "data_status": match.data_status,
+                        "ad_confidence_tier": "reference_similarity",
                     }
 
             qsar_pred = self.qsar_registry.predict_inhibitor_prob(symbol, cmpd)
             assert qsar_pred is not None
+            if out_qsar_ad is not None:
+                out_qsar_ad[symbol] = qsar_pred
             active_threshold = (
                 float(qsar_pred.get("threshold", DEFAULT_QSAR_THRESHOLD))
                 if self.qsar_threshold is None
@@ -237,6 +251,12 @@ class MixtureEngine:
                     "action": "inhibitor",
                     "affinity_score": float(affinity),
                     "decision_threshold": round(active_threshold, 4),
+                    "max_train_tanimoto": qsar_pred["max_train_tanimoto"],
+                    "ad_confidence_tier": (
+                        "high_confidence"
+                        if near_exact_probe
+                        else qsar_pred.get("ad_confidence_tier", "borderline_extrapolation")
+                    ),
                     "matched_ligand": (
                         f"QSAR:{qsar_pred['model_type']} "
                         f"(CV-AUC={qsar_pred['scaffold_cv_roc_auc']:.2f}, "
@@ -262,6 +282,7 @@ class MixtureEngine:
                         "matched_ligand_smiles": match.ligand_smiles,
                         "source_method": "ecfp4_tanimoto",
                         "data_status": match.data_status,
+                        "ad_confidence_tier": "reference_similarity",
                     }
 
         ml_cyp_prob = admet.cyp_inhibition_probs.get(symbol)
@@ -278,6 +299,7 @@ class MixtureEngine:
                     "matched_ligand_smiles": "",
                     "source_method": "admet_ai",
                     "data_status": admet.data_status,
+                    "ad_confidence_tier": "ml_bridge",
                 }
             elif ml_cyp_prob > existing_inh["affinity_score"]:
                 existing_inh["affinity_score"] = float(ml_cyp_prob)
@@ -388,6 +410,12 @@ class MixtureEngine:
         bioactivation_by_idx: dict[int, list[BioactivationAlert]] = {
             idx: detect_bioactivation_alerts(cmpd) for idx, cmpd in enumerate(in_domain_compounds)
         }
+        medchem_alerts_by_idx: dict[int, list[MedicinalChemistryAlert]] = {
+            idx: detect_medicinal_chemistry_alerts(cmpd) for idx, cmpd in enumerate(in_domain_compounds)
+        }
+        qsar_ad_by_idx: dict[int, dict[str, dict[str, Any]]] = {
+            idx: {} for idx in range(len(in_domain_compounds))
+        }
         stereochemistry_by_idx: dict[int, dict[str, Any]] = {
             idx: inspect_stereochemistry(cmpd.mol) for idx, cmpd in enumerate(in_domain_compounds)
         }
@@ -434,6 +462,7 @@ class MixtureEngine:
                     enz=enz,
                     admet=admet,
                     effective_use_qsar=effective_use_qsar,
+                    out_qsar_ad=qsar_ad_by_idx[idx],
                 )
 
                 if best_by_action:
@@ -458,6 +487,8 @@ class MixtureEngine:
                             "matched_ligand": hit["matched_ligand"],
                             "source_method": hit["source_method"],
                             "data_status": hit["data_status"],
+                            "ad_confidence_tier": hit.get("ad_confidence_tier", "reference_similarity"),
+                            "max_train_tanimoto": hit.get("max_train_tanimoto"),
                         }
                     )
                     for organ_id, tissue_weight in enz_organs.items():
@@ -491,6 +522,7 @@ class MixtureEngine:
                                 "adme_gate": adme_gate,
                                 "adme_factor": round(adme_factor, 4),
                                 "ivive_scale": round(ivive_scale, 4),
+                                "ad_confidence_tier": hit.get("ad_confidence_tier", "reference_similarity"),
                                 "contribution": round(min(1.0, score), 4),
                                 "source_method": hit["source_method"],
                                 "data_status": hit["data_status"],
@@ -945,6 +977,71 @@ class MixtureEngine:
         )
         max_organ_score = organs_output[highest_organ_id]["score"]
 
+        model_ad_summaries: dict[int, dict[str, Any]] = {}
+        model_ad_warnings: list[str] = []
+        for idx, cmpd in enumerate(in_domain_compounds):
+            ad_map = qsar_ad_by_idx[idx]
+            if ad_map:
+                best_target, best_info = max(
+                    ad_map.items(),
+                    key=lambda kv: (float(kv[1].get("max_train_tanimoto", 0.0)), kv[0]),
+                )
+                max_sim_panel = float(best_info["max_train_tanimoto"])
+                high_targets = sorted(
+                    t for t, v in ad_map.items() if v.get("ad_confidence_tier") == "high_confidence"
+                )
+                border_targets = sorted(
+                    t
+                    for t, v in ad_map.items()
+                    if v.get("ad_confidence_tier") == "borderline_extrapolation"
+                )
+                ood_targets = sorted(
+                    t for t, v in ad_map.items() if v.get("ad_confidence_tier") == "out_of_domain"
+                )
+                overall_tier = classify_ad_confidence(
+                    max_sim_panel,
+                    any(bool(v.get("in_descriptor_box", True)) for v in ad_map.values()),
+                    high_confidence_tanimoto=DEFAULT_QSAR_HIGH_CONFIDENCE_TANIMOTO,
+                )
+                if overall_tier != "high_confidence":
+                    model_ad_warnings.append(
+                        f"{cmpd.name} has novelty/extrapolation tier '{overall_tier}' across the ChEMBL "
+                        f"QSAR panel (nearest training Tanimoto={max_sim_panel:.2f} on {best_target}, < "
+                        f"{DEFAULT_QSAR_HIGH_CONFIDENCE_TANIMOTO:.2f}); interpret ML target scores cautiously "
+                        "and rely on structural alerts."
+                    )
+            else:
+                best_target = None
+                max_sim_panel = 0.0
+                high_targets = []
+                border_targets = []
+                ood_targets = []
+                overall_tier = "qsar_disabled"
+
+            admet_pred = admet_by_idx[idx]
+            tox = admet_pred.toxicity_endpoints
+            has_structural_flag = bool(bioactivation_by_idx[idx] or medchem_alerts_by_idx[idx])
+            if (
+                tox
+                and tox.get("clintox", 1.0) < 0.25
+                and (tox.get("ames", 0.0) >= 0.70 or tox.get("sr_are", 0.0) >= 0.55 or has_structural_flag)
+            ):
+                model_ad_warnings.append(
+                    f"{cmpd.name} shows ML toxicity discordance in admet-ai: low ClinTox="
+                    f"{tox.get('clintox', 0.0):.2f} / high LD50_Zhu={tox.get('ld50_zhu', 0.0):.2f} despite "
+                    f"AMES={tox.get('ames', 0.0):.2f}, SR-ARE={tox.get('sr_are', 0.0):.2f}, and active "
+                    "structural alerts (reactive/cytotoxic scaffold outside clinical drug space)."
+                )
+
+            model_ad_summaries[idx] = {
+                "overall_tier": overall_tier,
+                "max_tanimoto_across_panel": round(max_sim_panel, 4),
+                "nearest_target": best_target,
+                "high_confidence_targets": high_targets,
+                "borderline_targets": border_targets,
+                "out_of_domain_targets": ood_targets,
+            }
+
         compounds_output = [
             {
                 **cmpd.to_dict(),
@@ -952,6 +1049,8 @@ class MixtureEngine:
                 "admet": admet_by_idx[idx].to_dict(),
                 "ivive_exposure": exposure_by_idx[idx].to_dict(),
                 "bioactivation_alerts": [a.to_dict() for a in bioactivation_by_idx[idx]],
+                "medicinal_chemistry_alerts": [a.to_dict() for a in medchem_alerts_by_idx[idx]],
+                "model_ad_summary": model_ad_summaries[idx],
                 "phase2_conjugation": phase2_by_idx[idx].to_dict(),
             }
             for idx, cmpd in enumerate(in_domain_compounds)
@@ -1013,6 +1112,7 @@ class MixtureEngine:
             "metabolites": metabolites_output,
             "out_of_domain_compounds": out_of_domain_entries,
             "applicability_domain_warnings": applicability_domain_warnings,
+            "model_ad_warnings": model_ad_warnings,
             "stereochemistry_warnings": stereochemistry_warnings,
             "invalid_inputs": invalid_entries,
             "compound_hits": compound_hits,
@@ -1037,6 +1137,14 @@ class MixtureEngine:
                     if c["stereochemistry"]["has_unassigned_stereocenters"]
                 ),
                 "bioactivation_alert_count": bioactivation_count,
+                "medicinal_chemistry_alert_count": sum(
+                    len(alerts) for alerts in medchem_alerts_by_idx.values()
+                ),
+                "borderline_or_ood_model_count": sum(
+                    1
+                    for s in model_ad_summaries.values()
+                    if s["overall_tier"] in ("borderline_extrapolation", "out_of_domain")
+                ),
                 "simulated_metabolite_count": len(metabolites_output),
                 "metabolite_bioactivation_count": metabolite_bioactivation_count,
                 "metabolite_activation_hit_count": metabolite_activation_hit_count,

@@ -22,6 +22,12 @@ ADMET_AI_KEEP_COLS: tuple[str, ...] = (
     "PPBR_AZ",
     "VDss_Lombardo",
     "Pgp_Broccatelli",
+    "AMES",
+    "ClinTox",
+    "LD50_Zhu",
+    "SR-ARE",
+    "SR-MMP",
+    "SR-p53",
     "CYP3A4_Veith",
     "CYP2D6_Veith",
     "CYP2C9_Veith",
@@ -57,6 +63,7 @@ class AdmetPrediction:
     descriptors: dict[str, float]
     notes: str
     pk_properties: dict[str, float] = field(default_factory=dict)
+    toxicity_endpoints: dict[str, float] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-serializable dictionary representation."""
@@ -71,6 +78,7 @@ class AdmetPrediction:
                 for k, v in self.cyp_inhibition_probs.items()
             },
             "pk_properties": {k: round(v, 4) for k, v in self.pk_properties.items()},
+            "toxicity_endpoints": {k: round(v, 4) for k, v in self.toxicity_endpoints.items()},
             "descriptors": dict(self.descriptors),
             "notes": self.notes,
         }
@@ -230,6 +238,21 @@ class AdmetBridge:
                 else round(_clamp(float(raw)), 4)
             )
 
+        tox_endpoints: dict[str, float] = {}
+        tox_map = (
+            ("AMES", "ames", False),
+            ("ClinTox", "clintox", False),
+            ("LD50_Zhu", "ld50_zhu", True),
+            ("SR-ARE", "sr_are", False),
+            ("SR-MMP", "sr_mmp", False),
+            ("SR-p53", "sr_p53", False),
+        )
+        for src_col, dst_key, unbounded in tox_map:
+            raw_tox = preds.get(src_col)
+            if raw_tox is not None and math.isfinite(float(raw_tox)):
+                val = float(raw_tox)
+                tox_endpoints[dst_key] = round(val if unbounded else _clamp(val), 4)
+
         access = {
             "bbb_permeability": round(bbb, 4),
             "gi_access": round(hia, 4),
@@ -245,6 +268,7 @@ class AdmetBridge:
             hepatotoxicity_risk=round(dili, 4),
             cyp_inhibition_probs=cyp_probs,
             pk_properties=pk_props,
+            toxicity_endpoints=tox_endpoints,
             descriptors=dict(compound.descriptors),
             notes=(
                 "Predictions generated via local admet-ai ML models "
