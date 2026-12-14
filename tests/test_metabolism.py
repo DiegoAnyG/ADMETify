@@ -6,7 +6,13 @@ import pytest
 
 from core.admet_bridge import AdmetBridge
 from core.chemistry import standardize_smiles
-from core.metabolism import PHASE1_RULES, simulate_phase1_metabolites
+from core.metabolism import (
+    MAX_PHASE2_ATTENUATION,
+    PHASE1_RULES,
+    PHASE2_RULES,
+    assess_phase2_conjugation,
+    simulate_phase1_metabolites,
+)
 from core.mixture_engine import MixtureEngine
 
 
@@ -183,3 +189,86 @@ def test_mixture_with_phase1_metabolites_is_order_independent_json_safe_and_adme
     )
     assert eth_ungated["organs"]["organ-liver"]["score"] == pytest.approx(0.35 * 0.55, abs=1e-4)
     assert eth_ungated["organs"]["organ-liver"]["score"] > eth_gated["organs"]["organ-liver"]["score"]
+
+
+def test_phase2_conjugation_pathways_and_detoxification_balance():
+    assert len(PHASE2_RULES) == 6
+    apap = standardize_smiles("CC(=O)Nc1ccc(O)cc1", name="Acetaminophen")
+    napqi = standardize_smiles("CC(=O)N=C1C=CC(=O)C=C1", name="NAPQI")
+    acetaldehyde = standardize_smiles("CC=O", name="Acetaldehyde")
+    glucose = standardize_smiles("OC[C@H]1OC(O)[C@H](O)[C@@H](O)[C@@H]1O", name="D-Glucose")
+
+    p2_apap = assess_phase2_conjugation(apap)
+    assert "phenol_o_glucuronidation" in [r.rule_id for r in p2_apap.matched_rules]
+    assert "phenol_o_sulfation" in [r.rule_id for r in p2_apap.matched_rules]
+    assert 0.65 <= p2_apap.retention_factor < 1.0
+    assert p2_apap.capped_detoxification_capacity <= MAX_PHASE2_ATTENUATION
+
+    p2_napqi = assess_phase2_conjugation(napqi)
+    assert "gsh_electrophile_trapping" in [r.rule_id for r in p2_napqi.matched_rules]
+    assert p2_napqi.retention_factor == pytest.approx(0.85, abs=1e-4)
+
+    p2_acetaldehyde = assess_phase2_conjugation(acetaldehyde)
+    assert p2_acetaldehyde.matched_rules == ()
+    assert p2_acetaldehyde.retention_factor == 1.0
+
+    p2_glucose = assess_phase2_conjugation(glucose)
+    assert p2_glucose.matched_rules == ()
+    assert p2_glucose.retention_factor == 1.0
+
+    engine = MixtureEngine(admet_bridge=AdmetBridge(prefer_ml=False))
+    allyl_p2_on = engine.evaluate([("Allyl alcohol", "C=CCO")], simulate_phase2=True)
+    allyl_p2_off = engine.evaluate([("Allyl alcohol", "C=CCO")], simulate_phase2=False)
+    assert 0.25 < allyl_p2_on["organs"]["organ-liver"]["score"] < allyl_p2_off["organs"]["organ-liver"]["score"]
+
+
+def test_metabolite_mediated_mixture_ddis_and_order_independence():
+    engine = MixtureEngine(admet_bridge=AdmetBridge(prefer_ml=False))
+
+    # 1. Isoniazid (CYP2E1 inducer) + Ethanol (-> Acetaldehyde via CYP2E1)
+    r_ie = engine.evaluate([("Isoniazid", "NNC(=O)c1ccncc1"), ("Ethanol", "CCO")])
+    r_ei = engine.evaluate([("Ethanol", "CCO"), ("Isoniazid", "NNC(=O)c1ccncc1")])
+    r_ie_no_met = engine.evaluate(
+        [("Isoniazid", "NNC(=O)c1ccncc1"), ("Ethanol", "CCO")],
+        simulate_metabolites=False,
+    )
+    assert any(
+        m["type"] == "metabolite_bioactivation_induction_synergy" and m["enzyme"] == "CYP2E1"
+        for m in r_ie["mixture_interactions"]
+    )
+    assert not any(
+        m["type"] == "metabolite_bioactivation_induction_synergy"
+        for m in r_ie_no_met["mixture_interactions"]
+    )
+    assert {k: v["score"] for k, v in r_ie["organs"].items()} == {
+        k: v["score"] for k, v in r_ei["organs"].items()
+    }
+    assert isinstance(json.dumps(r_ie), str)
+
+    # 2. Parathion (-> Paraoxon on AChE) + Donepezil (AChE inhibitor)
+    par = "CCOP(=S)(OCC)Oc1ccc([N+](=O)[O-])cc1"
+    don = "COc1cc2CC(CC3CCN(Cc4ccccc4)CC3)C(=O)c2cc1OC"
+    r_pd = engine.evaluate([("Parathion", par), ("Donepezil", don)])
+    r_dp = engine.evaluate([("Donepezil", don), ("Parathion", par)])
+    assert any(
+        m["type"] == "metabolite_shared_pathway_accumulation" and m["enzyme"] == "AChE"
+        for m in r_pd["mixture_interactions"]
+    )
+    assert {k: v["score"] for k, v in r_pd["organs"].items()} == {
+        k: v["score"] for k, v in r_dp["organs"].items()
+    }
+
+    # 3. Atazanavir (UGT1A1 inhibitor) + Acetaminophen (phenolic O-glucuronidation)
+    ata = "COC(=O)N[C@H](C(=O)N[C@@H](Cc1ccccc1)[C@@H](O)CN(Cc1ccc(-c2ccccn2)cc1)NC(=O)[C@@H](NC(=O)OC)C(C)(C)C)C(C)(C)C"
+    apap = "CC(=O)Nc1ccc(O)cc1"
+    r_apap = engine.evaluate([("Acetaminophen", apap)])
+    r_aa = engine.evaluate([("Atazanavir", ata), ("Acetaminophen", apap)])
+    r_aa_rev = engine.evaluate([("Acetaminophen", apap), ("Atazanavir", ata)])
+    assert any(
+        m["type"] == "phase2_conjugation_impairment" and m["enzyme"] == "UGT1A1"
+        for m in r_aa["mixture_interactions"]
+    )
+    assert r_aa["organs"]["organ-liver"]["score"] > r_apap["organs"]["organ-liver"]["score"]
+    assert {k: v["score"] for k, v in r_aa["organs"].items()} == {
+        k: v["score"] for k, v in r_aa_rev["organs"].items()
+    }

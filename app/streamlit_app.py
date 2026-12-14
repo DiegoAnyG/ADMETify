@@ -131,6 +131,11 @@ def main() -> None:
             value=True,
             help="Generates Phase I metabolites (ester hydrolysis, O/N-dealkylation, alcohol oxidation, P=S desulfuration) and scores them jointly.",
         )
+        simulate_phase2 = st.checkbox(
+            "Model Phase II conjugation balance",
+            value=True,
+            help="Applies UGT/SULT/NAT/GST conjugation detoxification balance and flags UGT1A1 impairment in mixtures.",
+        )
 
     entries = parse_smiles_text(st.session_state["smiles_input"])
     bridge = AdmetBridge(prefer_ml=prefer_ml)
@@ -139,6 +144,7 @@ def main() -> None:
         similarity_threshold=similarity_threshold,
         use_qsar=use_qsar,
         simulate_metabolites=simulate_metabolites,
+        simulate_phase2=simulate_phase2,
     )
     evaluation = engine.evaluate(entries, strict=False)
 
@@ -255,6 +261,36 @@ def main() -> None:
                         f"- Alerts: `{', '.join(item['bioactivation_alert_ids'])}`\n"
                         f"- Affected organs: `{', '.join(item['affected_organs'])}`"
                     )
+                elif item["type"] == "metabolite_bioactivation_induction_synergy":
+                    st.error(
+                        f"**Metabolite Bioactivation + Induction Synergy — {item['enzyme']} ({item['uniprot_id']})**\n\n"
+                        f"{item['rationale']}\n\n"
+                        f"- Inducer: `{item['inducer_compound']}` (sim {item['inducer_similarity']:.2f})\n"
+                        f"- Parent / Metabolite: `{item['substrate_compound']}` -> `{item['metabolite_name']}` (p={item['formation_probability']:.2f})\n"
+                        f"- Alerts: `{', '.join(item['bioactivation_alert_ids'])}`\n"
+                        f"- Affected organs: `{', '.join(item['affected_organs'])}`"
+                    )
+                elif item["type"] == "metabolite_biotransformation_conflict":
+                    st.error(
+                        f"**Metabolite Biotransformation Conflict — {item['enzyme']} ({item['uniprot_id']})**\n\n"
+                        f"{item['rationale']}\n\n"
+                        f"- Metabolite: `{item['metabolite_name']}` (p={item['formation_probability']:.2f})\n"
+                        f"- Affected organs: `{', '.join(item['affected_organs'])}`"
+                    )
+                elif item["type"] == "phase2_conjugation_impairment":
+                    st.error(
+                        f"**Phase II Conjugation Impairment — {item['enzyme']} ({item['uniprot_id']})**\n\n"
+                        f"{item['rationale']}\n\n"
+                        f"- Inhibitor: `{item['inhibitor_compound']}` (sim {item['inhibitor_similarity']:.2f})\n"
+                        f"- Affected alerts: `{', '.join(item['bioactivation_alert_ids'])}`\n"
+                        f"- Affected organs: `{', '.join(item['affected_organs'])}`"
+                    )
+                elif item["type"] == "metabolite_shared_pathway_accumulation":
+                    st.warning(
+                        f"**Metabolite Shared-Pathway Accumulation — {item['enzyme']} ({item['uniprot_id']})**\n\n"
+                        f"{item['rationale']} "
+                        f"Affected organs: `{', '.join(item['affected_organs'])}`."
+                    )
                 elif item["type"] == "metabolic_induction_clearance":
                     st.warning(
                         f"**Metabolic Induction Shift — {item['enzyme']} ({item['uniprot_id']})**\n\n"
@@ -313,6 +349,10 @@ def main() -> None:
                         "Metabolite SMILES": m["canonical_smiles"],
                         "New Bioactivation Alerts": ", ".join(m.get("new_bioactivation_alert_ids", [])) or "None",
                         "Novel Enzyme Activations": ", ".join(m.get("novel_enzyme_activations", [])) or "None",
+                        "Phase II Detoxification": (
+                            f"-{round(100 * float(m.get('phase2_conjugation', {}).get('capped_detoxification_capacity', 0.0)))}% "
+                            f"({', '.join(m.get('phase2_conjugation', {}).get('primary_enzymes', [])) or 'None'})"
+                        ),
                     }
                     for m in mets
                 ]
@@ -333,6 +373,9 @@ def main() -> None:
                     "Hepatic Access": cmpd["admet"]["access_factors"]["hepatic_access"],
                     "GI Access": cmpd["admet"]["access_factors"]["gi_access"],
                     "Bioactivation Alerts": len(cmpd["bioactivation_alerts"]),
+                    "Phase II Pathways": ", ".join(
+                        cmpd.get("phase2_conjugation", {}).get("matched_rule_ids", [])
+                    ) or "None",
                     "Hep Risk (heur.)": cmpd["admet"]["hepatotoxicity_risk"],
                 }
                 for cmpd in evaluation["compounds"]

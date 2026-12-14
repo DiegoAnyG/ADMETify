@@ -1,4 +1,4 @@
-"""Rule-based human Phase I biotransformation simulator using RDKit reaction SMARTS."""
+"""Rule-based human Phase I & II biotransformation simulator using RDKit SMARTS."""
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ from core.bioactivation import BioactivationAlert, detect_bioactivation_alerts
 from core.chemistry import StandardizedCompound, standardize_smiles
 
 _OH_PATTERN = Chem.MolFromSmarts("[OX2H1]")
+MAX_PHASE2_ATTENUATION = 0.35
 
 
 @dataclass(frozen=True)
@@ -77,6 +78,96 @@ class SimulatedMetabolite:
         if novel_enzyme_activations is not None:
             payload["novel_enzyme_activations"] = list(novel_enzyme_activations)
         return payload
+
+
+@dataclass(frozen=True)
+class Phase2ConjugationRule:
+    """Definition of a deterministic Phase II detoxification / conjugation pathway."""
+
+    rule_id: str
+    name: str
+    smarts: str
+    pattern: Chem.Mol
+    primary_enzymes: tuple[str, ...]
+    conjugation_type: str
+    detoxification_factor: float
+    is_saturable: bool
+    is_potentially_reactive_conjugate: bool
+    mechanism_note: str
+    literature_reference: str
+    data_status: str = "literature_phase2_smarts"
+
+
+@dataclass(frozen=True)
+class Phase2ConjugationProfile:
+    """Matched Phase II conjugation pathways and net bioactivation retention factor."""
+
+    canonical_smiles: str
+    matched_rules: tuple[Phase2ConjugationRule, ...]
+    primary_enzymes: tuple[str, ...]
+    impaired_enzymes: tuple[str, ...]
+    raw_detoxification_capacity: float
+    capped_detoxification_capacity: float
+    retention_factor: float
+    data_status: str = "literature_phase2_smarts"
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return a JSON-serializable summary without RDKit C++ objects."""
+        return {
+            "canonical_smiles": self.canonical_smiles,
+            "matched_rule_ids": [r.rule_id for r in self.matched_rules],
+            "matched_pathways": [
+                {
+                    "rule_id": r.rule_id,
+                    "name": r.name,
+                    "conjugation_type": r.conjugation_type,
+                    "primary_enzymes": list(r.primary_enzymes),
+                    "detoxification_factor": r.detoxification_factor,
+                    "is_saturable": r.is_saturable,
+                    "is_potentially_reactive_conjugate": r.is_potentially_reactive_conjugate,
+                    "mechanism_note": r.mechanism_note,
+                    "literature_reference": r.literature_reference,
+                }
+                for r in self.matched_rules
+            ],
+            "primary_enzymes": list(self.primary_enzymes),
+            "impaired_enzymes": list(self.impaired_enzymes),
+            "raw_detoxification_capacity": round(self.raw_detoxification_capacity, 4),
+            "capped_detoxification_capacity": round(self.capped_detoxification_capacity, 4),
+            "retention_factor": round(self.retention_factor, 4),
+            "data_status": self.data_status,
+        }
+
+
+def _compile_phase2_rule(
+    *,
+    rule_id: str,
+    name: str,
+    smarts: str,
+    primary_enzymes: tuple[str, ...],
+    conjugation_type: str,
+    detoxification_factor: float,
+    is_saturable: bool,
+    is_potentially_reactive_conjugate: bool,
+    mechanism_note: str,
+    literature_reference: str,
+) -> Phase2ConjugationRule:
+    pattern = Chem.MolFromSmarts(smarts)
+    if pattern is None:
+        raise ValueError(f"Invalid SMARTS pattern for Phase II rule {rule_id!r}: {smarts!r}")
+    return Phase2ConjugationRule(
+        rule_id=rule_id,
+        name=name,
+        smarts=smarts,
+        pattern=pattern,
+        primary_enzymes=primary_enzymes,
+        conjugation_type=conjugation_type,
+        detoxification_factor=float(detoxification_factor),
+        is_saturable=is_saturable,
+        is_potentially_reactive_conjugate=is_potentially_reactive_conjugate,
+        mechanism_note=mechanism_note,
+        literature_reference=literature_reference,
+    )
 
 
 def _compile_reaction(
@@ -234,6 +325,97 @@ PHASE1_RULES: tuple[Phase1ReactionRule, ...] = (
 )
 
 
+PHASE2_RULES: tuple[Phase2ConjugationRule, ...] = (
+    _compile_phase2_rule(
+        rule_id="phenol_o_glucuronidation",
+        name="Phenolic O-glucuronidation",
+        smarts="[c][OX2H1]",
+        primary_enzymes=("UGT1A1", "UGT1A9", "UGT2B7"),
+        conjugation_type="glucuronidation",
+        detoxification_factor=0.25,
+        is_saturable=False,
+        is_potentially_reactive_conjugate=False,
+        mechanism_note=(
+            "UGT-catalyzed conjugation of phenolic hydroxyls accelerates hydrophilic renal/biliary "
+            "clearance and competes with CYP-mediated bioactivation."
+        ),
+        literature_reference="Guillemette (2003) Pharmacogenomics J.; Ridder & Wagener (2008)",
+    ),
+    _compile_phase2_rule(
+        rule_id="phenol_o_sulfation",
+        name="Phenolic O-sulfation",
+        smarts="[c][OX2H1]",
+        primary_enzymes=("SULT1A1",),
+        conjugation_type="sulfation",
+        detoxification_factor=0.20,
+        is_saturable=True,
+        is_potentially_reactive_conjugate=False,
+        mechanism_note=(
+            "High-affinity, PAPS-limited sulfonation detoxifies phenols at therapeutic exposure "
+            "before saturating at high doses."
+        ),
+        literature_reference="Gamage et al. (2006) Toxicol. Sci.; Ridder & Wagener (2008)",
+    ),
+    _compile_phase2_rule(
+        rule_id="carboxylic_acid_acyl_glucuronidation",
+        name="Carboxylic acid acyl glucuronidation",
+        smarts="[CX3](=O)[OX2H1]",
+        primary_enzymes=("UGT1A9", "UGT2B7"),
+        conjugation_type="glucuronidation",
+        detoxification_factor=0.20,
+        is_saturable=False,
+        is_potentially_reactive_conjugate=True,
+        mechanism_note=(
+            "Carboxylate glucuronidation promotes clearance, though reactive acyl glucuronides can "
+            "undergo acyl migration and protein transacylation."
+        ),
+        literature_reference="Shipkova et al. (2003) Clin. Chem.; Regan et al. (2010)",
+    ),
+    _compile_phase2_rule(
+        rule_id="aliphatic_alcohol_o_glucuronidation",
+        name="Aliphatic alcohol O-glucuronidation",
+        smarts="[CX4][OX2H1]",
+        primary_enzymes=("UGT2B7", "UGT1A9"),
+        conjugation_type="glucuronidation",
+        detoxification_factor=0.20,
+        is_saturable=False,
+        is_potentially_reactive_conjugate=False,
+        mechanism_note="Secondary/primary aliphatic alcohol glucuronidation aids biliary and renal clearance.",
+        literature_reference="Ridder & Wagener (2008) ChemMedChem (SyGMa)",
+    ),
+    _compile_phase2_rule(
+        rule_id="amine_n_acetylation",
+        name="Arylamine / hydrazide N-acetylation",
+        smarts="[$([NX3;H2][c]),$([NX3;H2][NX3;H1][CX3]=O)]",
+        primary_enzymes=("NAT1", "NAT2"),
+        conjugation_type="acetylation",
+        detoxification_factor=0.18,
+        is_saturable=False,
+        is_potentially_reactive_conjugate=False,
+        mechanism_note=(
+            "NAT1/NAT2 acetylation reduces free primary arylamine/hydrazide availability for "
+            "CYP-mediated N-hydroxylation."
+        ),
+        literature_reference="Hein (2002) Mutat. Res.; Ridder & Wagener (2008)",
+    ),
+    _compile_phase2_rule(
+        rule_id="gsh_electrophile_trapping",
+        name="Glutathione (GSH) soft-electrophile trapping",
+        smarts="[$([#6]=[#6]-[CX3]=O),$([NX2]=[C]1[C]=[C][C](=[OX1])[C]=[C]1),$([OX2,NX3]1[#6][#6]1)]",
+        primary_enzymes=("GSTA1", "GSTM1", "GSTP1"),
+        conjugation_type="gsh_trapping",
+        detoxification_factor=0.15,
+        is_saturable=True,
+        is_potentially_reactive_conjugate=False,
+        mechanism_note=(
+            "GST-mediated glutathione conjugation scavenges Michael acceptors, quinoneimines, and "
+            "epoxides until intracellular GSH reserves are depleted."
+        ),
+        literature_reference="Hayes et al. (2005) Annu. Rev. Pharmacol. Toxicol.; Kalgutkar et al. (2005)",
+    ),
+)
+
+
 def _is_polyol_or_sugar(compound: StandardizedCompound) -> bool:
     """Avoid oxidizing endogenous polyols/carbohydrates (e.g., D-Glucose, D-Mannitol)."""
     oh_count = len(compound.mol.GetSubstructMatches(_OH_PATTERN))
@@ -367,3 +549,64 @@ def simulate_phase1_metabolites(
             )
         )
     return results
+
+
+def assess_phase2_conjugation(
+    compound: StandardizedCompound,
+    inhibited_enzymes: dict[str, float] | None = None,
+) -> Phase2ConjugationProfile:
+    """Assess Phase II conjugation capacity and bioactivation attenuation for an in-domain molecule."""
+    if not compound.applicability_domain.get("in_domain", True):
+        return Phase2ConjugationProfile(
+            canonical_smiles=compound.canonical_smiles,
+            matched_rules=(),
+            primary_enzymes=(),
+            impaired_enzymes=(),
+            raw_detoxification_capacity=0.0,
+            capped_detoxification_capacity=0.0,
+            retention_factor=1.0,
+        )
+
+    skip_aliphatic_oh = _is_polyol_or_sugar(compound)
+    inhibited = inhibited_enzymes or {}
+    matched: list[Phase2ConjugationRule] = []
+    enzymes_seen: list[str] = []
+    impaired_seen: list[str] = []
+    survival = 1.0
+
+    for rule in PHASE2_RULES:
+        if rule.rule_id == "aliphatic_alcohol_o_glucuronidation" and skip_aliphatic_oh:
+            continue
+        if not compound.mol.HasSubstructMatch(rule.pattern):
+            continue
+
+        matched.append(rule)
+        for enz in rule.primary_enzymes:
+            if enz not in enzymes_seen:
+                enzymes_seen.append(enz)
+
+        inh_vals = [float(inhibited[enz]) for enz in rule.primary_enzymes if enz in inhibited]
+        if inh_vals:
+            max_inh = max(0.0, min(1.0, max(inh_vals)))
+            eff = rule.detoxification_factor * (1.0 - max_inh)
+            for enz in rule.primary_enzymes:
+                if enz in inhibited and enz not in impaired_seen:
+                    impaired_seen.append(enz)
+        else:
+            eff = rule.detoxification_factor
+
+        survival *= 1.0 - max(0.0, min(1.0, eff))
+
+    raw_capacity = max(0.0, min(1.0, 1.0 - survival))
+    capped_capacity = min(MAX_PHASE2_ATTENUATION, raw_capacity)
+    retention = max(0.0, min(1.0, 1.0 - capped_capacity))
+
+    return Phase2ConjugationProfile(
+        canonical_smiles=compound.canonical_smiles,
+        matched_rules=tuple(matched),
+        primary_enzymes=tuple(enzymes_seen),
+        impaired_enzymes=tuple(impaired_seen),
+        raw_detoxification_capacity=round(raw_capacity, 4),
+        capped_detoxification_capacity=round(capped_capacity, 4),
+        retention_factor=round(retention, 4),
+    )

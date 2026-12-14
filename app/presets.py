@@ -68,6 +68,16 @@ PRESET_EXAMPLES: dict[str, dict[str, str]] = {
         ),
         "input_text": "Parathion, CCOP(=S)(OCC)Oc1ccc([N+](=O)[O-])cc1",
     },
+    "Metabolite DDI Synergy (Isoniazid + Ethanol)": {
+        "description": (
+            "Demonstrates CYP2E1 induction by isoniazid amplifying Phase I oxidation of "
+            "ethanol into reactive acetaldehyde."
+        ),
+        "input_text": (
+            "Isoniazid, NNC(=O)c1ccncc1\n"
+            "Ethanol, CCO"
+        ),
+    },
 }
 
 DEFAULT_PRESET_NAME = "CYP3A4 Mixture Conflict (Ketoconazole + Midazolam)"

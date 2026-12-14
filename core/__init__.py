@@ -4,8 +4,12 @@ from core.admet_bridge import AdmetBridge, AdmetPrediction
 from core.bioactivation import BIOACTIVATION_RULES, BioactivationAlert, detect_bioactivation_alerts
 from core.metabolism import (
     PHASE1_RULES,
+    PHASE2_RULES,
     Phase1ReactionRule,
+    Phase2ConjugationProfile,
+    Phase2ConjugationRule,
     SimulatedMetabolite,
+    assess_phase2_conjugation,
     simulate_phase1_metabolites,
 )
 from core.chemistry import (
@@ -58,10 +62,14 @@ __all__ = [
     "LigandMatch",
     "MixtureEngine",
     "PHASE1_RULES",
+    "PHASE2_RULES",
     "Phase1ReactionRule",
+    "Phase2ConjugationProfile",
+    "Phase2ConjugationRule",
     "QsarModelRegistry",
     "SimulatedMetabolite",
     "StandardizedCompound",
+    "assess_phase2_conjugation",
     "bootstrap_roc_auc_ci",
     "check_applicability_domain",
     "classify_alert",

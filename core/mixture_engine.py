@@ -16,10 +16,15 @@ from core.chemistry import (
     match_reference_ligands,
     standardize_batch,
 )
-from core.metabolism import SimulatedMetabolite, simulate_phase1_metabolites
+from core.metabolism import (
+    Phase2ConjugationProfile,
+    SimulatedMetabolite,
+    assess_phase2_conjugation,
+    simulate_phase1_metabolites,
+)
 from core.qsar import DEFAULT_QSAR_THRESHOLD, QsarModelRegistry
 
-ENGINE_VERSION = "0.5.0"
+ENGINE_VERSION = "0.6.0"
 DEFAULT_SUBGRAPH_PATH = Path(__file__).resolve().parent.parent / "data" / "enzymes_subgraph.json"
 DEFAULT_SIMILARITY_THRESHOLD = 0.25
 
@@ -32,6 +37,8 @@ INDUCTION_CLEARANCE_WEIGHT = 0.40
 BIOACTIVATION_SYNERGY_WEIGHT = 0.65
 METABOLITE_ENZYME_WEIGHT = 0.70
 METABOLITE_BIOACTIVATION_WEIGHT = 1.0
+METABOLITE_MIXTURE_WEIGHT = 0.55
+PHASE2_IMPAIRMENT_WEIGHT = 0.45
 
 ALERT_THRESHOLDS: tuple[tuple[float, str], ...] = (
     (0.75, "critical"),
@@ -108,6 +115,7 @@ class MixtureEngine:
         use_qsar: bool = True,
         qsar_threshold: float | None = None,
         simulate_metabolites: bool = True,
+        simulate_phase2: bool = True,
         max_metabolites_per_compound: int = 6,
     ) -> None:
         if not (0.0 <= similarity_threshold <= 1.0):
@@ -122,6 +130,7 @@ class MixtureEngine:
         self.use_qsar = use_qsar
         self.qsar_threshold = qsar_threshold
         self.simulate_metabolites = simulate_metabolites
+        self.simulate_phase2 = simulate_phase2
         self.max_metabolites_per_compound = max_metabolites_per_compound
         if use_qsar and qsar_registry is None:
             self.qsar_registry = QsarModelRegistry.load()
@@ -257,11 +266,15 @@ class MixtureEngine:
         use_adme_gates: bool = True,
         use_qsar: bool | None = None,
         simulate_metabolites: bool | None = None,
+        simulate_phase2: bool | None = None,
     ) -> dict[str, Any]:
-        """Evaluate one or more SMILES inputs across enzymes, bioactivation rules, Phase I metabolites, and organs."""
+        """Evaluate SMILES inputs across enzymes, bioactivation, Phase I/II metabolism, and organs."""
         effective_use_qsar = self.use_qsar if use_qsar is None else use_qsar
         effective_simulate_metabolites = (
             self.simulate_metabolites if simulate_metabolites is None else simulate_metabolites
+        )
+        effective_simulate_phase2 = (
+            self.simulate_phase2 if simulate_phase2 is None else simulate_phase2
         )
         raw_list = list(inputs)
         valid_compounds, invalid_entries = standardize_batch(raw_list)
@@ -310,37 +323,9 @@ class MixtureEngine:
         mixture_interactions: list[dict[str, Any]] = []
         compound_hits: list[dict[str, Any]] = []
         parent_affinity_lookup: dict[tuple[int, str, str], float] = {}
-
-        # Score reactive-metabolite structural alerts for in-domain compounds.
-        for idx, cmpd in enumerate(in_domain_compounds):
-            admet = admet_by_idx[idx]
-            for alert in bioactivation_by_idx[idx]:
-                for organ_id, severity in alert.target_organs.items():
-                    if organ_id not in organs_meta:
-                        continue
-                    adme_gate = organs_meta[organ_id]["adme_gate"]
-                    adme_factor = float(admet.access_factors[adme_gate]) if use_adme_gates else 1.0
-                    contrib = min(1.0, float(severity) * adme_factor)
-                    organ_contributions[organ_id].append(
-                        {
-                            "rule": "reactive_metabolite_bioactivation",
-                            "compounds": [cmpd.name],
-                            "canonical_smiles": [cmpd.canonical_smiles],
-                            "enzyme": ", ".join(alert.primary_enzymes) or "DIRECT_ELECTROPHILE",
-                            "uniprot_id": "N/A",
-                            "enzyme_role": "bioactivation",
-                            "mechanism": alert.reactive_metabolite,
-                            "matched_ligand": alert.alert_id,
-                            "affinity_score": round(float(severity), 4),
-                            "action_weight": 1.0,
-                            "tissue_weight": 1.0,
-                            "adme_gate": adme_gate,
-                            "adme_factor": round(adme_factor, 4),
-                            "contribution": round(contrib, 4),
-                            "source_method": "smarts_bioactivation",
-                            "data_status": alert.data_status,
-                        }
-                    )
+        parent_hits_by_idx: dict[int, dict[str, dict[str, dict[str, Any]]]] = {
+            idx: {} for idx in range(len(in_domain_compounds))
+        }
 
         for enz in enzymes:
             symbol = enz["symbol"]
@@ -362,6 +347,7 @@ class MixtureEngine:
 
                 if best_by_action:
                     per_enzyme_hits[idx] = best_by_action
+                    parent_hits_by_idx[idx][symbol] = best_by_action
 
                 for action, hit in sorted(best_by_action.items()):
                     action_weight = self._action_weight(role, action)
@@ -419,14 +405,135 @@ class MixtureEngine:
                     use_adme_gates=use_adme_gates,
                 )
 
+        def _inhibited_phase2_for(target_idx: int) -> tuple[dict[str, float], dict[str, tuple[int, float]]]:
+            inhibited: dict[str, float] = {}
+            inhibitor_sources: dict[str, tuple[int, float]] = {}
+            for other_idx in range(len(in_domain_compounds)):
+                if other_idx == target_idx:
+                    continue
+                ugt_inh = parent_hits_by_idx[other_idx].get("UGT1A1", {}).get("inhibitor")
+                if ugt_inh is not None:
+                    aff = float(ugt_inh["affinity_score"])
+                    if aff > inhibited.get("UGT1A1", -1.0):
+                        inhibited["UGT1A1"] = aff
+                        inhibitor_sources["UGT1A1"] = (other_idx, aff)
+            return inhibited, inhibitor_sources
+
+        phase2_by_idx: dict[int, Phase2ConjugationProfile] = {}
+        for idx, cmpd in enumerate(in_domain_compounds):
+            inhibited_map, inh_sources = _inhibited_phase2_for(idx)
+            if effective_simulate_phase2:
+                p2 = assess_phase2_conjugation(cmpd, inhibited_enzymes=inhibited_map)
+            else:
+                p2 = Phase2ConjugationProfile(
+                    canonical_smiles=cmpd.canonical_smiles,
+                    matched_rules=(),
+                    primary_enzymes=(),
+                    impaired_enzymes=(),
+                    raw_detoxification_capacity=0.0,
+                    capped_detoxification_capacity=0.0,
+                    retention_factor=1.0,
+                )
+            phase2_by_idx[idx] = p2
+
+            admet = admet_by_idx[idx]
+            for alert in bioactivation_by_idx[idx]:
+                for organ_id, severity in alert.target_organs.items():
+                    if organ_id not in organs_meta:
+                        continue
+                    adme_gate = organs_meta[organ_id]["adme_gate"]
+                    adme_factor = float(admet.access_factors[adme_gate]) if use_adme_gates else 1.0
+                    contrib = min(1.0, float(severity) * p2.retention_factor * adme_factor)
+                    organ_contributions[organ_id].append(
+                        {
+                            "rule": "reactive_metabolite_bioactivation",
+                            "compounds": [cmpd.name],
+                            "canonical_smiles": [cmpd.canonical_smiles],
+                            "enzyme": ", ".join(alert.primary_enzymes) or "DIRECT_ELECTROPHILE",
+                            "uniprot_id": "N/A",
+                            "enzyme_role": "bioactivation",
+                            "mechanism": alert.reactive_metabolite,
+                            "matched_ligand": alert.alert_id,
+                            "affinity_score": round(float(severity), 4),
+                            "action_weight": round(p2.retention_factor, 4),
+                            "phase2_retention_factor": round(p2.retention_factor, 4),
+                            "tissue_weight": 1.0,
+                            "adme_gate": adme_gate,
+                            "adme_factor": round(adme_factor, 4),
+                            "contribution": round(contrib, 4),
+                            "source_method": "smarts_bioactivation",
+                            "data_status": alert.data_status,
+                        }
+                    )
+
+            if effective_simulate_phase2 and p2.impaired_enzymes and bioactivation_by_idx[idx]:
+                for enz_sym in p2.impaired_enzymes:
+                    inh_idx, inh_aff = inh_sources[enz_sym]
+                    inh_cmpd = in_domain_compounds[inh_idx]
+                    alert_ids = [a.alert_id for a in bioactivation_by_idx[idx]]
+                    hepatic_adme = (
+                        math.sqrt(
+                            admet_by_idx[inh_idx].access_factors["hepatic_access"]
+                            * admet.access_factors["hepatic_access"]
+                        )
+                        if use_adme_gates
+                        else 1.0
+                    )
+                    impair_score = min(1.0, inh_aff * PHASE2_IMPAIRMENT_WEIGHT * hepatic_adme)
+                    mixture_interactions.append(
+                        {
+                            "type": "phase2_conjugation_impairment",
+                            "rule": "mixture_phase2_conjugation_impairment",
+                            "enzyme": enz_sym,
+                            "uniprot_id": "P22309" if enz_sym == "UGT1A1" else "N/A",
+                            "inhibitor_compound": inh_cmpd.name,
+                            "inhibitor_smiles": inh_cmpd.canonical_smiles,
+                            "inhibitor_similarity": round(inh_aff, 4),
+                            "substrate_compound": cmpd.name,
+                            "substrate_smiles": cmpd.canonical_smiles,
+                            "bioactivation_alert_ids": alert_ids,
+                            "affected_organs": ["organ-liver"],
+                            "severity_index": round(impair_score, 4),
+                            "rationale": (
+                                f"{inh_cmpd.name} inhibits {enz_sym}, impairing Phase II conjugation "
+                                f"of {cmpd.name} ({', '.join(alert_ids)}) and increasing reactive-intermediate retention."
+                            ),
+                            "data_status": "literature_phase2_smarts",
+                        }
+                    )
+                    organ_contributions["organ-liver"].append(
+                        {
+                            "rule": "mixture_phase2_conjugation_impairment",
+                            "compounds": [inh_cmpd.name, cmpd.name],
+                            "canonical_smiles": [inh_cmpd.canonical_smiles, cmpd.canonical_smiles],
+                            "enzyme": enz_sym,
+                            "uniprot_id": "P22309" if enz_sym == "UGT1A1" else "N/A",
+                            "enzyme_role": "phase2_conjugation",
+                            "mechanism": "phase2_detoxification_impairment",
+                            "matched_ligand": f"{enz_sym} + {', '.join(alert_ids)}",
+                            "affinity_score": round(inh_aff, 4),
+                            "action_weight": PHASE2_IMPAIRMENT_WEIGHT,
+                            "tissue_weight": 1.0,
+                            "adme_gate": "hepatic_access",
+                            "adme_factor": round(hepatic_adme, 4),
+                            "contribution": round(impair_score, 4),
+                            "source_method": "phase2_impairment_rule",
+                            "data_status": "literature_phase2_smarts",
+                        }
+                    )
+
         metabolites_output: list[dict[str, Any]] = []
         metabolite_hits: list[dict[str, Any]] = []
         metabolite_bioactivation_count = 0
         metabolite_activation_hit_count = 0
+        simulated_records_by_parent: dict[int, list[dict[str, Any]]] = {
+            idx: [] for idx in range(len(in_domain_compounds))
+        }
 
         if effective_simulate_metabolites:
             for parent_idx, parent_cmpd in enumerate(in_domain_compounds):
                 parent_alert_ids = {a.alert_id for a in bioactivation_by_idx[parent_idx]}
+                inhibited_for_parent, inh_sources_for_parent = _inhibited_phase2_for(parent_idx)
                 simulated: list[SimulatedMetabolite] = simulate_phase1_metabolites(
                     parent_cmpd,
                     max_generations=1,
@@ -437,6 +544,21 @@ class MixtureEngine:
                     met_alerts = detect_bioactivation_alerts(met.compound)
                     new_alerts = [a for a in met_alerts if a.alert_id not in parent_alert_ids]
                     metabolite_bioactivation_count += len(new_alerts)
+                    if effective_simulate_phase2:
+                        met_phase2 = assess_phase2_conjugation(
+                            met.compound,
+                            inhibited_enzymes=inhibited_for_parent,
+                        )
+                    else:
+                        met_phase2 = Phase2ConjugationProfile(
+                            canonical_smiles=met.canonical_smiles,
+                            matched_rules=(),
+                            primary_enzymes=(),
+                            impaired_enzymes=(),
+                            raw_detoxification_capacity=0.0,
+                            capped_detoxification_capacity=0.0,
+                            retention_factor=1.0,
+                        )
 
                     for alert in new_alerts:
                         for organ_id, severity in alert.target_organs.items():
@@ -447,7 +569,10 @@ class MixtureEngine:
                                 float(met_admet.access_factors[adme_gate]) if use_adme_gates else 1.0
                             )
                             eff_weight = round(
-                                met.formation_probability * METABOLITE_BIOACTIVATION_WEIGHT, 4
+                                met.formation_probability
+                                * METABOLITE_BIOACTIVATION_WEIGHT
+                                * met_phase2.retention_factor,
+                                4,
                             )
                             contrib = min(1.0, float(severity) * eff_weight * adme_factor)
                             organ_contributions[organ_id].append(
@@ -462,6 +587,7 @@ class MixtureEngine:
                                     "matched_ligand": alert.alert_id,
                                     "affinity_score": round(float(severity), 4),
                                     "action_weight": eff_weight,
+                                    "phase2_retention_factor": round(met_phase2.retention_factor, 4),
                                     "tissue_weight": 1.0,
                                     "adme_gate": adme_gate,
                                     "adme_factor": round(adme_factor, 4),
@@ -472,6 +598,7 @@ class MixtureEngine:
                             )
 
                     novel_activations: list[str] = []
+                    novel_or_gained_hits: dict[tuple[str, str], dict[str, Any]] = {}
                     for enz in enzymes:
                         symbol = enz["symbol"]
                         role = enz["role"]
@@ -495,6 +622,14 @@ class MixtureEngine:
                             if is_novel or is_potency_gain:
                                 metabolite_activation_hit_count += 1
                                 novel_activations.append(f"{symbol} ({action})")
+                                novel_or_gained_hits[(symbol, action)] = {
+                                    "hit": hit,
+                                    "enzyme": symbol,
+                                    "role": role,
+                                    "uniprot_id": uniprot_id,
+                                    "enz_organs": enz_organs,
+                                    "is_novel": is_novel,
+                                }
 
                             metabolite_hits.append(
                                 {
@@ -556,13 +691,38 @@ class MixtureEngine:
                                         }
                                     )
 
-                    metabolites_output.append(
-                        met.to_dict(
-                            bioactivation_alerts=met_alerts,
-                            new_bioactivation_alert_ids=[a.alert_id for a in new_alerts],
-                            novel_enzyme_activations=novel_activations,
-                        )
+                    simulated_records_by_parent[parent_idx].append(
+                        {
+                            "met": met,
+                            "met_admet": met_admet,
+                            "met_phase2": met_phase2,
+                            "new_alerts": new_alerts,
+                            "novel_or_gained_hits": novel_or_gained_hits,
+                            "inhibited_sources": inh_sources_for_parent,
+                        }
                     )
+
+                    met_payload = met.to_dict(
+                        bioactivation_alerts=met_alerts,
+                        new_bioactivation_alert_ids=[a.alert_id for a in new_alerts],
+                        novel_enzyme_activations=novel_activations,
+                    )
+                    met_payload["phase2_conjugation"] = met_phase2.to_dict()
+                    metabolites_output.append(met_payload)
+
+            if len(in_domain_compounds) >= 2:
+                self._apply_metabolite_mixture_rules(
+                    enzymes=enzymes,
+                    in_domain_compounds=in_domain_compounds,
+                    admet_by_idx=admet_by_idx,
+                    parent_hits_by_idx=parent_hits_by_idx,
+                    simulated_records_by_parent=simulated_records_by_parent,
+                    organs_meta=organs_meta,
+                    organ_contributions=organ_contributions,
+                    mixture_interactions=mixture_interactions,
+                    use_adme_gates=use_adme_gates,
+                    effective_simulate_phase2=effective_simulate_phase2,
+                )
 
         organs_output: dict[str, Any] = {}
         for organ_id, meta in organs_meta.items():
@@ -593,7 +753,8 @@ class MixtureEngine:
                 item["enzyme"],
                 ",".join(item.get("affected_organs", [])),
                 str(item.get("inhibitor_smiles", item.get("inducer_smiles", ""))),
-                str(item.get("substrate_smiles", "")),
+                str(item.get("substrate_smiles", item.get("metabolite_smiles", ""))),
+                ",".join(item.get("canonical_smiles", [])),
             )
         )
         compound_hits.sort(
@@ -620,16 +781,44 @@ class MixtureEngine:
                 "stereochemistry": stereochemistry_by_idx[idx],
                 "admet": admet_by_idx[idx].to_dict(),
                 "bioactivation_alerts": [a.to_dict() for a in bioactivation_by_idx[idx]],
+                "phase2_conjugation": phase2_by_idx[idx].to_dict(),
             }
             for idx, cmpd in enumerate(in_domain_compounds)
         ]
 
-        conflict_count = sum(1 for m in mixture_interactions if m["type"] == "biotransformation_conflict")
-        shared_count = sum(1 for m in mixture_interactions if m["type"] == "shared_pathway_accumulation")
+        conflict_count = sum(
+            1
+            for m in mixture_interactions
+            if m["type"] in ("biotransformation_conflict", "metabolite_biotransformation_conflict")
+        )
+        shared_count = sum(
+            1
+            for m in mixture_interactions
+            if m["type"] in ("shared_pathway_accumulation", "metabolite_shared_pathway_accumulation")
+        )
         induction_count = sum(
             1
             for m in mixture_interactions
-            if m["type"] in ("metabolic_induction_clearance", "bioactivation_induction_synergy")
+            if m["type"]
+            in (
+                "metabolic_induction_clearance",
+                "bioactivation_induction_synergy",
+                "metabolite_bioactivation_induction_synergy",
+            )
+        )
+        metabolite_mixture_count = sum(
+            1
+            for m in mixture_interactions
+            if m["type"]
+            in (
+                "metabolite_bioactivation_induction_synergy",
+                "metabolite_biotransformation_conflict",
+                "metabolite_shared_pathway_accumulation",
+                "phase2_conjugation_impairment",
+            )
+        )
+        phase2_pathway_count = sum(
+            len(p2.matched_rules) for p2 in phase2_by_idx.values()
         )
         bioactivation_count = sum(len(alerts) for alerts in bioactivation_by_idx.values())
 
@@ -640,6 +829,7 @@ class MixtureEngine:
             "use_adme_gates": use_adme_gates,
             "use_qsar": effective_use_qsar,
             "simulate_metabolites": effective_simulate_metabolites,
+            "simulate_phase2": effective_simulate_phase2,
             "qsar_models_loaded": len(self.qsar_registry.models) if self.qsar_registry else 0,
             "similarity_threshold": self.similarity_threshold,
             "compound_count": len(valid_compounds),
@@ -663,6 +853,8 @@ class MixtureEngine:
                 "conflict_count": conflict_count,
                 "shared_pathway_count": shared_count,
                 "induction_interaction_count": induction_count,
+                "metabolite_mixture_interaction_count": metabolite_mixture_count,
+                "phase2_conjugation_pathway_count": phase2_pathway_count,
                 "out_of_domain_count": len(out_of_domain_entries),
                 "unassigned_stereocenter_count": sum(
                     1
@@ -924,3 +1116,422 @@ class MixtureEngine:
                         "data_status": enz.get("data_status", "mock_seed"),
                     }
                 )
+
+    def _apply_metabolite_mixture_rules(
+        self,
+        *,
+        enzymes: list[dict[str, Any]],
+        in_domain_compounds: list[StandardizedCompound],
+        admet_by_idx: dict[int, AdmetPrediction],
+        parent_hits_by_idx: dict[int, dict[str, dict[str, dict[str, Any]]]],
+        simulated_records_by_parent: dict[int, list[dict[str, Any]]],
+        organs_meta: dict[str, dict[str, Any]],
+        organ_contributions: dict[str, list[dict[str, Any]]],
+        mixture_interactions: list[dict[str, Any]],
+        use_adme_gates: bool,
+        effective_simulate_phase2: bool,
+    ) -> None:
+        """Apply cross-compound mixture DDI rules driven by generated Phase I metabolites."""
+        enzyme_meta = {enz["symbol"]: enz for enz in enzymes}
+
+        # Rule M1: Inducer parent + bioactivated Phase I metabolite synergy.
+        for ind_idx, ind_enz_map in parent_hits_by_idx.items():
+            ind_cmpd = in_domain_compounds[ind_idx]
+            for symbol, acts in ind_enz_map.items():
+                enz = enzyme_meta.get(symbol)
+                if enz is None or enz["role"] != "biotransformation" or "inducer" not in acts:
+                    continue
+                ind_hit = acts["inducer"]
+                ind_aff = float(ind_hit["affinity_score"])
+
+                for sub_idx, records in simulated_records_by_parent.items():
+                    if sub_idx == ind_idx:
+                        continue
+                    sub_cmpd = in_domain_compounds[sub_idx]
+                    for rec in records:
+                        met: SimulatedMetabolite = rec["met"]
+                        met_admet: AdmetPrediction = rec["met_admet"]
+                        met_phase2: Phase2ConjugationProfile = rec["met_phase2"]
+                        new_alerts: list[BioactivationAlert] = rec["new_alerts"]
+                        if not new_alerts:
+                            continue
+
+                        matching_alerts = [
+                            a
+                            for a in new_alerts
+                            if symbol in met.primary_enzymes or symbol in a.primary_enzymes
+                        ]
+                        if not matching_alerts:
+                            continue
+
+                        organ_max_sev: dict[str, float] = {}
+                        for alert in matching_alerts:
+                            for organ_id, sev in alert.target_organs.items():
+                                if organ_id in organs_meta:
+                                    organ_max_sev[organ_id] = max(
+                                        organ_max_sev.get(organ_id, 0.0), float(sev)
+                                    )
+                        if not organ_max_sev:
+                            continue
+
+                        max_sev = max(organ_max_sev.values())
+                        severity_idx = min(
+                            1.0,
+                            ind_aff
+                            * met.formation_probability
+                            * max_sev
+                            * BIOACTIVATION_SYNERGY_WEIGHT
+                            * met_phase2.retention_factor,
+                        )
+                        alert_ids = [a.alert_id for a in matching_alerts]
+                        affected_organs = sorted(organ_max_sev.keys())
+                        mixture_interactions.append(
+                            {
+                                "type": "metabolite_bioactivation_induction_synergy",
+                                "rule": "mixture_metabolite_bioactivation_induction_synergy",
+                                "enzyme": symbol,
+                                "uniprot_id": enz["uniprot_id"],
+                                "inducer_compound": ind_cmpd.name,
+                                "inducer_smiles": ind_cmpd.canonical_smiles,
+                                "inducer_similarity": round(ind_aff, 4),
+                                "substrate_compound": sub_cmpd.name,
+                                "substrate_smiles": sub_cmpd.canonical_smiles,
+                                "metabolite_name": met.metabolite_name,
+                                "metabolite_smiles": met.canonical_smiles,
+                                "formation_probability": met.formation_probability,
+                                "bioactivation_alert_ids": alert_ids,
+                                "affected_organs": affected_organs,
+                                "severity_index": round(severity_idx, 4),
+                                "rationale": (
+                                    f"{ind_cmpd.name} induces {symbol}, accelerating {sub_cmpd.name} "
+                                    f"conversion ({met.rule_id}) into reactive {met.canonical_smiles} "
+                                    f"({', '.join(alert_ids)})."
+                                ),
+                                "data_status": met.data_status,
+                            }
+                        )
+
+                        for organ_id, sev in organ_max_sev.items():
+                            adme_gate = organs_meta[organ_id]["adme_gate"]
+                            if use_adme_gates:
+                                pair_adme = math.sqrt(
+                                    admet_by_idx[ind_idx].access_factors[adme_gate]
+                                    * met_admet.access_factors[adme_gate]
+                                )
+                            else:
+                                pair_adme = 1.0
+                            boost = min(
+                                1.0,
+                                ind_aff
+                                * met.formation_probability
+                                * sev
+                                * BIOACTIVATION_SYNERGY_WEIGHT
+                                * pair_adme
+                                * met_phase2.retention_factor,
+                            )
+                            organ_contributions[organ_id].append(
+                                {
+                                    "rule": "mixture_metabolite_bioactivation_induction_synergy",
+                                    "compounds": [ind_cmpd.name, f"{sub_cmpd.name} -> {met.rule_id}"],
+                                    "canonical_smiles": sorted(
+                                        [ind_cmpd.canonical_smiles, met.canonical_smiles]
+                                    ),
+                                    "enzyme": symbol,
+                                    "uniprot_id": enz["uniprot_id"],
+                                    "enzyme_role": "bioactivation",
+                                    "mechanism": "inducer_plus_phase1_metabolite_bioactivation",
+                                    "matched_ligand": f"{ind_hit['matched_ligand']} + {', '.join(alert_ids)}",
+                                    "affinity_score": round(ind_aff * sev, 4),
+                                    "action_weight": round(
+                                        met.formation_probability * BIOACTIVATION_SYNERGY_WEIGHT, 4
+                                    ),
+                                    "phase2_retention_factor": round(met_phase2.retention_factor, 4),
+                                    "tissue_weight": 1.0,
+                                    "adme_gate": adme_gate,
+                                    "adme_factor": round(pair_adme, 4),
+                                    "contribution": round(boost, 4),
+                                    "source_method": "metabolite_mixture_rule",
+                                    "data_status": met.data_status,
+                                }
+                            )
+
+        # Rule M2: Metabolite-mediated biotransformation conflict (inhibitor + substrate across distinct parents).
+        for parent_idx, records in simulated_records_by_parent.items():
+            parent_cmpd = in_domain_compounds[parent_idx]
+            for rec in records:
+                met = rec["met"]
+                met_admet = rec["met_admet"]
+                for (symbol, met_action), hit_info in rec["novel_or_gained_hits"].items():
+                    enz = enzyme_meta.get(symbol)
+                    if enz is None or enz["role"] != "biotransformation":
+                        continue
+                    if met_action not in ("inhibitor", "substrate"):
+                        continue
+
+                    partner_action = "substrate" if met_action == "inhibitor" else "inhibitor"
+                    met_aff = float(hit_info["hit"]["affinity_score"])
+                    enz_organs: dict[str, float] = enz["organs"]
+                    affected_organs = sorted(enz_organs.keys())
+
+                    for other_idx, other_enz_map in parent_hits_by_idx.items():
+                        if other_idx == parent_idx:
+                            continue
+                        partner_hit = other_enz_map.get(symbol, {}).get(partner_action)
+                        if partner_hit is None:
+                            continue
+                        other_cmpd = in_domain_compounds[other_idx]
+                        other_aff = float(partner_hit["affinity_score"])
+                        severity_base = met_aff * other_aff * met.formation_probability * METABOLITE_MIXTURE_WEIGHT
+
+                        if met_action == "inhibitor":
+                            inh_name, inh_smi, inh_aff = met.metabolite_name, met.canonical_smiles, met_aff
+                            sub_name, sub_smi, sub_aff = other_cmpd.name, other_cmpd.canonical_smiles, other_aff
+                        else:
+                            inh_name, inh_smi, inh_aff = other_cmpd.name, other_cmpd.canonical_smiles, other_aff
+                            sub_name, sub_smi, sub_aff = met.metabolite_name, met.canonical_smiles, met_aff
+
+                        mixture_interactions.append(
+                            {
+                                "type": "metabolite_biotransformation_conflict",
+                                "rule": "mixture_metabolite_biotransformation_conflict",
+                                "enzyme": symbol,
+                                "uniprot_id": enz["uniprot_id"],
+                                "parent_compound": parent_cmpd.name,
+                                "metabolite_name": met.metabolite_name,
+                                "metabolite_smiles": met.canonical_smiles,
+                                "formation_probability": met.formation_probability,
+                                "inhibitor_compound": inh_name,
+                                "inhibitor_smiles": inh_smi,
+                                "inhibitor_similarity": round(inh_aff, 4),
+                                "substrate_compound": sub_name,
+                                "substrate_smiles": sub_smi,
+                                "substrate_similarity": round(sub_aff, 4),
+                                "affected_organs": affected_organs,
+                                "severity_index": round(min(1.0, severity_base * CONFLICT_IMPACT_WEIGHT), 4),
+                                "rationale": (
+                                    f"Phase I metabolite {met.metabolite_name} ({met_action} on {symbol}) "
+                                    f"conflicts with {other_cmpd.name} ({partner_action})."
+                                ),
+                                "data_status": met.data_status,
+                            }
+                        )
+
+                        for organ_id, tissue_weight in enz_organs.items():
+                            adme_gate = organs_meta[organ_id]["adme_gate"]
+                            if use_adme_gates:
+                                pair_adme = math.sqrt(
+                                    met_admet.access_factors[adme_gate]
+                                    * admet_by_idx[other_idx].access_factors[adme_gate]
+                                )
+                            else:
+                                pair_adme = 1.0
+                            boost = min(
+                                1.0,
+                                severity_base * float(tissue_weight) * pair_adme * CONFLICT_IMPACT_WEIGHT,
+                            )
+                            organ_contributions[organ_id].append(
+                                {
+                                    "rule": "mixture_metabolite_biotransformation_conflict",
+                                    "compounds": [f"{parent_cmpd.name} -> {met.rule_id}", other_cmpd.name],
+                                    "canonical_smiles": sorted([met.canonical_smiles, other_cmpd.canonical_smiles]),
+                                    "enzyme": symbol,
+                                    "uniprot_id": enz["uniprot_id"],
+                                    "enzyme_role": enz["role"],
+                                    "mechanism": "metabolite_inhibitor_plus_substrate_conflict",
+                                    "matched_ligand": f"{hit_info['hit']['matched_ligand']} + {partner_hit['matched_ligand']}",
+                                    "affinity_score": round(met_aff * other_aff, 4),
+                                    "action_weight": round(
+                                        met.formation_probability * METABOLITE_MIXTURE_WEIGHT * CONFLICT_IMPACT_WEIGHT,
+                                        4,
+                                    ),
+                                    "tissue_weight": round(float(tissue_weight), 4),
+                                    "adme_gate": adme_gate,
+                                    "adme_factor": round(pair_adme, 4),
+                                    "contribution": round(boost, 4),
+                                    "source_method": "metabolite_mixture_rule",
+                                    "data_status": met.data_status,
+                                }
+                            )
+
+        # Rule M3: Metabolite shared-pathway accumulation on toxicity targets.
+        for parent_idx, records in simulated_records_by_parent.items():
+            parent_cmpd = in_domain_compounds[parent_idx]
+            for rec in records:
+                met = rec["met"]
+                met_admet = rec["met_admet"]
+                for (symbol, met_action), hit_info in rec["novel_or_gained_hits"].items():
+                    enz = enzyme_meta.get(symbol)
+                    if enz is None or enz["role"] != "toxicity_target":
+                        continue
+                    if met_action not in ("inhibitor", "substrate"):
+                        continue
+
+                    met_aff = float(hit_info["hit"]["affinity_score"])
+                    enz_organs = enz["organs"]
+                    affected_organs = sorted(enz_organs.keys())
+
+                    for other_idx, other_enz_map in parent_hits_by_idx.items():
+                        if other_idx == parent_idx:
+                            continue
+                        other_acts = other_enz_map.get(symbol, {})
+                        other_hit = other_acts.get("inhibitor") or other_acts.get("substrate")
+                        if other_hit is None:
+                            continue
+                        other_cmpd = in_domain_compounds[other_idx]
+                        other_aff = float(other_hit["affinity_score"])
+                        mean_aff = 0.5 * (met_aff + other_aff)
+                        pair_smiles = sorted([met.canonical_smiles, other_cmpd.canonical_smiles])
+                        pair_names = [
+                            name
+                            for _, name in sorted(
+                                [
+                                    (met.canonical_smiles, f"{parent_cmpd.name} -> {met.rule_id}"),
+                                    (other_cmpd.canonical_smiles, other_cmpd.name),
+                                ]
+                            )
+                        ]
+
+                        mixture_interactions.append(
+                            {
+                                "type": "metabolite_shared_pathway_accumulation",
+                                "rule": "mixture_metabolite_shared_pathway_accumulation",
+                                "enzyme": symbol,
+                                "uniprot_id": enz["uniprot_id"],
+                                "parent_compound": parent_cmpd.name,
+                                "metabolite_name": met.metabolite_name,
+                                "metabolite_smiles": met.canonical_smiles,
+                                "formation_probability": met.formation_probability,
+                                "compounds": pair_names,
+                                "canonical_smiles": pair_smiles,
+                                "mean_affinity": round(mean_aff, 4),
+                                "affected_organs": affected_organs,
+                                "rationale": (
+                                    f"Phase I metabolite {met.metabolite_name} converges with "
+                                    f"{other_cmpd.name} on {symbol} ({enz['role']})."
+                                ),
+                                "data_status": met.data_status,
+                            }
+                        )
+
+                        for organ_id, tissue_weight in enz_organs.items():
+                            adme_gate = organs_meta[organ_id]["adme_gate"]
+                            if use_adme_gates:
+                                adme_mean = 0.5 * (
+                                    met_admet.access_factors[adme_gate]
+                                    + admet_by_idx[other_idx].access_factors[adme_gate]
+                                )
+                            else:
+                                adme_mean = 1.0
+                            eff_weight = (
+                                met.formation_probability
+                                * METABOLITE_MIXTURE_WEIGHT
+                                * CONVERGENT_PATHWAY_WEIGHT
+                            )
+                            accum = min(1.0, mean_aff * float(tissue_weight) * adme_mean * eff_weight)
+                            organ_contributions[organ_id].append(
+                                {
+                                    "rule": "mixture_metabolite_shared_pathway_accumulation",
+                                    "compounds": pair_names,
+                                    "canonical_smiles": pair_smiles,
+                                    "enzyme": symbol,
+                                    "uniprot_id": enz["uniprot_id"],
+                                    "enzyme_role": enz["role"],
+                                    "mechanism": "metabolite_convergent_pathway_perturbation",
+                                    "matched_ligand": f"{hit_info['hit']['matched_ligand']}, {other_hit['matched_ligand']}",
+                                    "affinity_score": round(mean_aff, 4),
+                                    "action_weight": round(eff_weight, 4),
+                                    "tissue_weight": round(float(tissue_weight), 4),
+                                    "adme_gate": adme_gate,
+                                    "adme_factor": round(adme_mean, 4),
+                                    "contribution": round(accum, 4),
+                                    "source_method": "metabolite_mixture_rule",
+                                    "data_status": met.data_status,
+                                }
+                            )
+
+        # Rule M4: Phase II UGT1A1 impairment on bioactivated Phase I metabolites.
+        if effective_simulate_phase2:
+            seen_impairment: set[tuple[int, int, str]] = set()
+            for parent_idx, records in simulated_records_by_parent.items():
+                parent_cmpd = in_domain_compounds[parent_idx]
+                for rec in records:
+                    met = rec["met"]
+                    met_admet = rec["met_admet"]
+                    met_phase2 = rec["met_phase2"]
+                    new_alerts = rec["new_alerts"]
+                    if not new_alerts or not met_phase2.impaired_enzymes:
+                        continue
+
+                    for enz_sym in met_phase2.impaired_enzymes:
+                        inh_pair = rec["inhibited_sources"].get(enz_sym)
+                        if inh_pair is None:
+                            continue
+                        inh_idx, inh_aff = inh_pair
+                        dedup_key = (inh_idx, parent_idx, met.canonical_smiles)
+                        if dedup_key in seen_impairment:
+                            continue
+                        seen_impairment.add(dedup_key)
+
+                        inh_cmpd = in_domain_compounds[inh_idx]
+                        alert_ids = [a.alert_id for a in new_alerts]
+                        hepatic_adme = (
+                            math.sqrt(
+                                admet_by_idx[inh_idx].access_factors["hepatic_access"]
+                                * met_admet.access_factors["hepatic_access"]
+                            )
+                            if use_adme_gates
+                            else 1.0
+                        )
+                        impair_score = min(
+                            1.0,
+                            inh_aff
+                            * met.formation_probability
+                            * PHASE2_IMPAIRMENT_WEIGHT
+                            * hepatic_adme,
+                        )
+                        mixture_interactions.append(
+                            {
+                                "type": "phase2_conjugation_impairment",
+                                "rule": "mixture_phase2_conjugation_impairment",
+                                "enzyme": enz_sym,
+                                "uniprot_id": "P22309" if enz_sym == "UGT1A1" else "N/A",
+                                "inhibitor_compound": inh_cmpd.name,
+                                "inhibitor_smiles": inh_cmpd.canonical_smiles,
+                                "inhibitor_similarity": round(inh_aff, 4),
+                                "substrate_compound": parent_cmpd.name,
+                                "substrate_smiles": parent_cmpd.canonical_smiles,
+                                "metabolite_name": met.metabolite_name,
+                                "metabolite_smiles": met.canonical_smiles,
+                                "formation_probability": met.formation_probability,
+                                "bioactivation_alert_ids": alert_ids,
+                                "affected_organs": ["organ-liver"],
+                                "severity_index": round(impair_score, 4),
+                                "rationale": (
+                                    f"{inh_cmpd.name} inhibits {enz_sym}, impairing Phase II conjugation "
+                                    f"of Phase I metabolite {met.metabolite_name} ({', '.join(alert_ids)})."
+                                ),
+                                "data_status": "literature_phase2_smarts",
+                            }
+                        )
+                        organ_contributions["organ-liver"].append(
+                            {
+                                "rule": "mixture_phase2_conjugation_impairment",
+                                "compounds": [inh_cmpd.name, f"{parent_cmpd.name} -> {met.rule_id}"],
+                                "canonical_smiles": sorted([inh_cmpd.canonical_smiles, met.canonical_smiles]),
+                                "enzyme": enz_sym,
+                                "uniprot_id": "P22309" if enz_sym == "UGT1A1" else "N/A",
+                                "enzyme_role": "phase2_conjugation",
+                                "mechanism": "phase2_metabolite_detoxification_impairment",
+                                "matched_ligand": f"{enz_sym} + {', '.join(alert_ids)}",
+                                "affinity_score": round(inh_aff, 4),
+                                "action_weight": round(
+                                    met.formation_probability * PHASE2_IMPAIRMENT_WEIGHT, 4
+                                ),
+                                "tissue_weight": 1.0,
+                                "adme_gate": "hepatic_access",
+                                "adme_factor": round(hepatic_adme, 4),
+                                "contribution": round(impair_score, 4),
+                                "source_method": "phase2_impairment_rule",
+                                "data_status": "literature_phase2_smarts",
+                            }
+                        )
