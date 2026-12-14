@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "admetify"
+version = "0.9.0"
+description = "Auditable multi-organ chemical hazard, DDI, metabolism, and IVIVE screening tool."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "rdkit>=2024.3.1",
+    "scikit-learn>=1.4.0",
+    "joblib>=1.3.0",
+]
+
+[project.optional-dependencies]
+ui = ["streamlit>=1.35.0"]
+ml = ["admet-ai>=1.3.0"]
+dev = ["pytest>=8.0.0", "matplotlib>=3.8.0", "pandas>=2.0.0"]
+
+[project.scripts]
+admetify = "core.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["core*", "app*"]
