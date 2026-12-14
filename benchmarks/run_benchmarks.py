@@ -380,6 +380,38 @@ def run_benchmark_suite(
             ),
         }
 
+    # 8. Physiological state ablation (Valdecoxib basal vs. acute inflammation)
+    val_case = next((c for c in benchmark_data["single_positives"] if c["name"] == "Valdecoxib"), None)
+    phys_ablation: dict[str, Any] | None = None
+    if val_case is not None:
+        val_basal = engine.evaluate([(val_case["name"], val_case["smiles"])], physiological_state="healthy_basal")
+        val_infl = engine.evaluate([(val_case["name"], val_case["smiles"])], physiological_state="acute_inflammation")
+        infl_ranked = [
+            oid
+            for oid, _ in sorted(
+                val_infl["organs"].items(),
+                key=lambda kv: (-kv[1]["score"], kv[0]),
+            )
+        ]
+        k_basal = val_basal["organs"]["organ-kidney"]["score"]
+        k_infl = val_infl["organs"]["organ-kidney"]["score"]
+        h_basal = val_basal["organs"]["organ-heart"]["score"]
+        h_infl = val_infl["organs"]["organ-heart"]["score"]
+        phys_ablation = {
+            "compound": val_case["name"],
+            "kidney_basal": k_basal,
+            "kidney_inflamed": k_infl,
+            "kidney_delta": round(k_infl - k_basal, 4),
+            "heart_basal": h_basal,
+            "heart_inflamed": h_infl,
+            "heart_delta": round(h_infl - h_basal, 4),
+            "inflamed_top4_organs": infl_ranked[:4],
+            "cardiorenal_outranks_basal_lungs": (
+                h_infl > val_infl["organs"]["organ-lungs"]["score"]
+                and k_infl > val_infl["organs"]["organ-lungs"]["score"]
+            ),
+        }
+
     return {
         "data_status": engine.subgraph["_metadata"]["data_status"],
         "admet_backend": engine.admet_bridge.backend_name,
@@ -420,6 +452,7 @@ def run_benchmark_suite(
         "bbb_ablation": bbb_ablation,
         "qsar_ablation": qsar_ablation,
         "phase1_metabolism": phase1_summary,
+        "physiological_state_ablation": phys_ablation,
     }
 
 
@@ -471,6 +504,14 @@ def _print_report(report: dict[str, Any]) -> None:
         print(
             f"Phase I metab.  : {p1['detected']}/{p1['total']} ({p1['detection_rate']:.1%}) | "
             f"without metabolism {p1['without_metabolism_rate']:.1%} ({p1_gain})"
+        )
+    pa = report.get("physiological_state_ablation")
+    if pa:
+        print(
+            f"Phys. state abl.: {pa['compound']} acute_inflammation "
+            f"kidney {pa['kidney_basal']:.2f}->{pa['kidney_inflamed']:.2f} ({pa['kidney_delta']:+.2f}), "
+            f"heart {pa['heart_basal']:.2f}->{pa['heart_inflamed']:.2f} ({pa['heart_delta']:+.2f}), "
+            f"top4={pa['inflamed_top4_organs']}"
         )
 
 

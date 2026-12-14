@@ -19,6 +19,7 @@ from app.svg_renderer import RISK_LEGEND, render_body_map_svg  # noqa: E402
 from core.admet_bridge import AdmetBridge  # noqa: E402
 from core.chemistry import compute_3d_shape_descriptors  # noqa: E402
 from core.mixture_engine import DEFAULT_SIMILARITY_THRESHOLD, MixtureEngine  # noqa: E402
+from core.physiology import PHYSIOLOGICAL_STATES  # noqa: E402
 
 
 def _load_selected_preset() -> None:
@@ -136,6 +137,13 @@ def main() -> None:
             value=True,
             help="Applies UGT/SULT/NAT/GST conjugation detoxification balance and flags UGT1A1 impairment in mixtures.",
         )
+        physiological_state = st.selectbox(
+            "Physiological State",
+            options=list(PHYSIOLOGICAL_STATES.keys()),
+            format_func=lambda key: PHYSIOLOGICAL_STATES[key].label,
+            help="Switches between healthy basal HPA+GTEx tissue weights and literature-grounded pathological states.",
+        )
+        st.caption(PHYSIOLOGICAL_STATES[physiological_state].description)
 
     entries = parse_smiles_text(st.session_state["smiles_input"])
     bridge = AdmetBridge(prefer_ml=prefer_ml)
@@ -145,6 +153,7 @@ def main() -> None:
         use_qsar=use_qsar,
         simulate_metabolites=simulate_metabolites,
         simulate_phase2=simulate_phase2,
+        physiological_state=physiological_state,
     )
     evaluation = engine.evaluate(entries, strict=False)
 
@@ -158,6 +167,7 @@ def main() -> None:
         if evaluation.get("simulate_metabolites")
         else "off"
     )
+    state_info = evaluation["physiological_state"]
     if str(evaluation["data_status"]).startswith("chembl_hpa"):
         st.info(
             f"**Curated Provenance (`{evaluation['data_status']}`):** Enzyme inhibitors include "
@@ -166,8 +176,15 @@ def main() -> None:
             "and **GTEx** (RNA-seq median TPM across 54 tissues), paired with curated FDA "
             "clinical probe substrates/inducers. "
             f"Classifier mode: **`{qsar_label}`** | Phase I metabolism: **`{metab_label}`** | "
+            f"Physiological state: **`{state_info['state_id']}`** | "
             f"ADMET backend: **`{evaluation['admet_backend']}`**."
         )
+        if state_info["state_id"] != "healthy_basal":
+            refs = "; ".join(state_info.get("literature_references", []))
+            st.info(
+                f"**Pathological State Active (`{state_info['label']}`):** "
+                f"{state_info['description']} *References: {refs}.*"
+            )
     else:
         st.warning(
             f"**Mock/Seed Data Notice (`{evaluation['data_status']}`):** Tissue specificity weights "

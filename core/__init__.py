@@ -12,6 +12,12 @@ from core.metabolism import (
     assess_phase2_conjugation,
     simulate_phase1_metabolites,
 )
+from core.physiology import (
+    PHYSIOLOGICAL_STATES,
+    PhysiologicalStateProfile,
+    effective_enzyme_organs,
+    get_physiological_state,
+)
 from core.chemistry import (
     DEFAULT_MORGAN_BITS,
     DEFAULT_MORGAN_RADIUS,
@@ -63,9 +69,11 @@ __all__ = [
     "MixtureEngine",
     "PHASE1_RULES",
     "PHASE2_RULES",
+    "PHYSIOLOGICAL_STATES",
     "Phase1ReactionRule",
     "Phase2ConjugationProfile",
     "Phase2ConjugationRule",
+    "PhysiologicalStateProfile",
     "QsarModelRegistry",
     "SimulatedMetabolite",
     "StandardizedCompound",
@@ -78,8 +86,10 @@ __all__ = [
     "compute_descriptors",
     "compute_morgan_fingerprint",
     "detect_bioactivation_alerts",
+    "effective_enzyme_organs",
     "expected_calibration_error",
     "featurize_compound",
+    "get_physiological_state",
     "inspect_stereochemistry",
     "load_subgraph",
     "match_reference_ligands",

@@ -554,6 +554,7 @@ def simulate_phase1_metabolites(
 def assess_phase2_conjugation(
     compound: StandardizedCompound,
     inhibited_enzymes: dict[str, float] | None = None,
+    capacity_scale: float = 1.0,
 ) -> Phase2ConjugationProfile:
     """Assess Phase II conjugation capacity and bioactivation attenuation for an in-domain molecule."""
     if not compound.applicability_domain.get("in_domain", True):
@@ -598,7 +599,8 @@ def assess_phase2_conjugation(
         survival *= 1.0 - max(0.0, min(1.0, eff))
 
     raw_capacity = max(0.0, min(1.0, 1.0 - survival))
-    capped_capacity = min(MAX_PHASE2_ATTENUATION, raw_capacity)
+    scale = max(0.0, min(1.0, float(capacity_scale)))
+    capped_capacity = min(MAX_PHASE2_ATTENUATION, raw_capacity) * scale
     retention = max(0.0, min(1.0, 1.0 - capped_capacity))
 
     return Phase2ConjugationProfile(

@@ -22,9 +22,14 @@ from core.metabolism import (
     assess_phase2_conjugation,
     simulate_phase1_metabolites,
 )
+from core.physiology import (
+    PhysiologicalStateProfile,
+    effective_enzyme_organs,
+    get_physiological_state,
+)
 from core.qsar import DEFAULT_QSAR_THRESHOLD, QsarModelRegistry
 
-ENGINE_VERSION = "0.6.0"
+ENGINE_VERSION = "0.7.0"
 DEFAULT_SUBGRAPH_PATH = Path(__file__).resolve().parent.parent / "data" / "enzymes_subgraph.json"
 DEFAULT_SIMILARITY_THRESHOLD = 0.25
 
@@ -117,6 +122,7 @@ class MixtureEngine:
         simulate_metabolites: bool = True,
         simulate_phase2: bool = True,
         max_metabolites_per_compound: int = 6,
+        physiological_state: str = "healthy_basal",
     ) -> None:
         if not (0.0 <= similarity_threshold <= 1.0):
             raise ValueError("similarity_threshold must be between 0.0 and 1.0.")
@@ -124,6 +130,7 @@ class MixtureEngine:
             raise ValueError("qsar_threshold must be between 0.0 and 1.0.")
         if max_metabolites_per_compound < 1:
             raise ValueError("max_metabolites_per_compound must be >= 1.")
+        get_physiological_state(physiological_state)
         self.subgraph = subgraph if subgraph is not None else load_subgraph()
         self.admet_bridge = admet_bridge if admet_bridge is not None else AdmetBridge()
         self.similarity_threshold = similarity_threshold
@@ -132,10 +139,24 @@ class MixtureEngine:
         self.simulate_metabolites = simulate_metabolites
         self.simulate_phase2 = simulate_phase2
         self.max_metabolites_per_compound = max_metabolites_per_compound
+        self.physiological_state = physiological_state
         if use_qsar and qsar_registry is None:
             self.qsar_registry = QsarModelRegistry.load()
         else:
             self.qsar_registry = qsar_registry
+
+    @staticmethod
+    def _effective_adme_factor(
+        admet: AdmetPrediction,
+        adme_gate: str,
+        use_adme_gates: bool,
+        state: PhysiologicalStateProfile,
+    ) -> float:
+        if not use_adme_gates:
+            return 1.0
+        base = float(admet.access_factors[adme_gate])
+        mult = float(state.adme_gate_multipliers.get(adme_gate, 1.0))
+        return min(1.0, base * mult)
 
     @staticmethod
     def _action_weight(role: str, action: str) -> float:
@@ -267,6 +288,7 @@ class MixtureEngine:
         use_qsar: bool | None = None,
         simulate_metabolites: bool | None = None,
         simulate_phase2: bool | None = None,
+        physiological_state: str | None = None,
     ) -> dict[str, Any]:
         """Evaluate SMILES inputs across enzymes, bioactivation, Phase I/II metabolism, and organs."""
         effective_use_qsar = self.use_qsar if use_qsar is None else use_qsar
@@ -275,6 +297,9 @@ class MixtureEngine:
         )
         effective_simulate_phase2 = (
             self.simulate_phase2 if simulate_phase2 is None else simulate_phase2
+        )
+        active_state = get_physiological_state(
+            self.physiological_state if physiological_state is None else physiological_state
         )
         raw_list = list(inputs)
         valid_compounds, invalid_entries = standardize_batch(raw_list)
@@ -331,7 +356,12 @@ class MixtureEngine:
             symbol = enz["symbol"]
             role = enz["role"]
             uniprot_id = enz["uniprot_id"]
-            enz_organs: dict[str, float] = enz["organs"]
+            enz_organs: dict[str, float] = effective_enzyme_organs(symbol, enz["organs"], active_state)
+            clearance_mult = (
+                float(active_state.clearance_vulnerability_multipliers.get(symbol, 1.0))
+                if role == "biotransformation"
+                else 1.0
+            )
 
             per_enzyme_hits: dict[int, dict[str, dict[str, Any]]] = {}
 
@@ -351,6 +381,8 @@ class MixtureEngine:
 
                 for action, hit in sorted(best_by_action.items()):
                     action_weight = self._action_weight(role, action)
+                    if role == "biotransformation" and action == "substrate":
+                        action_weight *= clearance_mult
                     parent_affinity_lookup[(idx, symbol, action)] = float(hit["affinity_score"])
 
                     compound_hits.append(
@@ -369,8 +401,17 @@ class MixtureEngine:
                     )
                     for organ_id, tissue_weight in enz_organs.items():
                         adme_gate = organs_meta[organ_id]["adme_gate"]
-                        adme_factor = float(admet.access_factors[adme_gate]) if use_adme_gates else 1.0
-                        score = hit["affinity_score"] * action_weight * float(tissue_weight) * adme_factor
+                        adme_factor = self._effective_adme_factor(
+                            admet, adme_gate, use_adme_gates, active_state
+                        )
+                        organ_mult = float(active_state.organ_risk_multipliers.get((symbol, organ_id), 1.0))
+                        score = (
+                            hit["affinity_score"]
+                            * action_weight
+                            * float(tissue_weight)
+                            * adme_factor
+                            * organ_mult
+                        )
                         organ_contributions[organ_id].append(
                             {
                                 "rule": "single_compound_enzyme_perturbation",
@@ -382,7 +423,7 @@ class MixtureEngine:
                                 "mechanism": action,
                                 "matched_ligand": hit["matched_ligand"],
                                 "affinity_score": round(hit["affinity_score"], 4),
-                                "action_weight": action_weight,
+                                "action_weight": round(action_weight, 4),
                                 "tissue_weight": round(float(tissue_weight), 4),
                                 "adme_gate": adme_gate,
                                 "adme_factor": round(adme_factor, 4),
@@ -395,6 +436,7 @@ class MixtureEngine:
             if len(in_domain_compounds) >= 2 and len(per_enzyme_hits) >= 2:
                 self._apply_mixture_rules(
                     enz=enz,
+                    enz_organs=enz_organs,
                     per_enzyme_hits=per_enzyme_hits,
                     in_domain_compounds=in_domain_compounds,
                     admet_by_idx=admet_by_idx,
@@ -403,6 +445,7 @@ class MixtureEngine:
                     organ_contributions=organ_contributions,
                     mixture_interactions=mixture_interactions,
                     use_adme_gates=use_adme_gates,
+                    active_state=active_state,
                 )
 
         def _inhibited_phase2_for(target_idx: int) -> tuple[dict[str, float], dict[str, tuple[int, float]]]:
@@ -423,7 +466,11 @@ class MixtureEngine:
         for idx, cmpd in enumerate(in_domain_compounds):
             inhibited_map, inh_sources = _inhibited_phase2_for(idx)
             if effective_simulate_phase2:
-                p2 = assess_phase2_conjugation(cmpd, inhibited_enzymes=inhibited_map)
+                p2 = assess_phase2_conjugation(
+                    cmpd,
+                    inhibited_enzymes=inhibited_map,
+                    capacity_scale=active_state.phase2_capacity_scale,
+                )
             else:
                 p2 = Phase2ConjugationProfile(
                     canonical_smiles=cmpd.canonical_smiles,
@@ -442,7 +489,9 @@ class MixtureEngine:
                     if organ_id not in organs_meta:
                         continue
                     adme_gate = organs_meta[organ_id]["adme_gate"]
-                    adme_factor = float(admet.access_factors[adme_gate]) if use_adme_gates else 1.0
+                    adme_factor = self._effective_adme_factor(
+                        admet, adme_gate, use_adme_gates, active_state
+                    )
                     contrib = min(1.0, float(severity) * p2.retention_factor * adme_factor)
                     organ_contributions[organ_id].append(
                         {
@@ -473,8 +522,12 @@ class MixtureEngine:
                     alert_ids = [a.alert_id for a in bioactivation_by_idx[idx]]
                     hepatic_adme = (
                         math.sqrt(
-                            admet_by_idx[inh_idx].access_factors["hepatic_access"]
-                            * admet.access_factors["hepatic_access"]
+                            self._effective_adme_factor(
+                                admet_by_idx[inh_idx], "hepatic_access", use_adme_gates, active_state
+                            )
+                            * self._effective_adme_factor(
+                                admet, "hepatic_access", use_adme_gates, active_state
+                            )
                         )
                         if use_adme_gates
                         else 1.0
@@ -548,6 +601,7 @@ class MixtureEngine:
                         met_phase2 = assess_phase2_conjugation(
                             met.compound,
                             inhibited_enzymes=inhibited_for_parent,
+                            capacity_scale=active_state.phase2_capacity_scale,
                         )
                     else:
                         met_phase2 = Phase2ConjugationProfile(
@@ -565,8 +619,8 @@ class MixtureEngine:
                             if organ_id not in organs_meta:
                                 continue
                             adme_gate = organs_meta[organ_id]["adme_gate"]
-                            adme_factor = (
-                                float(met_admet.access_factors[adme_gate]) if use_adme_gates else 1.0
+                            adme_factor = self._effective_adme_factor(
+                                met_admet, adme_gate, use_adme_gates, active_state
                             )
                             eff_weight = round(
                                 met.formation_probability
@@ -603,7 +657,12 @@ class MixtureEngine:
                         symbol = enz["symbol"]
                         role = enz["role"]
                         uniprot_id = enz["uniprot_id"]
-                        enz_organs = enz["organs"]
+                        enz_organs = effective_enzyme_organs(symbol, enz["organs"], active_state)
+                        clearance_mult = (
+                            float(active_state.clearance_vulnerability_multipliers.get(symbol, 1.0))
+                            if role == "biotransformation"
+                            else 1.0
+                        )
 
                         met_by_action = self._score_compound_on_enzyme(
                             cmpd=met.compound,
@@ -652,6 +711,8 @@ class MixtureEngine:
 
                             if is_novel or is_potency_gain:
                                 base_action_weight = self._action_weight(role, action)
+                                if role == "biotransformation" and action == "substrate":
+                                    base_action_weight *= clearance_mult
                                 eff_met_weight = (
                                     base_action_weight
                                     * met.formation_probability
@@ -659,16 +720,18 @@ class MixtureEngine:
                                 )
                                 for organ_id, tissue_weight in enz_organs.items():
                                     adme_gate = organs_meta[organ_id]["adme_gate"]
-                                    adme_factor = (
-                                        float(met_admet.access_factors[adme_gate])
-                                        if use_adme_gates
-                                        else 1.0
+                                    adme_factor = self._effective_adme_factor(
+                                        met_admet, adme_gate, use_adme_gates, active_state
+                                    )
+                                    organ_mult = float(
+                                        active_state.organ_risk_multipliers.get((symbol, organ_id), 1.0)
                                     )
                                     score = (
                                         hit["affinity_score"]
                                         * eff_met_weight
                                         * float(tissue_weight)
                                         * adme_factor
+                                        * organ_mult
                                     )
                                     organ_contributions[organ_id].append(
                                         {
@@ -722,6 +785,7 @@ class MixtureEngine:
                     mixture_interactions=mixture_interactions,
                     use_adme_gates=use_adme_gates,
                     effective_simulate_phase2=effective_simulate_phase2,
+                    active_state=active_state,
                 )
 
         organs_output: dict[str, Any] = {}
@@ -830,6 +894,7 @@ class MixtureEngine:
             "use_qsar": effective_use_qsar,
             "simulate_metabolites": effective_simulate_metabolites,
             "simulate_phase2": effective_simulate_phase2,
+            "physiological_state": active_state.to_dict(),
             "qsar_models_loaded": len(self.qsar_registry.models) if self.qsar_registry else 0,
             "similarity_threshold": self.similarity_threshold,
             "compound_count": len(valid_compounds),
@@ -846,6 +911,7 @@ class MixtureEngine:
             "mixture_interactions": mixture_interactions,
             "organs": organs_output,
             "summary": {
+                "physiological_state_id": active_state.state_id,
                 "highest_risk_organ": highest_organ_id,
                 "highest_risk_organ_label": organs_output[highest_organ_id]["label"],
                 "max_organ_score": max_organ_score,
@@ -872,6 +938,7 @@ class MixtureEngine:
         self,
         *,
         enz: dict[str, Any],
+        enz_organs: dict[str, float],
         per_enzyme_hits: dict[int, dict[str, dict[str, Any]]],
         in_domain_compounds: list[StandardizedCompound],
         admet_by_idx: dict[int, AdmetPrediction],
@@ -880,12 +947,17 @@ class MixtureEngine:
         organ_contributions: dict[str, list[dict[str, Any]]],
         mixture_interactions: list[dict[str, Any]],
         use_adme_gates: bool,
+        active_state: PhysiologicalStateProfile,
     ) -> None:
         symbol = enz["symbol"]
         role = enz["role"]
         uniprot_id = enz["uniprot_id"]
-        enz_organs: dict[str, float] = enz["organs"]
         affected_organs = sorted(enz_organs.keys())
+        clearance_mult = (
+            float(active_state.clearance_vulnerability_multipliers.get(symbol, 1.0))
+            if role == "biotransformation"
+            else 1.0
+        )
 
         if role == "biotransformation":
             inhibitor_idxs = [idx for idx, acts in per_enzyme_hits.items() if "inhibitor" in acts]
@@ -902,7 +974,7 @@ class MixtureEngine:
                     inh_cmpd = in_domain_compounds[inh_idx]
                     sub_cmpd = in_domain_compounds[sub_idx]
 
-                    severity_base = inh_hit["affinity_score"] * sub_hit["affinity_score"]
+                    severity_base = inh_hit["affinity_score"] * sub_hit["affinity_score"] * clearance_mult
                     mixture_interactions.append(
                         {
                             "type": "biotransformation_conflict",
@@ -929,14 +1001,25 @@ class MixtureEngine:
                     for organ_id, tissue_weight in enz_organs.items():
                         adme_gate = organs_meta[organ_id]["adme_gate"]
                         if use_adme_gates:
-                            inh_adme = admet_by_idx[inh_idx].access_factors[adme_gate]
-                            sub_adme = admet_by_idx[sub_idx].access_factors[adme_gate]
+                            inh_adme = self._effective_adme_factor(
+                                admet_by_idx[inh_idx], adme_gate, use_adme_gates, active_state
+                            )
+                            sub_adme = self._effective_adme_factor(
+                                admet_by_idx[sub_idx], adme_gate, use_adme_gates, active_state
+                            )
                             pair_adme = math.sqrt(inh_adme * sub_adme)
                         else:
                             pair_adme = 1.0
+                        organ_mult = float(
+                            active_state.organ_risk_multipliers.get((symbol, organ_id), 1.0)
+                        )
                         boost = min(
                             1.0,
-                            severity_base * float(tissue_weight) * pair_adme * CONFLICT_IMPACT_WEIGHT,
+                            severity_base
+                            * float(tissue_weight)
+                            * pair_adme
+                            * CONFLICT_IMPACT_WEIGHT
+                            * organ_mult,
                         )
                         organ_contributions[organ_id].append(
                             {
@@ -1022,12 +1105,22 @@ class MixtureEngine:
                     for organ_id, tissue_weight in enz_organs.items():
                         adme_gate = organs_meta[organ_id]["adme_gate"]
                         if use_adme_gates:
-                            ind_adme = admet_by_idx[ind_idx].access_factors[adme_gate]
-                            sub_adme = admet_by_idx[sub_idx].access_factors[adme_gate]
+                            ind_adme = self._effective_adme_factor(
+                                admet_by_idx[ind_idx], adme_gate, use_adme_gates, active_state
+                            )
+                            sub_adme = self._effective_adme_factor(
+                                admet_by_idx[sub_idx], adme_gate, use_adme_gates, active_state
+                            )
                             pair_adme = math.sqrt(ind_adme * sub_adme)
                         else:
                             pair_adme = 1.0
-                        boost = min(1.0, severity_base * float(tissue_weight) * pair_adme * weight)
+                        organ_mult = float(
+                            active_state.organ_risk_multipliers.get((symbol, organ_id), 1.0)
+                        )
+                        boost = min(
+                            1.0,
+                            severity_base * float(tissue_weight) * pair_adme * weight * organ_mult,
+                        )
                         organ_contributions[organ_id].append(
                             {
                                 "rule": rule_name,
@@ -1087,14 +1180,24 @@ class MixtureEngine:
             for organ_id, tissue_weight in enz_organs.items():
                 adme_gate = organs_meta[organ_id]["adme_gate"]
                 adme_mean = (
-                    sum(admet_by_idx[idx].access_factors[adme_gate] for idx, _ in active_entries)
+                    sum(
+                        self._effective_adme_factor(
+                            admet_by_idx[idx], adme_gate, use_adme_gates, active_state
+                        )
+                        for idx, _ in active_entries
+                    )
                     / len(active_entries)
                     if use_adme_gates
                     else 1.0
                 )
+                organ_mult = float(active_state.organ_risk_multipliers.get((symbol, organ_id), 1.0))
                 accum = min(
                     1.0,
-                    mean_affinity * float(tissue_weight) * adme_mean * CONVERGENT_PATHWAY_WEIGHT,
+                    mean_affinity
+                    * float(tissue_weight)
+                    * adme_mean
+                    * CONVERGENT_PATHWAY_WEIGHT
+                    * organ_mult,
                 )
                 organ_contributions[organ_id].append(
                     {
@@ -1130,6 +1233,7 @@ class MixtureEngine:
         mixture_interactions: list[dict[str, Any]],
         use_adme_gates: bool,
         effective_simulate_phase2: bool,
+        active_state: PhysiologicalStateProfile,
     ) -> None:
         """Apply cross-compound mixture DDI rules driven by generated Phase I metabolites."""
         enzyme_meta = {enz["symbol"]: enz for enz in enzymes}
@@ -1215,8 +1319,12 @@ class MixtureEngine:
                             adme_gate = organs_meta[organ_id]["adme_gate"]
                             if use_adme_gates:
                                 pair_adme = math.sqrt(
-                                    admet_by_idx[ind_idx].access_factors[adme_gate]
-                                    * met_admet.access_factors[adme_gate]
+                                    self._effective_adme_factor(
+                                        admet_by_idx[ind_idx], adme_gate, use_adme_gates, active_state
+                                    )
+                                    * self._effective_adme_factor(
+                                        met_admet, adme_gate, use_adme_gates, active_state
+                                    )
                                 )
                             else:
                                 pair_adme = 1.0
@@ -1270,8 +1378,13 @@ class MixtureEngine:
 
                     partner_action = "substrate" if met_action == "inhibitor" else "inhibitor"
                     met_aff = float(hit_info["hit"]["affinity_score"])
-                    enz_organs: dict[str, float] = enz["organs"]
+                    enz_organs: dict[str, float] = effective_enzyme_organs(
+                        symbol, enz["organs"], active_state
+                    )
                     affected_organs = sorted(enz_organs.keys())
+                    clearance_mult = float(
+                        active_state.clearance_vulnerability_multipliers.get(symbol, 1.0)
+                    )
 
                     for other_idx, other_enz_map in parent_hits_by_idx.items():
                         if other_idx == parent_idx:
@@ -1281,7 +1394,13 @@ class MixtureEngine:
                             continue
                         other_cmpd = in_domain_compounds[other_idx]
                         other_aff = float(partner_hit["affinity_score"])
-                        severity_base = met_aff * other_aff * met.formation_probability * METABOLITE_MIXTURE_WEIGHT
+                        severity_base = (
+                            met_aff
+                            * other_aff
+                            * met.formation_probability
+                            * METABOLITE_MIXTURE_WEIGHT
+                            * clearance_mult
+                        )
 
                         if met_action == "inhibitor":
                             inh_name, inh_smi, inh_aff = met.metabolite_name, met.canonical_smiles, met_aff
@@ -1320,14 +1439,25 @@ class MixtureEngine:
                             adme_gate = organs_meta[organ_id]["adme_gate"]
                             if use_adme_gates:
                                 pair_adme = math.sqrt(
-                                    met_admet.access_factors[adme_gate]
-                                    * admet_by_idx[other_idx].access_factors[adme_gate]
+                                    self._effective_adme_factor(
+                                        met_admet, adme_gate, use_adme_gates, active_state
+                                    )
+                                    * self._effective_adme_factor(
+                                        admet_by_idx[other_idx], adme_gate, use_adme_gates, active_state
+                                    )
                                 )
                             else:
                                 pair_adme = 1.0
+                            organ_mult = float(
+                                active_state.organ_risk_multipliers.get((symbol, organ_id), 1.0)
+                            )
                             boost = min(
                                 1.0,
-                                severity_base * float(tissue_weight) * pair_adme * CONFLICT_IMPACT_WEIGHT,
+                                severity_base
+                                * float(tissue_weight)
+                                * pair_adme
+                                * CONFLICT_IMPACT_WEIGHT
+                                * organ_mult,
                             )
                             organ_contributions[organ_id].append(
                                 {
@@ -1367,7 +1497,7 @@ class MixtureEngine:
                         continue
 
                     met_aff = float(hit_info["hit"]["affinity_score"])
-                    enz_organs = enz["organs"]
+                    enz_organs = effective_enzyme_organs(symbol, enz["organs"], active_state)
                     affected_organs = sorted(enz_organs.keys())
 
                     for other_idx, other_enz_map in parent_hits_by_idx.items():
@@ -1417,8 +1547,12 @@ class MixtureEngine:
                             adme_gate = organs_meta[organ_id]["adme_gate"]
                             if use_adme_gates:
                                 adme_mean = 0.5 * (
-                                    met_admet.access_factors[adme_gate]
-                                    + admet_by_idx[other_idx].access_factors[adme_gate]
+                                    self._effective_adme_factor(
+                                        met_admet, adme_gate, use_adme_gates, active_state
+                                    )
+                                    + self._effective_adme_factor(
+                                        admet_by_idx[other_idx], adme_gate, use_adme_gates, active_state
+                                    )
                                 )
                             else:
                                 adme_mean = 1.0
@@ -1427,7 +1561,13 @@ class MixtureEngine:
                                 * METABOLITE_MIXTURE_WEIGHT
                                 * CONVERGENT_PATHWAY_WEIGHT
                             )
-                            accum = min(1.0, mean_aff * float(tissue_weight) * adme_mean * eff_weight)
+                            organ_mult = float(
+                                active_state.organ_risk_multipliers.get((symbol, organ_id), 1.0)
+                            )
+                            accum = min(
+                                1.0,
+                                mean_aff * float(tissue_weight) * adme_mean * eff_weight * organ_mult,
+                            )
                             organ_contributions[organ_id].append(
                                 {
                                     "rule": "mixture_metabolite_shared_pathway_accumulation",
@@ -1476,8 +1616,12 @@ class MixtureEngine:
                         alert_ids = [a.alert_id for a in new_alerts]
                         hepatic_adme = (
                             math.sqrt(
-                                admet_by_idx[inh_idx].access_factors["hepatic_access"]
-                                * met_admet.access_factors["hepatic_access"]
+                                self._effective_adme_factor(
+                                    admet_by_idx[inh_idx], "hepatic_access", use_adme_gates, active_state
+                                )
+                                * self._effective_adme_factor(
+                                    met_admet, "hepatic_access", use_adme_gates, active_state
+                                )
                             )
                             if use_adme_gates
                             else 1.0
