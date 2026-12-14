@@ -66,3 +66,27 @@ def test_qsar_bulk_tanimoto_cache_is_deterministic():
     second = registry.predict_inhibitor_prob("hERG", probe)
     assert first == second
     assert "hERG" in registry._decoded_fps_cache
+
+
+def test_persisted_ad_degradation_artifacts_and_monotonic_gain():
+    json_path = DEFAULT_RESULTS_DIR / "ad_degradation_analysis.json"
+    svg_path = DEFAULT_RESULTS_DIR / "ad_degradation_curves.svg"
+    png_path = DEFAULT_RESULTS_DIR / "ad_degradation_curves.png"
+
+    assert json_path.exists()
+    assert svg_path.exists() and svg_path.stat().st_size > 1024
+    assert png_path.exists() and png_path.stat().st_size > 1024
+
+    payload = json.loads(json_path.read_text(encoding="utf-8"))
+    assert payload["similarity_bins"] == ["<0.30", "0.30-0.50", "0.50-0.70", ">=0.70"]
+    for sym in ("hERG", "P-gp"):
+        tdata = payload["targets"][sym]
+        assert tdata["n_novel"] >= 500
+        low_auc = tdata["bins"]["<0.30"]["roc_auc"]
+        high_auc = tdata["bins"][">=0.70"]["roc_auc"]
+        if low_auc is not None and high_auc is not None:
+            assert high_auc > low_auc
+        all_cov = tdata["selective_curve"][0]
+        high_conf = next(p for p in tdata["selective_curve"] if p["min_tanimoto"] == 0.45)
+        assert high_conf["coverage"] < all_cov["coverage"]
+        assert high_conf["roc_auc"] >= all_cov["roc_auc"]

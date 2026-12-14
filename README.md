@@ -44,6 +44,7 @@ streamlit run app/streamlit_app.py
 pytest -v
 python benchmarks/run_benchmarks.py
 python benchmarks/run_external_benchmarks.py
+python benchmarks/run_external_benchmarks.py --ad-degradation
 python benchmarks/run_external_benchmarks.py --compare-admet-ai --admet-python $ADMETIFY_ADMET_PYTHON
 python benchmarks/calibrate_threshold.py
 ```
@@ -59,6 +60,15 @@ Evaluated strictly out-of-sample (zero parameter/threshold tuning to external co
 | **TDC hERG (`herg`, Novel)** | `554` (`654` all) | **`0.8498`** `[0.8165, 0.8826]` | **`0.9214`** | Strong cardiac safety ranking on unseen hERG compounds (`Spec = 96.0%`) |
 | **B3DB Blood-Brain Barrier** (Meng et al., 2021) | `7,752` | **`0.7863`** `[0.7745, 0.7965]` | **`0.8169`** | Zero-parameter physicochemical BBB gate (`92.1%` sensitivity) |
 | **TDC DILI (`dili`, Liver Score)** | `467` | `0.5587` `[0.5120, 0.6079]` | `0.5525` | Outperforms standalone Pfizer 3/75 (`AUC = 0.4286`); confirms clinical DILI requires daily dose & immune/mitochondrial kinetics |
+
+#### Chemical-Novelty AD Degradation & Selective Prediction (`hERG` & `P-gp`)
+
+Evaluated across nearest-neighbor ChEMBL Tanimoto similarity bins and selective AD cutoffs on unseen TDC compounds (`benchmarks/run_external_benchmarks.py --ad-degradation`, curves in [`benchmarks/results/ad_degradation_curves.svg`](benchmarks/results/ad_degradation_curves.svg)):
+
+| Target (Novel Cohort) | `<0.30` Bin | `0.30–0.50` Bin | `0.50–0.70` Bin | `>=0.70` Bin | High-Conf AD (`>=0.45`) |
+|---|---:|---:|---:|---:|---|
+| **TDC hERG** (`n=554`) | `0.8180` (`n=243`) | `0.8769` (`n=144`) | **`0.9157`** (`n=87`) | `0.8272` (`n=80`) | Cov `33.9%`, AUC **`0.8585`**, PR **`0.9499`**, Spec `92.7%` |
+| **TDC P-gp** (`n=1,153`) | `0.8324` (`n=492`) | `0.8272` (`n=273`) | `0.8970` (`n=210`) | **`0.9121`** (`n=178`) | Cov `37.0%`, AUC **`0.8963`**, PR **`0.9820`**, Spec `96.4%` |
 
 #### Optional ML Backend Ablation (`rdkit_fallback` vs. batched `admet-ai`)
 

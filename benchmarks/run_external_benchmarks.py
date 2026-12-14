@@ -155,14 +155,13 @@ def evaluate_b3db(path: Path, bridge: AdmetBridge | None = None) -> dict[str, An
     return metrics
 
 
-def evaluate_tdc_target(
+def _collect_tdc_target_records(
     path: Path,
     target_symbol: str,
     registry: QsarModelRegistry,
-) -> dict[str, Any]:
-    """Evaluate a calibrated QSAR target classifier against an external TDC cohort."""
+) -> tuple[list[tuple[int, float, float, bool, float, bool]], int]:
     df = pd.read_csv(path, sep="\t")
-    records: list[tuple[int, float, float, bool, float]] = []
+    records: list[tuple[int, float, float, bool, float, bool]] = []
     skipped = 0
 
     for smi, lbl in zip(df["Drug"], df["Y"]):
@@ -184,8 +183,19 @@ def evaluate_tdc_target(
                 float(pred["threshold"]),
                 bool(pred["in_model_domain"]),
                 float(pred["max_train_tanimoto"]),
+                bool(pred.get("in_descriptor_box", True)),
             )
         )
+    return records, skipped
+
+
+def evaluate_tdc_target(
+    path: Path,
+    target_symbol: str,
+    registry: QsarModelRegistry,
+) -> dict[str, Any]:
+    """Evaluate a calibrated QSAR target classifier against an external TDC cohort."""
+    records, skipped = _collect_tdc_target_records(path, target_symbol, registry)
 
     cohorts: dict[str, Any] = {}
     for cohort_name, predicate in (
@@ -467,13 +477,216 @@ def run_admet_ai_ablation(
     return ablation
 
 
+def _summarize_subset(
+    sub: list[tuple[int, float, float, bool, float, bool]],
+    n_bootstrap: int = 300,
+) -> dict[str, Any]:
+    n = len(sub)
+    if n == 0:
+        return {"n": 0, "n_pos": 0, "n_neg": 0, "roc_auc": None, "pr_auc": None, "mcc": None}
+    ys = np.array([r[0] for r in sub], dtype=np.int32)
+    ps = np.array([r[1] for r in sub], dtype=np.float64)
+    n_pos = int(np.sum(ys == 1))
+    n_neg = int(np.sum(ys == 0))
+    if n_pos == 0 or n_neg == 0:
+        return {"n": n, "n_pos": n_pos, "n_neg": n_neg, "roc_auc": None, "pr_auc": None, "mcc": None}
+    thr = float(sub[0][2])
+    m = _compute_binary_metrics(ys, ps, decision_threshold=thr, n_bootstrap=n_bootstrap)
+    return {
+        "n": m["n"],
+        "n_pos": m["n_pos"],
+        "n_neg": m["n_neg"],
+        "roc_auc": m["roc_auc"],
+        "roc_auc_ci95": m["roc_auc_ci95"],
+        "pr_auc": m["pr_auc"],
+        "mcc": m["mcc"],
+        "sensitivity": m["sensitivity"],
+        "specificity": m["specificity"],
+    }
+
+
+def export_ad_degradation_figure(
+    analysis: dict[str, Any],
+    out_svg: Path,
+    out_png: Path,
+) -> None:
+    """Export 2-panel AD chemical-novelty degradation and selective-prediction curves."""
+    out_svg.parent.mkdir(parents=True, exist_ok=True)
+    fig, (ax_bins, ax_sel) = plt.subplots(1, 2, figsize=(12.2, 5.0), dpi=180)
+    colors = {"hERG": "#D55E00", "P-gp": "#009E73"}
+
+    # Panel A: ROC-AUC across nearest-neighbor Tanimoto bins
+    bins = analysis["similarity_bins"]
+    x_pos = np.arange(len(bins))
+    for target_sym, target_data in analysis["targets"].items():
+        aucs = [
+            target_data["bins"][b]["roc_auc"] if target_data["bins"][b]["roc_auc"] is not None else np.nan
+            for b in bins
+        ]
+        ns = [target_data["bins"][b]["n"] for b in bins]
+        ax_bins.plot(
+            x_pos,
+            aucs,
+            marker="o",
+            lw=2.2,
+            color=colors.get(target_sym, "#0072B2"),
+            label=f"TDC {target_sym} Novel (n={target_data['n_novel']})",
+        )
+        for xi, yi, ni in zip(x_pos, aucs, ns):
+            if np.isfinite(yi):
+                ax_bins.annotate(
+                    f"{yi:.3f}\n(n={ni})",
+                    (xi, yi),
+                    textcoords="offset points",
+                    xytext=(0, 8),
+                    ha="center",
+                    fontsize=7.5,
+                )
+
+    ax_bins.set_xticks(x_pos)
+    ax_bins.set_xticklabels(bins)
+    ax_bins.set_ylim(0.50, 1.04)
+    ax_bins.set_xlabel("Nearest-Neighbor ChEMBL Tanimoto Similarity Bin")
+    ax_bins.set_ylabel("Out-of-Sample ROC-AUC")
+    ax_bins.set_title("A. Performance Degradation Under Chemical Novelty", fontsize=11, fontweight="bold")
+    ax_bins.grid(alpha=0.25)
+    ax_bins.legend(loc="lower right", fontsize=8.5, frameon=True)
+
+    # Panel B: Selective prediction (Coverage vs ROC-AUC) across AD cutoffs
+    for target_sym, target_data in analysis["targets"].items():
+        pts = [p for p in target_data["selective_curve"] if p["roc_auc"] is not None]
+        covs = [p["coverage"] * 100.0 for p in pts]
+        aucs = [p["roc_auc"] for p in pts]
+        ax_sel.plot(
+            covs,
+            aucs,
+            marker="s",
+            lw=2.2,
+            color=colors.get(target_sym, "#0072B2"),
+            label=f"{target_sym} ROC-AUC vs. AD Coverage",
+        )
+        for p in pts:
+            if p["min_tanimoto"] in (0.0, 0.20, 0.45):
+                lbl = "All" if p["min_tanimoto"] == 0.0 else f"AD>={p['min_tanimoto']:.2f}"
+                ax_sel.annotate(
+                    lbl,
+                    (p["coverage"] * 100.0, p["roc_auc"]),
+                    textcoords="offset points",
+                    xytext=(-8, -13),
+                    fontsize=7.5,
+                )
+
+    ax_sel.invert_xaxis()
+    ax_sel.set_ylim(0.75, 1.00)
+    ax_sel.set_xlabel("Cohort Coverage Kept Within Applicability Domain (%)")
+    ax_sel.set_ylabel("Retained In-Domain ROC-AUC")
+    ax_sel.set_title("B. Selective Prediction (Abstention) Trade-Off", fontsize=11, fontweight="bold")
+    ax_sel.grid(alpha=0.25)
+    ax_sel.legend(loc="lower right", fontsize=8.5, frameon=True)
+
+    fig.suptitle(
+        "ADMETify — Applicability Domain Stratification & Selective Prediction Analysis",
+        fontsize=12.5,
+        fontweight="bold",
+    )
+    fig.tight_layout()
+    fig.savefig(out_svg, format="svg", bbox_inches="tight")
+    fig.savefig(out_png, format="png", dpi=200, bbox_inches="tight")
+    plt.close(fig)
+
+
+def evaluate_ad_degradation(
+    cache_dir: Path = DEFAULT_CACHE_DIR,
+    results_dir: Path = DEFAULT_RESULTS_DIR,
+) -> dict[str, Any]:
+    """Quantify QSAR ROC-AUC/MCC across Tanimoto bins and selective AD abstention thresholds."""
+    paths = ensure_external_datasets(cache_dir=cache_dir)
+    registry = QsarModelRegistry.load()
+    assert registry is not None, "Trained QSAR registry must exist."
+
+    bin_specs = (
+        ("<0.30", 0.0, 0.30),
+        ("0.30-0.50", 0.30, 0.50),
+        ("0.50-0.70", 0.50, 0.70),
+        (">=0.70", 0.70, 0.999),
+    )
+    cutoffs = (0.0, 0.20, 0.30, 0.40, 0.45, 0.50, 0.60, 0.70)
+    target_files = (
+        ("hERG", paths["tdc_herg.tab"]),
+        ("P-gp", paths["tdc_pgp.tab"]),
+    )
+
+    targets_out: dict[str, Any] = {}
+    for target_sym, fpath in target_files:
+        records, skipped = _collect_tdc_target_records(fpath, target_sym, registry)
+        novel_records = [r for r in records if r[4] < 0.999]
+        n_novel = len(novel_records)
+
+        bins_out: dict[str, Any] = {}
+        for label, lo, hi in bin_specs:
+            sub = [r for r in novel_records if lo <= r[4] < hi]
+            bins_out[label] = _summarize_subset(sub)
+
+        selective_out: list[dict[str, Any]] = []
+        for cutoff in cutoffs:
+            if cutoff <= 0.0:
+                sub = novel_records
+            else:
+                sub = [r for r in novel_records if r[4] >= cutoff and r[5]]
+            m = _summarize_subset(sub)
+            m["min_tanimoto"] = cutoff
+            m["coverage"] = round(len(sub) / n_novel, 4) if n_novel else 0.0
+            selective_out.append(m)
+
+        targets_out[target_sym] = {
+            "n_all_in_domain": len(records),
+            "n_novel": n_novel,
+            "skipped_invalid_or_ood": skipped,
+            "bins": bins_out,
+            "selective_curve": selective_out,
+        }
+
+    analysis = {
+        "similarity_bins": [b[0] for b in bin_specs],
+        "selective_cutoffs": list(cutoffs),
+        "tier_boundaries": {
+            "out_of_domain_lt": 0.20,
+            "borderline_extrapolation": [0.20, 0.45],
+            "high_confidence_ge": 0.45,
+        },
+        "targets": targets_out,
+    }
+    results_dir.mkdir(parents=True, exist_ok=True)
+    (results_dir / "ad_degradation_analysis.json").write_text(
+        json.dumps(analysis, indent=2) + "\n", encoding="utf-8"
+    )
+    export_ad_degradation_figure(
+        analysis,
+        out_svg=results_dir / "ad_degradation_curves.svg",
+        out_png=results_dir / "ad_degradation_curves.png",
+    )
+    return analysis
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run ADMETify large-scale external clinical benchmarks.")
     parser.add_argument("--cache-dir", type=Path, default=DEFAULT_CACHE_DIR)
     parser.add_argument("--results-dir", type=Path, default=DEFAULT_RESULTS_DIR)
     parser.add_argument("--admet-python", type=str, default=None)
     parser.add_argument("--compare-admet-ai", action="store_true")
+    parser.add_argument("--ad-degradation", action="store_true")
     args = parser.parse_args()
+
+    if args.ad_degradation:
+        analysis = evaluate_ad_degradation(cache_dir=args.cache_dir, results_dir=args.results_dir)
+        print("=== ADMETify AD Chemical-Novelty Degradation Analysis ===")
+        for sym, tdata in analysis["targets"].items():
+            bin_str = " | ".join(
+                f"{b}: AUC={tdata['bins'][b]['roc_auc']} (n={tdata['bins'][b]['n']})"
+                for b in analysis["similarity_bins"]
+            )
+            print(f"{sym:5s} (novel n={tdata['n_novel']}): {bin_str}")
+        return
 
     if args.compare_admet_ai:
         ablation = run_admet_ai_ablation(
