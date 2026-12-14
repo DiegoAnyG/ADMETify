@@ -56,10 +56,22 @@ def test_persisted_qsar_bundle_and_metrics_load_cleanly():
     metrics = json.loads(DEFAULT_QSAR_METRICS_PATH.read_text(encoding="utf-8"))
     assert metrics["zero_benchmark_leakage_enforced"] is True
     assert metrics["stereoisomer_leakage_excluded"] is True
+    assert metrics["chiral_fingerprints"] is True
+    assert metrics["feature_dim"] == 2058
     assert metrics["calibration_method"] == "sigmoid"
     assert metrics["summary"]["trained_enzymes_count"] >= 10
     assert metrics["summary"]["mean_scaffold_cv_roc_auc"] >= 0.80
     assert metrics["summary"]["mean_brier_score"] <= 0.20
+    assert metrics["summary"]["mean_ece"] <= 0.15
+    assert metrics["summary"]["mean_nested_mcc"] > metrics["summary"]["mean_fixed_050_mcc"]
+
+    for enz_sym in ("CYP2C19", "CYP2E1"):
+        enz_info = metrics["enzymes"][enz_sym]
+        winner_metrics = enz_info["candidates"][enz_info["winning_model"]]
+        assert winner_metrics["sensitivity"] >= 0.50
+        assert winner_metrics["ece"] <= 0.15
+        ci_lo, ci_hi = winner_metrics["roc_auc_ci95"]
+        assert 0.0 < ci_lo <= winner_metrics["roc_auc"] <= ci_hi <= 1.0
 
 
 def test_qsar_model_ad_gate_blocks_hydrophilic_extrapolation():
@@ -86,6 +98,7 @@ def test_qsar_model_ad_gate_blocks_hydrophilic_extrapolation():
     assert pred_urea is not None and pred_urea["in_model_domain"] is False
     assert pred_itra is not None and pred_itra["in_model_domain"] is True
     assert pred_itra["probability"] >= 0.50
+    assert 0.20 <= pred_itra["threshold"] <= 0.70
 
 
 def test_mixture_engine_with_qsar_is_order_independent_and_serializable():

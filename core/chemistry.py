@@ -7,7 +7,7 @@ from functools import lru_cache
 from typing import Any, Iterable, Sequence
 
 from rdkit import Chem, DataStructs, rdBase
-from rdkit.Chem import QED, Descriptors, rdFingerprintGenerator
+from rdkit.Chem import AllChem, QED, Descriptors, rdFingerprintGenerator, rdMolDescriptors
 from rdkit.Chem.MolStandardize import rdMolStandardize
 
 DEFAULT_MORGAN_RADIUS = 2
@@ -21,7 +21,7 @@ MAX_MOLECULAR_WEIGHT = 1200.0
 _FRAGMENT_CHOOSER = rdMolStandardize.LargestFragmentChooser()
 _UNCHARGER = rdMolStandardize.Uncharger()
 _PERM_CHARGE_N_SMARTS = Chem.MolFromSmarts("[#7+;H0;!$([N+]-[O-])]")
-_MORGAN_GENERATORS: dict[tuple[int, int], Any] = {}
+_MORGAN_GENERATORS: dict[tuple[int, int, bool], Any] = {}
 
 
 class InvalidSmilesError(ValueError):
@@ -77,12 +77,14 @@ class LigandMatch:
 def _get_morgan_generator(
     radius: int = DEFAULT_MORGAN_RADIUS,
     fp_size: int = DEFAULT_MORGAN_BITS,
+    include_chirality: bool = True,
 ) -> Any:
-    key = (radius, fp_size)
+    key = (radius, fp_size, include_chirality)
     if key not in _MORGAN_GENERATORS:
         _MORGAN_GENERATORS[key] = rdFingerprintGenerator.GetMorganGenerator(
             radius=radius,
             fpSize=fp_size,
+            includeChirality=include_chirality,
         )
     return _MORGAN_GENERATORS[key]
 
@@ -91,17 +93,40 @@ def compute_morgan_fingerprint(
     mol: Chem.Mol,
     radius: int = DEFAULT_MORGAN_RADIUS,
     fp_size: int = DEFAULT_MORGAN_BITS,
+    include_chirality: bool = True,
 ) -> Any:
-    """Compute a Morgan (ECFP-like) binary fingerprint for an RDKit molecule."""
+    """Compute a chirality-aware Morgan (ECFP-like) binary fingerprint for an RDKit molecule."""
     if mol is None:
         raise ValueError("Cannot compute Morgan fingerprint for None molecule.")
-    return _get_morgan_generator(radius=radius, fp_size=fp_size).GetFingerprint(mol)
+    return _get_morgan_generator(
+        radius=radius,
+        fp_size=fp_size,
+        include_chirality=include_chirality,
+    ).GetFingerprint(mol)
+
+
+def inspect_stereochemistry(mol: Chem.Mol) -> dict[str, Any]:
+    """Audit assigned and unassigned tetrahedral chiral centers for an RDKit molecule."""
+    if mol is None:
+        raise ValueError("Cannot inspect stereochemistry for None molecule.")
+    centers = Chem.FindMolChiralCenters(mol, includeUnassigned=True, useLegacyImplementation=False)
+    assigned = sum(1 for _, cfg in centers if cfg in ("R", "S"))
+    unassigned = sum(1 for _, cfg in centers if cfg == "?")
+    configurations = [f"{idx}:{cfg}" for idx, cfg in centers]
+    return {
+        "chiral_centers_total": len(centers),
+        "assigned_centers": assigned,
+        "unassigned_centers": unassigned,
+        "configurations": configurations,
+        "has_unassigned_stereocenters": unassigned > 0,
+    }
 
 
 def compute_descriptors(mol: Chem.Mol) -> dict[str, float]:
-    """Compute core physicochemical descriptors used by ADME and audit outputs."""
+    """Compute core physicochemical, 3D-character, and stereochemical descriptors."""
     if mol is None:
         raise ValueError("Cannot compute descriptors for None molecule.")
+    stereo = inspect_stereochemistry(mol)
     return {
         "mw": round(float(Descriptors.MolWt(mol)), 3),
         "logp": round(float(Descriptors.MolLogP(mol)), 3),
@@ -113,6 +138,62 @@ def compute_descriptors(mol: Chem.Mol) -> dict[str, float]:
         "formal_charge": int(Chem.GetFormalCharge(mol)),
         "permanent_charge_atoms": int(len(mol.GetSubstructMatches(_PERM_CHARGE_N_SMARTS))),
         "qed": round(float(QED.qed(mol)), 4),
+        "fraction_csp3": round(float(rdMolDescriptors.CalcFractionCSP3(mol)), 4),
+        "chiral_centers": int(stereo["chiral_centers_total"]),
+        "unassigned_chiral_centers": int(stereo["unassigned_centers"]),
+        "spiro_atoms": int(rdMolDescriptors.CalcNumSpiroAtoms(mol)),
+        "bridgehead_atoms": int(rdMolDescriptors.CalcNumBridgeheadAtoms(mol)),
+    }
+
+
+@lru_cache(maxsize=256)
+def compute_3d_shape_descriptors(canonical_smiles: str) -> dict[str, Any]:
+    """Generate an on-demand ETKDGv3+MMFF94 3D conformer and compute Sauer-Schwarz shape descriptors."""
+    with rdBase.BlockLogs():
+        mol = Chem.MolFromSmiles(canonical_smiles)
+        if mol is None or mol.GetNumAtoms() == 0:
+            return {"status": "embed_failed", "conformer_method": "ETKDGv3"}
+
+        mol_h = Chem.AddHs(mol)
+        params = AllChem.ETKDGv3()
+        params.randomSeed = 42
+        params.useSmallRingTorsions = True
+        cid = AllChem.EmbedMolecule(mol_h, params)
+        if cid < 0:
+            return {"status": "embed_failed", "conformer_method": "ETKDGv3"}
+
+        conformer_method = "ETKDGv3"
+        try:
+            if AllChem.MMFFHasAllMoleculeParams(mol_h):
+                AllChem.MMFFOptimizeMolecule(mol_h, maxIters=100)
+                conformer_method = "ETKDGv3+MMFF94"
+        except Exception:
+            pass
+
+        npr1 = round(float(rdMolDescriptors.CalcNPR1(mol_h)), 4)
+        npr2 = round(float(rdMolDescriptors.CalcNPR2(mol_h)), 4)
+        pbf = round(float(rdMolDescriptors.CalcPBF(mol_h)), 4)
+        asphericity = round(float(rdMolDescriptors.CalcAsphericity(mol_h)), 4)
+        spherocity = round(float(rdMolDescriptors.CalcSpherocityIndex(mol_h)), 4)
+        rg = round(float(rdMolDescriptors.CalcRadiusOfGyration(mol_h)), 4)
+
+    if npr1 < 0.50 and npr2 >= 0.75:
+        shape_class = "rod-like"
+    elif npr2 < 0.75:
+        shape_class = "disc-like"
+    else:
+        shape_class = "sphere-like"
+
+    return {
+        "status": "ok",
+        "conformer_method": conformer_method,
+        "npr1": npr1,
+        "npr2": npr2,
+        "pbf": pbf,
+        "asphericity": asphericity,
+        "spherocity_index": spherocity,
+        "radius_of_gyration": rg,
+        "shape_class": shape_class,
     }
 
 
@@ -176,7 +257,7 @@ def _standardize_cached(
     if not canonical:
         raise InvalidSmilesError(f"Could not generate canonical SMILES for {cleaned!r}")
 
-    fp = compute_morgan_fingerprint(neutral, radius=radius, fp_size=fp_size)
+    fp = compute_morgan_fingerprint(neutral, radius=radius, fp_size=fp_size, include_chirality=True)
     descriptors = compute_descriptors(neutral)
     ad_status = check_applicability_domain(neutral, descriptors)
     return canonical, neutral, fp, descriptors, ad_status

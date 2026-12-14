@@ -146,6 +146,9 @@ def train_all_models(
             "for sparse targets; IC50/Ki inactives >= 30,000 nM)"
         ),
         "calibration_method": "sigmoid",
+        "chiral_fingerprints": True,
+        "feature_dim": 2058,
+        "threshold_selection_method": "nested_oof_mcc_clamped_0.20_0.70",
         "validation_method": "Bemis-Murcko scaffold GroupKFold (5-fold max, zero scaffold overlap)",
         "zero_benchmark_leakage_enforced": True,
         "stereoisomer_leakage_excluded": True,
@@ -228,7 +231,7 @@ def train_all_models(
             "model_type": winner_name,
             "calibration_method": "sigmoid",
             "active_pchembl_cutoff": active_cutoff,
-            "threshold": DEFAULT_QSAR_THRESHOLD,
+            "threshold": float(cv_results[winner_name]["optimal_threshold"]),
             "scaffold_cv_metrics": cv_results[winner_name],
             "n_actives": len(actives),
             "n_inactives": len(inactives),
@@ -250,21 +253,28 @@ def train_all_models(
             "candidates": cv_results,
         }
 
-    trained_aucs = [
-        info["candidates"][info["winning_model"]]["roc_auc"]
+    trained_winners = [
+        info["candidates"][info["winning_model"]]
         for info in metrics_report["enzymes"].values()
         if info.get("status") == "trained"
     ]
-    trained_briers = [
-        info["candidates"][info["winning_model"]]["brier_score"]
-        for info in metrics_report["enzymes"].values()
-        if info.get("status") == "trained"
-    ]
+    trained_aucs = [m["roc_auc"] for m in trained_winners]
+    trained_briers = [m["brier_score"] for m in trained_winners]
+    trained_eces = [m["ece"] for m in trained_winners]
+    trained_mccs = [m["mcc"] for m in trained_winners]
+    trained_fixed_mccs = [m["fixed_050_mcc"] for m in trained_winners]
+    trained_sens = [m["sensitivity"] for m in trained_winners]
+    trained_fixed_sens = [m["fixed_050_sensitivity"] for m in trained_winners]
     metrics_report["summary"] = {
         "trained_enzymes_count": len(trained_models),
         "total_enzymes": len(subgraph["enzymes"]),
         "mean_scaffold_cv_roc_auc": round(float(np.mean(trained_aucs)), 4) if trained_aucs else 0.0,
         "mean_brier_score": round(float(np.mean(trained_briers)), 4) if trained_briers else 1.0,
+        "mean_ece": round(float(np.mean(trained_eces)), 4) if trained_eces else 1.0,
+        "mean_nested_mcc": round(float(np.mean(trained_mccs)), 4) if trained_mccs else 0.0,
+        "mean_fixed_050_mcc": round(float(np.mean(trained_fixed_mccs)), 4) if trained_fixed_mccs else 0.0,
+        "mean_nested_sensitivity": round(float(np.mean(trained_sens)), 4) if trained_sens else 0.0,
+        "mean_fixed_050_sensitivity": round(float(np.mean(trained_fixed_sens)), 4) if trained_fixed_sens else 0.0,
     }
 
     registry = QsarModelRegistry(models=trained_models, metadata=metrics_report["summary"])
@@ -290,7 +300,9 @@ def main() -> None:
                 f"  {sym:8s} | pChEMBL>={info['active_pchembl_cutoff']:.1f} "
                 f"act={info['n_actives']:3d} inact={info['n_inactives']:3d} "
                 f"scaf={info['n_unique_scaffolds']:3d} | {w:13s} | "
-                f"AUC={m['roc_auc']:.3f} Brier={m['brier_score']:.3f} "
+                f"AUC={m['roc_auc']:.3f} Brier={m['brier_score']:.3f} ECE={m['ece']:.3f} "
+                f"Thr={m['optimal_threshold']:.2f} "
+                f"MCC={m['mcc']:.3f} (fix {m['fixed_050_mcc']:.3f}) "
                 f"Sens={m['sensitivity']:.3f} Spec={m['specificity']:.3f}"
             )
         else:

@@ -17,6 +17,7 @@ if str(ROOT) not in sys.path:
 from app.presets import DEFAULT_PRESET_NAME, PRESET_EXAMPLES, parse_smiles_text  # noqa: E402
 from app.svg_renderer import RISK_LEGEND, render_body_map_svg  # noqa: E402
 from core.admet_bridge import AdmetBridge  # noqa: E402
+from core.chemistry import compute_3d_shape_descriptors  # noqa: E402
 from core.mixture_engine import DEFAULT_SIMILARITY_THRESHOLD, MixtureEngine  # noqa: E402
 
 
@@ -184,6 +185,14 @@ def main() -> None:
             f"{ood_lines}"
         )
 
+    if evaluation.get("stereochemistry_warnings"):
+        stereo_lines = "\n".join(f"- {msg}" for msg in evaluation["stereochemistry_warnings"])
+        st.warning(
+            "**Unassigned Stereocenter Audit:** One or more compounds contain undefined chiral "
+            "centers (`?` instead of `@`/`@@`):\n\n"
+            f"{stereo_lines}"
+        )
+
     if evaluation["compound_count"] == 0:
         st.info("Enter at least one valid SMILES string in the sidebar to run the evaluation.")
         return
@@ -329,6 +338,32 @@ def main() -> None:
                 for cmpd in evaluation["compounds"]
             ]
             st.dataframe(comp_rows, use_container_width=True, hide_index=True)
+
+        with st.expander("3D Conformer Geometry & Stereochemistry Audit"):
+            geom_rows = []
+            for cmpd in evaluation["compounds"]:
+                stereo = cmpd.get("stereochemistry", {})
+                shape = compute_3d_shape_descriptors(cmpd["canonical_smiles"])
+                geom_rows.append(
+                    {
+                        "Compound": cmpd["name"],
+                        "Chiral Centers": stereo.get("chiral_centers_total", 0),
+                        "Unassigned": stereo.get("unassigned_centers", 0),
+                        "Configurations": ", ".join(stereo.get("configurations", [])) or "Achiral",
+                        "Fsp3": cmpd["descriptors"].get("fraction_csp3", 0.0),
+                        "Shape Class": shape.get("shape_class", shape.get("status", "N/A")),
+                        "NPR1": shape.get("npr1"),
+                        "NPR2": shape.get("npr2"),
+                        "PBF": shape.get("pbf"),
+                        "Rg (A)": shape.get("radius_of_gyration"),
+                    }
+                )
+            st.dataframe(geom_rows, use_container_width=True, hide_index=True)
+            st.caption(
+                "Chirality-aware ECFP4 distinguishes (R)/(S) stereoisomers when ChEMBL training data "
+                "contains stereochemical pairs; receptor-level 3D enantioselectivity (e.g., (S)- vs. "
+                "(R)-thalidomide binding to cereblon) requires 3D protein-ligand docking (e.g., AutoDock Vina)."
+            )
 
         st.download_button(
             label="Download Traceable JSON Report",

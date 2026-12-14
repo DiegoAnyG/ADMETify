@@ -18,12 +18,14 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     average_precision_score,
+    balanced_accuracy_score,
     brier_score_loss,
     f1_score,
+    matthews_corrcoef,
     recall_score,
     roc_auc_score,
 )
-from sklearn.model_selection import GroupKFold
+from sklearn.model_selection import GroupKFold, StratifiedKFold
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
@@ -48,6 +50,8 @@ DESCRIPTOR_KEYS: tuple[str, ...] = (
     "rotatable_bonds",
     "heavy_atoms",
     "qed",
+    "fraction_csp3",
+    "chiral_centers",
 )
 AD_DESCRIPTOR_KEYS: tuple[str, ...] = ("mw", "logp", "tpsa", "heavy_atoms")
 
@@ -64,7 +68,7 @@ def compute_descriptor_bounds(
 
 
 def featurize_compound(compound: StandardizedCompound) -> np.ndarray:
-    """Build a 2056-dim float32 feature vector (2048 ECFP4 bits + 8 descriptors)."""
+    """Build a 2058-dim float32 feature vector (2048 chiral ECFP4 bits + 10 descriptors)."""
     fp_arr = np.zeros((DEFAULT_MORGAN_BITS,), dtype=np.float32)
     DataStructs.ConvertToNumpyArray(compound.fingerprint, fp_arr)
     desc_arr = np.array([float(compound.descriptors[k]) for k in DESCRIPTOR_KEYS], dtype=np.float32)
@@ -127,14 +131,93 @@ def build_calibrated_pipeline(model_name: str, cv_folds: int = 3) -> CalibratedC
     return CalibratedClassifierCV(estimator=base_pipe, method="sigmoid", cv=cv_folds)
 
 
+def select_optimal_threshold(
+    y_true: np.ndarray,
+    probs: np.ndarray,
+    min_threshold: float = 0.20,
+    max_threshold: float = 0.70,
+) -> float:
+    """Select the decision threshold in [min_threshold, max_threshold] maximizing MCC."""
+    if len(y_true) == 0 or len(np.unique(y_true)) < 2:
+        return DEFAULT_QSAR_THRESHOLD
+
+    best_threshold = DEFAULT_QSAR_THRESHOLD
+    best_mcc = -2.0
+    for cand in np.linspace(min_threshold, max_threshold, 51):
+        preds = (probs >= cand).astype(int)
+        if len(np.unique(preds)) < 2:
+            continue
+        mcc = float(matthews_corrcoef(y_true, preds))
+        if mcc > best_mcc + 1e-9 or (
+            abs(mcc - best_mcc) <= 1e-9 and abs(float(cand) - 0.50) < abs(best_threshold - 0.50)
+        ):
+            best_mcc = mcc
+            best_threshold = float(cand)
+    return round(best_threshold, 3)
+
+
+def expected_calibration_error(
+    y_true: np.ndarray,
+    probs: np.ndarray,
+    n_bins: int = 10,
+) -> float:
+    """Compute weighted Expected Calibration Error (ECE) across uniform probability bins."""
+    if len(y_true) == 0:
+        return 0.0
+    y_arr = np.asarray(y_true, dtype=np.float64)
+    p_arr = np.asarray(probs, dtype=np.float64)
+    edges = np.linspace(0.0, 1.0, n_bins + 1)
+    ece = 0.0
+    n_total = len(y_arr)
+    for idx in range(n_bins):
+        lo, hi = edges[idx], edges[idx + 1]
+        if idx == n_bins - 1:
+            mask = (p_arr >= lo) & (p_arr <= hi)
+        else:
+            mask = (p_arr >= lo) & (p_arr < hi)
+        count = int(np.sum(mask))
+        if count == 0:
+            continue
+        acc = float(np.mean(y_arr[mask]))
+        conf = float(np.mean(p_arr[mask]))
+        ece += (count / n_total) * abs(acc - conf)
+    return round(float(ece), 4)
+
+
+def bootstrap_roc_auc_ci(
+    y_true: np.ndarray,
+    probs: np.ndarray,
+    n_bootstrap: int = 500,
+    seed: int = 42,
+) -> list[float]:
+    """Compute a deterministic stratified 95% bootstrap confidence interval for ROC-AUC."""
+    y_arr = np.asarray(y_true, dtype=np.int32)
+    p_arr = np.asarray(probs, dtype=np.float64)
+    pos_idx = np.where(y_arr == 1)[0]
+    neg_idx = np.where(y_arr == 0)[0]
+    if len(pos_idx) == 0 or len(neg_idx) == 0:
+        return [0.5, 0.5]
+
+    rng = np.random.default_rng(seed)
+    aucs: list[float] = []
+    for _ in range(n_bootstrap):
+        b_pos = rng.choice(pos_idx, size=len(pos_idx), replace=True)
+        b_neg = rng.choice(neg_idx, size=len(neg_idx), replace=True)
+        b_idx = np.concatenate([b_pos, b_neg])
+        aucs.append(float(roc_auc_score(y_arr[b_idx], p_arr[b_idx])))
+
+    lo, hi = np.percentile(aucs, [2.5, 97.5])
+    return [round(float(lo), 4), round(float(hi), 4)]
+
+
 def scaffold_group_cv_evaluate(
     X: np.ndarray,
     y: np.ndarray,
     scaffolds: Sequence[str],
     n_splits: int = 5,
     threshold: float = DEFAULT_QSAR_THRESHOLD,
-) -> dict[str, dict[str, float]]:
-    """Evaluate Platt-calibrated classifiers with zero Bemis-Murcko scaffold overlap across folds."""
+) -> dict[str, dict[str, Any]]:
+    """Evaluate Platt-calibrated classifiers with nested threshold tuning and zero scaffold overlap."""
     unique_scaffolds = sorted(set(scaffolds))
     splits = min(n_splits, len(unique_scaffolds))
     if splits < 2:
@@ -143,10 +226,13 @@ def scaffold_group_cv_evaluate(
     gkf = GroupKFold(n_splits=splits)
     groups = np.asarray(scaffolds)
     candidates = build_candidate_pipelines()
-    results: dict[str, dict[str, float]] = {}
+    results: dict[str, dict[str, Any]] = {}
 
     for model_name, base_pipeline in candidates.items():
         oof_probs = np.full((len(y),), np.nan, dtype=np.float64)
+        oof_preds_nested = np.full((len(y),), -1, dtype=np.int32)
+        oof_preds_fixed = np.full((len(y),), -1, dtype=np.int32)
+
         for train_idx, val_idx in gkf.split(X, y, groups=groups):
             y_train = y[train_idx]
             n_neg = int(np.sum(y_train == 0))
@@ -154,37 +240,82 @@ def scaffold_group_cv_evaluate(
             min_class = min(n_neg, n_pos)
             if min_class < 1:
                 continue
+
+            fold_threshold = threshold
             if min_class >= 4:
+                inner_probs = np.full((len(train_idx),), np.nan, dtype=np.float64)
+                skf = StratifiedKFold(n_splits=min(3, min_class), shuffle=True, random_state=42)
+                for inner_tr, inner_va in skf.split(X[train_idx], y_train):
+                    y_inner = y_train[inner_tr]
+                    inner_min = min(int(np.sum(y_inner == 0)), int(np.sum(y_inner == 1)))
+                    if inner_min < 1:
+                        continue
+                    inner_clf = (
+                        build_calibrated_pipeline(model_name, cv_folds=min(3, inner_min))
+                        if inner_min >= 3
+                        else clone(base_pipeline)
+                    )
+                    inner_clf.fit(X[train_idx][inner_tr], y_inner)
+                    inner_probs[inner_va] = inner_clf.predict_proba(X[train_idx][inner_va])[:, 1]
+                valid_inner = ~np.isnan(inner_probs)
+                if np.any(valid_inner):
+                    fold_threshold = select_optimal_threshold(
+                        y_train[valid_inner], inner_probs[valid_inner]
+                    )
                 clf = build_calibrated_pipeline(model_name, cv_folds=min(3, min_class))
             else:
                 clf = clone(base_pipeline)
+
             clf.fit(X[train_idx], y_train)
-            oof_probs[val_idx] = clf.predict_proba(X[val_idx])[:, 1]
+            val_probs = clf.predict_proba(X[val_idx])[:, 1]
+            oof_probs[val_idx] = val_probs
+            oof_preds_nested[val_idx] = (val_probs >= fold_threshold).astype(np.int32)
+            oof_preds_fixed[val_idx] = (val_probs >= threshold).astype(np.int32)
 
         valid_mask = ~np.isnan(oof_probs)
         y_eval = y[valid_mask]
         probs_eval = oof_probs[valid_mask]
-        preds_eval = (probs_eval >= threshold).astype(int)
+        preds_nested = oof_preds_nested[valid_mask]
+        preds_fixed = oof_preds_fixed[valid_mask]
 
         if len(np.unique(y_eval)) < 2:
             roc_auc = 0.5
+            roc_auc_ci95 = [0.5, 0.5]
             pr_auc = float(np.mean(y_eval)) if len(y_eval) else 0.0
         else:
             roc_auc = float(roc_auc_score(y_eval, probs_eval))
+            roc_auc_ci95 = bootstrap_roc_auc_ci(y_eval, probs_eval)
             pr_auc = float(average_precision_score(y_eval, probs_eval))
 
-        sensitivity = float(recall_score(y_eval, preds_eval, pos_label=1, zero_division=0))
-        specificity = float(recall_score(y_eval, preds_eval, pos_label=0, zero_division=0))
-        f1 = float(f1_score(y_eval, preds_eval, zero_division=0))
+        optimal_threshold = select_optimal_threshold(y_eval, probs_eval)
+        sensitivity = float(recall_score(y_eval, preds_nested, pos_label=1, zero_division=0))
+        specificity = float(recall_score(y_eval, preds_nested, pos_label=0, zero_division=0))
+        f1 = float(f1_score(y_eval, preds_nested, zero_division=0))
+        mcc = float(matthews_corrcoef(y_eval, preds_nested)) if len(np.unique(y_eval)) >= 2 else 0.0
+        bal_acc = float(balanced_accuracy_score(y_eval, preds_nested)) if len(np.unique(y_eval)) >= 2 else 0.5
+
+        fixed_sens = float(recall_score(y_eval, preds_fixed, pos_label=1, zero_division=0))
+        fixed_spec = float(recall_score(y_eval, preds_fixed, pos_label=0, zero_division=0))
+        fixed_mcc = float(matthews_corrcoef(y_eval, preds_fixed)) if len(np.unique(y_eval)) >= 2 else 0.0
+
         brier = float(brier_score_loss(y_eval, probs_eval))
+        ece = expected_calibration_error(y_eval, probs_eval)
 
         results[model_name] = {
             "roc_auc": round(roc_auc, 4),
+            "roc_auc_ci95": roc_auc_ci95,
             "pr_auc": round(pr_auc, 4),
             "brier_score": round(brier, 4),
+            "ece": round(ece, 4),
+            "optimal_threshold": round(optimal_threshold, 3),
             "sensitivity": round(sensitivity, 4),
             "specificity": round(specificity, 4),
             "f1": round(f1, 4),
+            "mcc": round(mcc, 4),
+            "balanced_accuracy": round(bal_acc, 4),
+            "fixed_050_sensitivity": round(fixed_sens, 4),
+            "fixed_050_specificity": round(fixed_spec, 4),
+            "fixed_050_mcc": round(fixed_mcc, 4),
             "n_oof_evaluated": int(np.sum(valid_mask)),
         }
 
@@ -233,6 +364,7 @@ class QsarModelRegistry:
         cv_metrics = entry.get("scaffold_cv_metrics", {})
         return {
             "probability": round(prob, 4),
+            "threshold": round(float(entry.get("threshold", DEFAULT_QSAR_THRESHOLD)), 4),
             "model_type": entry["model_type"],
             "scaffold_cv_roc_auc": float(cv_metrics.get("roc_auc", 0.0)),
             "max_train_tanimoto": round(max_sim, 4),

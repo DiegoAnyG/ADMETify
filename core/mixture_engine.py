@@ -12,13 +12,14 @@ from core.bioactivation import BioactivationAlert, detect_bioactivation_alerts
 from core.chemistry import (
     InvalidSmilesError,
     StandardizedCompound,
+    inspect_stereochemistry,
     match_reference_ligands,
     standardize_batch,
 )
 from core.metabolism import SimulatedMetabolite, simulate_phase1_metabolites
 from core.qsar import DEFAULT_QSAR_THRESHOLD, QsarModelRegistry
 
-ENGINE_VERSION = "0.4.0"
+ENGINE_VERSION = "0.5.0"
 DEFAULT_SUBGRAPH_PATH = Path(__file__).resolve().parent.parent / "data" / "enzymes_subgraph.json"
 DEFAULT_SIMILARITY_THRESHOLD = 0.25
 
@@ -105,13 +106,13 @@ class MixtureEngine:
         similarity_threshold: float = DEFAULT_SIMILARITY_THRESHOLD,
         qsar_registry: QsarModelRegistry | None = None,
         use_qsar: bool = True,
-        qsar_threshold: float = DEFAULT_QSAR_THRESHOLD,
+        qsar_threshold: float | None = None,
         simulate_metabolites: bool = True,
         max_metabolites_per_compound: int = 6,
     ) -> None:
         if not (0.0 <= similarity_threshold <= 1.0):
             raise ValueError("similarity_threshold must be between 0.0 and 1.0.")
-        if not (0.0 <= qsar_threshold <= 1.0):
+        if qsar_threshold is not None and not (0.0 <= qsar_threshold <= 1.0):
             raise ValueError("qsar_threshold must be between 0.0 and 1.0.")
         if max_metabolites_per_compound < 1:
             raise ValueError("max_metabolites_per_compound must be >= 1.")
@@ -181,8 +182,13 @@ class MixtureEngine:
 
             qsar_pred = self.qsar_registry.predict_inhibitor_prob(symbol, cmpd)
             assert qsar_pred is not None
+            active_threshold = (
+                float(qsar_pred.get("threshold", DEFAULT_QSAR_THRESHOLD))
+                if self.qsar_threshold is None
+                else self.qsar_threshold
+            )
             near_exact_probe = best_probe_inh_sim >= 0.85
-            qsar_hit = qsar_pred["in_model_domain"] and qsar_pred["probability"] >= self.qsar_threshold
+            qsar_hit = qsar_pred["in_model_domain"] and qsar_pred["probability"] >= active_threshold
             if qsar_hit or near_exact_probe:
                 affinity = (
                     max(qsar_pred["probability"], best_probe_inh_sim)
@@ -195,10 +201,12 @@ class MixtureEngine:
                     "canonical_smiles": cmpd.canonical_smiles,
                     "action": "inhibitor",
                     "affinity_score": float(affinity),
+                    "decision_threshold": round(active_threshold, 4),
                     "matched_ligand": (
                         f"QSAR:{qsar_pred['model_type']} "
                         f"(CV-AUC={qsar_pred['scaffold_cv_roc_auc']:.2f}, "
-                        f"maxSim={qsar_pred['max_train_tanimoto']:.2f})"
+                        f"maxSim={qsar_pred['max_train_tanimoto']:.2f}, "
+                        f"thr={active_threshold:.2f})"
                     ),
                     "matched_ligand_smiles": "",
                     "source_method": (
@@ -281,6 +289,19 @@ class MixtureEngine:
         bioactivation_by_idx: dict[int, list[BioactivationAlert]] = {
             idx: detect_bioactivation_alerts(cmpd) for idx, cmpd in enumerate(in_domain_compounds)
         }
+        stereochemistry_by_idx: dict[int, dict[str, Any]] = {
+            idx: inspect_stereochemistry(cmpd.mol) for idx, cmpd in enumerate(in_domain_compounds)
+        }
+        stereochemistry_warnings: list[str] = []
+        for idx, cmpd in enumerate(in_domain_compounds):
+            stereo_info = stereochemistry_by_idx[idx]
+            if stereo_info["has_unassigned_stereocenters"]:
+                stereochemistry_warnings.append(
+                    f"{cmpd.name} has {stereo_info['unassigned_centers']} unassigned chiral "
+                    "center(s); enantiomers can exhibit divergent efficacy or toxicity "
+                    "(e.g., (S)- vs. (R)-thalidomide). Provide explicit isomeric SMILES (@/@@) "
+                    "for stereoselective screening."
+                )
 
         organs_meta: dict[str, dict[str, Any]] = self.subgraph["organs"]
         enzymes: list[dict[str, Any]] = self.subgraph["enzymes"]
@@ -596,6 +617,7 @@ class MixtureEngine:
         compounds_output = [
             {
                 **cmpd.to_dict(),
+                "stereochemistry": stereochemistry_by_idx[idx],
                 "admet": admet_by_idx[idx].to_dict(),
                 "bioactivation_alerts": [a.to_dict() for a in bioactivation_by_idx[idx]],
             }
@@ -627,6 +649,7 @@ class MixtureEngine:
             "metabolites": metabolites_output,
             "out_of_domain_compounds": out_of_domain_entries,
             "applicability_domain_warnings": applicability_domain_warnings,
+            "stereochemistry_warnings": stereochemistry_warnings,
             "invalid_inputs": invalid_entries,
             "compound_hits": compound_hits,
             "metabolite_hits": metabolite_hits,
@@ -641,6 +664,11 @@ class MixtureEngine:
                 "shared_pathway_count": shared_count,
                 "induction_interaction_count": induction_count,
                 "out_of_domain_count": len(out_of_domain_entries),
+                "unassigned_stereocenter_count": sum(
+                    1
+                    for c in compounds_output
+                    if c["stereochemistry"]["has_unassigned_stereocenters"]
+                ),
                 "bioactivation_alert_count": bioactivation_count,
                 "simulated_metabolite_count": len(metabolites_output),
                 "metabolite_bioactivation_count": metabolite_bioactivation_count,

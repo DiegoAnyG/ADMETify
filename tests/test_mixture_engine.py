@@ -175,3 +175,16 @@ def test_strict_mode_rejects_invalid_smiles():
     lenient = engine.evaluate(["invalid_smiles", ("Aspirin", ASPIRIN)], strict=False)
     assert lenient["compound_count"] == 1
     assert len(lenient["invalid_inputs"]) == 1
+
+
+def test_stereochemistry_audit_flags_unassigned_thalidomide():
+    engine = MixtureEngine(admet_bridge=AdmetBridge(prefer_ml=False))
+    flat_res = engine.evaluate([("Thalidomide", "O=C1CCC(N2C(=O)c3ccccc3C2=O)C(=O)N1")])
+    s_res = engine.evaluate([("(S)-Thalidomide", "O=C1CC[C@H](N2C(=O)c3ccccc3C2=O)C(=O)N1")])
+
+    assert flat_res["summary"]["unassigned_stereocenter_count"] == 1
+    assert len(flat_res["stereochemistry_warnings"]) == 1
+    assert "unassigned chiral" in flat_res["stereochemistry_warnings"][0]
+
+    assert s_res["summary"]["unassigned_stereocenter_count"] == 0
+    assert s_res["stereochemistry_warnings"] == []

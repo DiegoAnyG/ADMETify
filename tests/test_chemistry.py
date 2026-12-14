@@ -5,6 +5,8 @@ import pytest
 from core.chemistry import (
     DEFAULT_MORGAN_BITS,
     InvalidSmilesError,
+    compute_3d_shape_descriptors,
+    inspect_stereochemistry,
     match_reference_ligands,
     standardize_batch,
     standardize_smiles,
@@ -84,3 +86,30 @@ def test_match_reference_ligands_filters_and_sorts():
     assert len(matches) == 1
     assert matches[0].ligand_name == "Aspirin"
     assert matches[0].similarity == pytest.approx(1.0)
+
+
+def test_chiral_ecfp4_stereochemistry_audit_and_3d_shape_descriptors():
+    r_thal = standardize_smiles("O=C1CC[C@@H](N2C(=O)c3ccccc3C2=O)C(=O)N1", name="(R)-Thalidomide")
+    s_thal = standardize_smiles("O=C1CC[C@H](N2C(=O)c3ccccc3C2=O)C(=O)N1", name="(S)-Thalidomide")
+    flat_thal = standardize_smiles("O=C1CCC(N2C(=O)c3ccccc3C2=O)C(=O)N1", name="Racemic Thalidomide")
+
+    s_nap = standardize_smiles("COc1ccc2cc([C@H](C)C(=O)O)ccc2c1", name="(S)-Naproxen")
+    r_nap = standardize_smiles("COc1ccc2cc([C@@H](C)C(=O)O)ccc2c1", name="(R)-Naproxen")
+
+    assert tanimoto_similarity(r_thal.fingerprint, s_thal.fingerprint) < 1.0
+    assert tanimoto_similarity(s_nap.fingerprint, r_nap.fingerprint) < 1.0
+
+    flat_stereo = inspect_stereochemistry(flat_thal.mol)
+    s_stereo = inspect_stereochemistry(s_thal.mol)
+    assert flat_stereo["chiral_centers_total"] == 1
+    assert flat_stereo["unassigned_centers"] == 1
+    assert flat_stereo["has_unassigned_stereocenters"] is True
+    assert s_stereo["chiral_centers_total"] == 1
+    assert s_stereo["unassigned_centers"] == 0
+    assert s_stereo["has_unassigned_stereocenters"] is False
+
+    shape = compute_3d_shape_descriptors(s_thal.canonical_smiles)
+    assert shape["status"] == "ok"
+    assert 0.0 <= shape["npr1"] <= shape["npr2"] <= 1.0
+    assert shape["pbf"] >= 0.0
+    assert shape["shape_class"] in ("rod-like", "disc-like", "sphere-like")
