@@ -15,6 +15,7 @@ from core.chemistry import StandardizedCompound, standardize_smiles
 
 _OH_PATTERN = Chem.MolFromSmarts("[OX2H1]")
 MAX_PHASE2_ATTENUATION = 0.35
+PHASE2_SATURATION_KM_MG = 1000.0
 
 
 @dataclass(frozen=True)
@@ -555,6 +556,7 @@ def assess_phase2_conjugation(
     compound: StandardizedCompound,
     inhibited_enzymes: dict[str, float] | None = None,
     capacity_scale: float = 1.0,
+    dose_mg: float | None = None,
 ) -> Phase2ConjugationProfile:
     """Assess Phase II conjugation capacity and bioactivation attenuation for an in-domain molecule."""
     if not compound.applicability_domain.get("in_domain", True):
@@ -574,6 +576,12 @@ def assess_phase2_conjugation(
     enzymes_seen: list[str] = []
     impaired_seen: list[str] = []
     survival = 1.0
+    has_dose = dose_mg is not None and float(dose_mg) > 0.0
+    unsat = (
+        1.0 / (1.0 + float(dose_mg) / PHASE2_SATURATION_KM_MG)
+        if has_dose
+        else None
+    )
 
     for rule in PHASE2_RULES:
         if rule.rule_id == "aliphatic_alcohol_o_glucuronidation" and skip_aliphatic_oh:
@@ -596,11 +604,20 @@ def assess_phase2_conjugation(
         else:
             eff = rule.detoxification_factor
 
+        if unsat is not None:
+            dose_mult = 1.60 * unsat if rule.is_saturable else 1.40 * (0.45 + 0.55 * unsat)
+            eff = max(0.0, min(1.0, eff * dose_mult))
+
         survival *= 1.0 - max(0.0, min(1.0, eff))
 
     raw_capacity = max(0.0, min(1.0, 1.0 - survival))
     scale = max(0.0, min(1.0, float(capacity_scale)))
-    capped_capacity = min(MAX_PHASE2_ATTENUATION, raw_capacity) * scale
+    effective_max_attenuation = (
+        0.65 * unsat + 0.25 * (1.0 - unsat)
+        if unsat is not None
+        else MAX_PHASE2_ATTENUATION
+    )
+    capped_capacity = min(effective_max_attenuation, raw_capacity) * scale
     retention = max(0.0, min(1.0, 1.0 - capped_capacity))
 
     return Phase2ConjugationProfile(

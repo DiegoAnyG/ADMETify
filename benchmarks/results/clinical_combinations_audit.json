@@ -7,46 +7,37 @@
       "high_risk_contraindicated": 9
     },
     "mean_dosed_max_score_by_tier": {
-      "safe_standard_of_care": 0.5761,
-      "moderate_targeted_caution": 0.7172,
-      "high_risk_contraindicated": 0.8472
+      "safe_standard_of_care": 0.5314,
+      "moderate_targeted_caution": 0.6535,
+      "high_risk_contraindicated": 0.8074
     },
     "mean_nodose_max_score_by_tier": {
-      "safe_standard_of_care": 0.5617,
-      "moderate_targeted_caution": 0.733,
-      "high_risk_contraindicated": 0.8552
+      "safe_standard_of_care": 0.5205,
+      "moderate_targeted_caution": 0.6843,
+      "high_risk_contraindicated": 0.82
     },
     "mean_ddi_count_by_tier": {
-      "safe_standard_of_care": 1.12,
-      "moderate_targeted_caution": 1,
-      "high_risk_contraindicated": 3.22
+      "safe_standard_of_care": 0.62,
+      "moderate_targeted_caution": 0,
+      "high_risk_contraindicated": 1.78
     },
-    "safe_false_critical_count": 3,
-    "safe_false_critical_rate": 0.375,
+    "safe_false_critical_count": 1,
+    "safe_false_critical_rate": 0.125,
     "safe_false_critical_ids": [
-      "naproxen_acetaminophen",
-      "ibuprofen_acetaminophen",
-      "acetaminophen_caffeine"
+      "ibuprofen_acetaminophen"
     ],
     "roc_auc_safe_vs_contraindicated": {
       "dosed_max_organ_score": 0.7847,
-      "nodose_max_organ_score": 0.8056,
-      "total_ddi_count": 0.7431,
-      "conflict_plus_induction_ddi_count": 0.7986
+      "nodose_max_organ_score": 0.8194,
+      "total_ddi_count": 0.7778,
+      "conflict_plus_induction_ddi_count": 0.8333
     },
     "expected_top1_rate": 0.8636,
     "expected_top2_rate": 0.9091,
     "unlikely_organ_ge_050_counts": {
       "organ-gi": 1
     },
-    "top_unlikely_drivers": [
-      {
-        "organ": "organ-gi",
-        "enzyme": "DIRECT_ELECTROPHILE",
-        "rule": "reactive_metabolite_bioactivation",
-        "regimen_hits": 1
-      }
-    ],
+    "top_unlikely_drivers": [],
     "carboxylic_acid_pk_audit": {
       "(S)-Naproxen": {
         "canonical_smiles": "COc1ccc2cc([C@H](C)C(=O)O)ccc2c1",
@@ -153,29 +144,28 @@
       ],
       "expected_in_top1": true,
       "expected_in_top2": true,
-      "dosed_max_score": 0.7692,
-      "dosed_alert_level": "critical",
-      "nodose_max_score": 0.7141,
+      "dosed_max_score": 0.6927,
+      "dosed_alert_level": "high",
+      "nodose_max_score": 0.6341,
       "organs": {
-        "organ-brain": 0.127,
-        "organ-gi": 0.7692,
-        "organ-heart": 0.0884,
-        "organ-kidney": 0.2736,
-        "organ-liver": 0.759,
-        "organ-lungs": 0.1476
+        "organ-brain": 0.0812,
+        "organ-gi": 0.6927,
+        "organ-heart": 0.0756,
+        "organ-kidney": 0.2281,
+        "organ-liver": 0.6064,
+        "organ-lungs": 0.1254
       },
       "nodose_organs": {
-        "organ-brain": 0.1209,
-        "organ-gi": 0.7141,
-        "organ-heart": 0.0908,
-        "organ-kidney": 0.2841,
-        "organ-liver": 0.6904,
-        "organ-lungs": 0.1533
+        "organ-brain": 0.0787,
+        "organ-gi": 0.6341,
+        "organ-heart": 0.078,
+        "organ-kidney": 0.243,
+        "organ-liver": 0.5641,
+        "organ-lungs": 0.131
       },
-      "ddi_count": 3,
+      "ddi_count": 2,
       "ddi_types": [
         "metabolite_shared_pathway_accumulation",
-        "shared_pathway_accumulation",
         "shared_pathway_accumulation"
       ],
       "conflict_count": 0,
@@ -205,27 +195,26 @@
       "expected_in_top2": true,
       "dosed_max_score": 1.0,
       "dosed_alert_level": "critical",
-      "nodose_max_score": 0.9484,
+      "nodose_max_score": 0.9329,
       "organs": {
-        "organ-brain": 0.1399,
+        "organ-brain": 0.0956,
         "organ-gi": 1.0,
-        "organ-heart": 0.1175,
-        "organ-kidney": 0.3642,
-        "organ-liver": 0.6852,
-        "organ-lungs": 0.1994
+        "organ-heart": 0.1039,
+        "organ-kidney": 0.3206,
+        "organ-liver": 0.5104,
+        "organ-lungs": 0.1764
       },
       "nodose_organs": {
-        "organ-brain": 0.1343,
-        "organ-gi": 0.9484,
-        "organ-heart": 0.121,
-        "organ-kidney": 0.379,
-        "organ-liver": 0.5941,
-        "organ-lungs": 0.207
+        "organ-brain": 0.0937,
+        "organ-gi": 0.9329,
+        "organ-heart": 0.1077,
+        "organ-kidney": 0.3403,
+        "organ-liver": 0.4549,
+        "organ-lungs": 0.1846
       },
-      "ddi_count": 2,
+      "ddi_count": 1,
       "ddi_types": [
-        "metabolite_shared_pathway_accumulation",
-        "shared_pathway_accumulation"
+        "metabolite_shared_pathway_accumulation"
       ],
       "conflict_count": 0,
       "induction_count": 0,
@@ -252,31 +241,30 @@
       ],
       "expected_in_top1": true,
       "expected_in_top2": true,
-      "dosed_max_score": 0.8491,
-      "dosed_alert_level": "critical",
-      "nodose_max_score": 0.7837,
+      "dosed_max_score": 0.6852,
+      "dosed_alert_level": "high",
+      "nodose_max_score": 0.6251,
       "organs": {
-        "organ-brain": 0.0932,
-        "organ-gi": 0.2456,
+        "organ-brain": 0.0571,
+        "organ-gi": 0.1798,
         "organ-heart": 0.0344,
-        "organ-kidney": 0.0949,
-        "organ-liver": 0.8491,
+        "organ-kidney": 0.0905,
+        "organ-liver": 0.6852,
         "organ-lungs": 0.0508
       },
       "nodose_organs": {
-        "organ-brain": 0.0833,
-        "organ-gi": 0.2122,
+        "organ-brain": 0.051,
+        "organ-gi": 0.1543,
         "organ-heart": 0.0308,
         "organ-kidney": 0.085,
-        "organ-liver": 0.7837,
+        "organ-liver": 0.6251,
         "organ-lungs": 0.0453
       },
-      "ddi_count": 2,
+      "ddi_count": 1,
       "ddi_types": [
-        "biotransformation_conflict",
-        "metabolite_biotransformation_conflict"
+        "biotransformation_conflict"
       ],
-      "conflict_count": 2,
+      "conflict_count": 1,
       "induction_count": 0,
       "metabolite_count": 3,
       "unlikely_high": []
@@ -301,15 +289,15 @@
       ],
       "expected_in_top1": true,
       "expected_in_top2": true,
-      "dosed_max_score": 0.2171,
+      "dosed_max_score": 0.1869,
       "dosed_alert_level": "low",
       "nodose_max_score": 0.1886,
       "organs": {
-        "organ-brain": 0.0555,
-        "organ-gi": 0.1374,
+        "organ-brain": 0.0475,
+        "organ-gi": 0.1246,
         "organ-heart": 0.0149,
         "organ-kidney": 0.0861,
-        "organ-liver": 0.2171,
+        "organ-liver": 0.1869,
         "organ-lungs": 0.0419
       },
       "nodose_organs": {
@@ -394,23 +382,23 @@
       ],
       "expected_in_top1": false,
       "expected_in_top2": false,
-      "dosed_max_score": 0.6698,
+      "dosed_max_score": 0.6591,
       "dosed_alert_level": "high",
-      "nodose_max_score": 0.7767,
+      "nodose_max_score": 0.7731,
       "organs": {
         "organ-brain": 0.0108,
-        "organ-gi": 0.5779,
+        "organ-gi": 0.5664,
         "organ-heart": 0.0116,
         "organ-kidney": 0.0434,
-        "organ-liver": 0.6698,
+        "organ-liver": 0.6591,
         "organ-lungs": 0.0214
       },
       "nodose_organs": {
         "organ-brain": 0.0159,
-        "organ-gi": 0.6456,
+        "organ-gi": 0.6424,
         "organ-heart": 0.0172,
         "organ-kidney": 0.0641,
-        "organ-liver": 0.7767,
+        "organ-liver": 0.7731,
         "organ-lungs": 0.0315
       },
       "ddi_count": 1,
@@ -423,17 +411,8 @@
       "unlikely_high": [
         {
           "organ_id": "organ-gi",
-          "score": 0.5779,
+          "score": 0.5664,
           "top_drivers": [
-            {
-              "enzyme": "DIRECT_ELECTROPHILE",
-              "rule": "reactive_metabolite_bioactivation",
-              "contribution": 0.1534,
-              "compounds": [
-                "Amlodipine"
-              ],
-              "ad_tier": "n/a"
-            },
             {
               "enzyme": "CYP3A4",
               "rule": "single_compound_enzyme_perturbation",
@@ -451,6 +430,15 @@
                 "Amlodipine"
               ],
               "ad_tier": "borderline_extrapolation"
+            },
+            {
+              "enzyme": "DIRECT_ELECTROPHILE",
+              "rule": "reactive_metabolite_bioactivation",
+              "contribution": 0.1373,
+              "compounds": [
+                "Amlodipine"
+              ],
+              "ad_tier": "n/a"
             }
           ]
         }
@@ -521,15 +509,15 @@
       ],
       "expected_in_top1": true,
       "expected_in_top2": true,
-      "dosed_max_score": 0.441,
+      "dosed_max_score": 0.3644,
       "dosed_alert_level": "moderate",
-      "nodose_max_score": 0.3556,
+      "nodose_max_score": 0.2832,
       "organs": {
         "organ-brain": 0.0408,
         "organ-gi": 0.0859,
         "organ-heart": 0.0178,
-        "organ-kidney": 0.1781,
-        "organ-liver": 0.441,
+        "organ-kidney": 0.1761,
+        "organ-liver": 0.3644,
         "organ-lungs": 0.0227
       },
       "nodose_organs": {
@@ -537,13 +525,11 @@
         "organ-gi": 0.082,
         "organ-heart": 0.0176,
         "organ-kidney": 0.1622,
-        "organ-liver": 0.3556,
+        "organ-liver": 0.2832,
         "organ-lungs": 0.0225
       },
-      "ddi_count": 1,
-      "ddi_types": [
-        "shared_pathway_accumulation"
-      ],
+      "ddi_count": 0,
+      "ddi_types": [],
       "conflict_count": 0,
       "induction_count": 0,
       "metabolite_count": 2,
@@ -613,29 +599,27 @@
       ],
       "expected_in_top1": true,
       "expected_in_top2": true,
-      "dosed_max_score": 0.9774,
+      "dosed_max_score": 0.9688,
       "dosed_alert_level": "critical",
-      "nodose_max_score": 0.9619,
+      "nodose_max_score": 0.9475,
       "organs": {
-        "organ-brain": 0.2741,
-        "organ-gi": 0.9774,
-        "organ-heart": 0.1928,
-        "organ-kidney": 0.3684,
-        "organ-liver": 0.5483,
-        "organ-lungs": 0.2587
+        "organ-brain": 0.2676,
+        "organ-gi": 0.9688,
+        "organ-heart": 0.1829,
+        "organ-kidney": 0.3383,
+        "organ-liver": 0.4342,
+        "organ-lungs": 0.2418
       },
       "nodose_organs": {
-        "organ-brain": 0.2958,
-        "organ-gi": 0.9619,
-        "organ-heart": 0.2086,
-        "organ-kidney": 0.3996,
-        "organ-liver": 0.5717,
-        "organ-lungs": 0.2797
+        "organ-brain": 0.2883,
+        "organ-gi": 0.9475,
+        "organ-heart": 0.1972,
+        "organ-kidney": 0.3657,
+        "organ-liver": 0.4554,
+        "organ-lungs": 0.2604
       },
-      "ddi_count": 1,
-      "ddi_types": [
-        "shared_pathway_accumulation"
-      ],
+      "ddi_count": 0,
+      "ddi_types": [],
       "conflict_count": 0,
       "induction_count": 0,
       "metabolite_count": 2,
@@ -654,37 +638,34 @@
         "organ-brain",
         "organ-heart"
       ],
-      "top1_organ": "organ-gi",
+      "top1_organ": "organ-liver",
       "top2_organs": [
         "organ-gi",
         "organ-liver"
       ],
       "expected_in_top1": true,
       "expected_in_top2": true,
-      "dosed_max_score": 0.3879,
+      "dosed_max_score": 0.2698,
       "dosed_alert_level": "moderate",
-      "nodose_max_score": 0.4813,
+      "nodose_max_score": 0.4197,
       "organs": {
-        "organ-brain": 0.0394,
-        "organ-gi": 0.3879,
-        "organ-heart": 0.051,
-        "organ-kidney": 0.0687,
-        "organ-liver": 0.3225,
-        "organ-lungs": 0.092
+        "organ-brain": 0.0366,
+        "organ-gi": 0.2647,
+        "organ-heart": 0.0452,
+        "organ-kidney": 0.0572,
+        "organ-liver": 0.2698,
+        "organ-lungs": 0.0816
       },
       "nodose_organs": {
-        "organ-brain": 0.0653,
-        "organ-gi": 0.4306,
-        "organ-heart": 0.084,
-        "organ-kidney": 0.1125,
-        "organ-liver": 0.4813,
-        "organ-lungs": 0.1497
+        "organ-brain": 0.0607,
+        "organ-gi": 0.2952,
+        "organ-heart": 0.0745,
+        "organ-kidney": 0.0956,
+        "organ-liver": 0.4197,
+        "organ-lungs": 0.1334
       },
-      "ddi_count": 2,
-      "ddi_types": [
-        "shared_pathway_accumulation",
-        "shared_pathway_accumulation"
-      ],
+      "ddi_count": 0,
+      "ddi_types": [],
       "conflict_count": 0,
       "induction_count": 0,
       "metabolite_count": 2,
@@ -709,30 +690,27 @@
       ],
       "expected_in_top1": true,
       "expected_in_top2": true,
-      "dosed_max_score": 0.7679,
-      "dosed_alert_level": "critical",
-      "nodose_max_score": 0.7069,
+      "dosed_max_score": 0.5759,
+      "dosed_alert_level": "high",
+      "nodose_max_score": 0.539,
       "organs": {
-        "organ-brain": 0.1856,
-        "organ-gi": 0.4553,
-        "organ-heart": 0.0613,
-        "organ-kidney": 0.1555,
-        "organ-liver": 0.7679,
-        "organ-lungs": 0.1326
+        "organ-brain": 0.1211,
+        "organ-gi": 0.2593,
+        "organ-heart": 0.0491,
+        "organ-kidney": 0.1019,
+        "organ-liver": 0.5759,
+        "organ-lungs": 0.1037
       },
       "nodose_organs": {
-        "organ-brain": 0.189,
-        "organ-gi": 0.4328,
-        "organ-heart": 0.06,
-        "organ-kidney": 0.148,
-        "organ-liver": 0.7069,
-        "organ-lungs": 0.1366
+        "organ-brain": 0.125,
+        "organ-gi": 0.2422,
+        "organ-heart": 0.0477,
+        "organ-kidney": 0.0981,
+        "organ-liver": 0.539,
+        "organ-lungs": 0.1157
       },
-      "ddi_count": 2,
-      "ddi_types": [
-        "metabolite_shared_pathway_accumulation",
-        "shared_pathway_accumulation"
-      ],
+      "ddi_count": 0,
+      "ddi_types": [],
       "conflict_count": 0,
       "induction_count": 0,
       "metabolite_count": 6,
@@ -802,36 +780,30 @@
       ],
       "expected_in_top1": true,
       "expected_in_top2": true,
-      "dosed_max_score": 0.9211,
+      "dosed_max_score": 0.875,
       "dosed_alert_level": "critical",
-      "nodose_max_score": 0.9449,
+      "nodose_max_score": 0.9016,
       "organs": {
-        "organ-brain": 0.1625,
-        "organ-gi": 0.9036,
-        "organ-heart": 0.2556,
-        "organ-kidney": 0.1445,
-        "organ-liver": 0.9211,
-        "organ-lungs": 0.2089
+        "organ-brain": 0.1056,
+        "organ-gi": 0.8268,
+        "organ-heart": 0.1484,
+        "organ-kidney": 0.0859,
+        "organ-liver": 0.875,
+        "organ-lungs": 0.1344
       },
       "nodose_organs": {
-        "organ-brain": 0.2182,
-        "organ-gi": 0.9162,
-        "organ-heart": 0.3444,
-        "organ-kidney": 0.1994,
-        "organ-liver": 0.9449,
-        "organ-lungs": 0.2848
+        "organ-brain": 0.1415,
+        "organ-gi": 0.8381,
+        "organ-heart": 0.2042,
+        "organ-kidney": 0.1197,
+        "organ-liver": 0.9016,
+        "organ-lungs": 0.186
       },
-      "ddi_count": 7,
+      "ddi_count": 1,
       "ddi_types": [
-        "biotransformation_conflict",
-        "biotransformation_conflict",
-        "metabolite_shared_pathway_accumulation",
-        "shared_pathway_accumulation",
-        "shared_pathway_accumulation",
-        "shared_pathway_accumulation",
-        "shared_pathway_accumulation"
+        "biotransformation_conflict"
       ],
-      "conflict_count": 2,
+      "conflict_count": 1,
       "induction_count": 0,
       "metabolite_count": 1,
       "unlikely_high": []
@@ -853,23 +825,23 @@
       ],
       "expected_in_top1": true,
       "expected_in_top2": true,
-      "dosed_max_score": 0.9106,
+      "dosed_max_score": 0.8567,
       "dosed_alert_level": "critical",
-      "nodose_max_score": 0.8993,
+      "nodose_max_score": 0.8658,
       "organs": {
-        "organ-brain": 0.1079,
-        "organ-gi": 0.3676,
+        "organ-brain": 0.0708,
+        "organ-gi": 0.3067,
         "organ-heart": 0.0738,
-        "organ-kidney": 0.1478,
-        "organ-liver": 0.9106,
-        "organ-lungs": 0.1165
+        "organ-kidney": 0.1446,
+        "organ-liver": 0.8567,
+        "organ-lungs": 0.111
       },
       "nodose_organs": {
-        "organ-brain": 0.1003,
-        "organ-gi": 0.3366,
+        "organ-brain": 0.0686,
+        "organ-gi": 0.2879,
         "organ-heart": 0.0896,
         "organ-kidney": 0.1614,
-        "organ-liver": 0.8993,
+        "organ-liver": 0.8658,
         "organ-lungs": 0.1431
       },
       "ddi_count": 1,
@@ -899,23 +871,23 @@
       ],
       "expected_in_top1": true,
       "expected_in_top2": true,
-      "dosed_max_score": 0.8276,
+      "dosed_max_score": 0.7889,
       "dosed_alert_level": "critical",
-      "nodose_max_score": 0.8523,
+      "nodose_max_score": 0.8126,
       "organs": {
         "organ-brain": 0.002,
-        "organ-gi": 0.6011,
+        "organ-gi": 0.5236,
         "organ-heart": 0.0024,
         "organ-kidney": 0.0018,
-        "organ-liver": 0.8276,
-        "organ-lungs": 0.0378
+        "organ-liver": 0.7889,
+        "organ-lungs": 0.0316
       },
       "nodose_organs": {
         "organ-brain": 0.0032,
-        "organ-gi": 0.6169,
+        "organ-gi": 0.5344,
         "organ-heart": 0.0038,
         "organ-kidney": 0.0028,
-        "organ-liver": 0.8523,
+        "organ-liver": 0.8126,
         "organ-lungs": 0.0592
       },
       "ddi_count": 1,
@@ -945,30 +917,28 @@
       ],
       "expected_in_top1": true,
       "expected_in_top2": true,
-      "dosed_max_score": 0.6684,
+      "dosed_max_score": 0.5832,
       "dosed_alert_level": "high",
-      "nodose_max_score": 0.7051,
+      "nodose_max_score": 0.6261,
       "organs": {
-        "organ-brain": 0.2459,
-        "organ-gi": 0.5469,
-        "organ-heart": 0.0828,
-        "organ-kidney": 0.0799,
-        "organ-liver": 0.6684,
-        "organ-lungs": 0.1051
+        "organ-brain": 0.2125,
+        "organ-gi": 0.4307,
+        "organ-heart": 0.0743,
+        "organ-kidney": 0.0512,
+        "organ-liver": 0.5832,
+        "organ-lungs": 0.0897
       },
       "nodose_organs": {
-        "organ-brain": 0.3021,
-        "organ-gi": 0.5568,
-        "organ-heart": 0.1083,
-        "organ-kidney": 0.1065,
-        "organ-liver": 0.7051,
-        "organ-lungs": 0.1385
+        "organ-brain": 0.2636,
+        "organ-gi": 0.4416,
+        "organ-heart": 0.0976,
+        "organ-kidney": 0.0705,
+        "organ-liver": 0.6261,
+        "organ-lungs": 0.1193
       },
-      "ddi_count": 3,
+      "ddi_count": 1,
       "ddi_types": [
-        "biotransformation_conflict",
-        "shared_pathway_accumulation",
-        "shared_pathway_accumulation"
+        "biotransformation_conflict"
       ],
       "conflict_count": 1,
       "induction_count": 0,
@@ -994,24 +964,24 @@
       ],
       "expected_in_top1": true,
       "expected_in_top2": true,
-      "dosed_max_score": 0.6849,
+      "dosed_max_score": 0.6605,
       "dosed_alert_level": "high",
-      "nodose_max_score": 0.7769,
+      "nodose_max_score": 0.7552,
       "organs": {
-        "organ-brain": 0.126,
-        "organ-gi": 0.3764,
-        "organ-heart": 0.3945,
-        "organ-kidney": 0.1305,
-        "organ-liver": 0.6849,
-        "organ-lungs": 0.2525
+        "organ-brain": 0.1202,
+        "organ-gi": 0.3556,
+        "organ-heart": 0.3848,
+        "organ-kidney": 0.0997,
+        "organ-liver": 0.6605,
+        "organ-lungs": 0.2399
       },
       "nodose_organs": {
-        "organ-brain": 0.1792,
-        "organ-gi": 0.4067,
-        "organ-heart": 0.5414,
-        "organ-kidney": 0.1992,
-        "organ-liver": 0.7769,
-        "organ-lungs": 0.3519
+        "organ-brain": 0.1707,
+        "organ-gi": 0.3815,
+        "organ-heart": 0.529,
+        "organ-kidney": 0.15,
+        "organ-liver": 0.7552,
+        "organ-lungs": 0.3336
       },
       "ddi_count": 2,
       "ddi_types": [
@@ -1087,16 +1057,16 @@
       ],
       "expected_in_top1": true,
       "expected_in_top2": true,
-      "dosed_max_score": 0.9043,
+      "dosed_max_score": 0.8937,
       "dosed_alert_level": "critical",
       "nodose_max_score": 0.8996,
       "organs": {
         "organ-brain": 0.1365,
-        "organ-gi": 0.3136,
+        "organ-gi": 0.3099,
         "organ-heart": 0.0568,
-        "organ-kidney": 0.1338,
-        "organ-liver": 0.9043,
-        "organ-lungs": 0.141
+        "organ-kidney": 0.1319,
+        "organ-liver": 0.8937,
+        "organ-lungs": 0.1257
       },
       "nodose_organs": {
         "organ-brain": 0.1226,
@@ -1138,34 +1108,29 @@
       ],
       "expected_in_top1": true,
       "expected_in_top2": true,
-      "dosed_max_score": 0.8929,
+      "dosed_max_score": 0.8437,
       "dosed_alert_level": "critical",
-      "nodose_max_score": 0.8453,
+      "nodose_max_score": 0.7913,
       "organs": {
-        "organ-brain": 0.1079,
-        "organ-gi": 0.47,
-        "organ-heart": 0.0741,
-        "organ-kidney": 0.2236,
-        "organ-liver": 0.8929,
-        "organ-lungs": 0.125
+        "organ-brain": 0.0607,
+        "organ-gi": 0.2932,
+        "organ-heart": 0.0567,
+        "organ-kidney": 0.1763,
+        "organ-liver": 0.8437,
+        "organ-lungs": 0.0962
       },
       "nodose_organs": {
-        "organ-brain": 0.0954,
-        "organ-gi": 0.4295,
-        "organ-heart": 0.0785,
-        "organ-kidney": 0.2421,
-        "organ-liver": 0.8453,
-        "organ-lungs": 0.1359
+        "organ-brain": 0.0527,
+        "organ-gi": 0.2663,
+        "organ-heart": 0.0602,
+        "organ-kidney": 0.1925,
+        "organ-liver": 0.7913,
+        "organ-lungs": 0.1058
       },
-      "ddi_count": 7,
+      "ddi_count": 2,
       "ddi_types": [
-        "metabolite_shared_pathway_accumulation",
-        "metabolite_shared_pathway_accumulation",
-        "metabolite_shared_pathway_accumulation",
-        "metabolite_shared_pathway_accumulation",
         "phase2_conjugation_impairment",
-        "phase2_conjugation_impairment",
-        "shared_pathway_accumulation"
+        "phase2_conjugation_impairment"
       ],
       "conflict_count": 0,
       "induction_count": 0,
@@ -1191,15 +1156,15 @@
       ],
       "expected_in_top1": true,
       "expected_in_top2": true,
-      "dosed_max_score": 0.8149,
+      "dosed_max_score": 0.7651,
       "dosed_alert_level": "critical",
-      "nodose_max_score": 0.7772,
+      "nodose_max_score": 0.7315,
       "organs": {
         "organ-brain": 0.0074,
         "organ-gi": 0.1146,
         "organ-heart": 0.0081,
         "organ-kidney": 0.0281,
-        "organ-liver": 0.8149,
+        "organ-liver": 0.7651,
         "organ-lungs": 0.0149
       },
       "nodose_organs": {
@@ -1207,7 +1172,7 @@
         "organ-gi": 0.1135,
         "organ-heart": 0.0097,
         "organ-kidney": 0.0335,
-        "organ-liver": 0.7772,
+        "organ-liver": 0.7315,
         "organ-lungs": 0.0179
       },
       "ddi_count": 1,

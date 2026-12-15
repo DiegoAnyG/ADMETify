@@ -46,7 +46,7 @@ from core.qsar import (
     classify_ad_confidence,
 )
 
-ENGINE_VERSION = "1.0.1"
+ENGINE_VERSION = "1.0.2"
 DEFAULT_SUBGRAPH_PATH = Path(__file__).resolve().parent.parent / "data" / "enzymes_subgraph.json"
 DEFAULT_SIMILARITY_THRESHOLD = 0.25
 
@@ -54,7 +54,7 @@ DEFAULT_SIMILARITY_THRESHOLD = 0.25
 _OP_OXON_ACHE_SMARTS = Chem.MolFromSmarts("[P;X4](=O)([O,S;H0;!$([O-])])([O,S;H0;!$([O-])])O[c]")
 
 # Weighting constants kept explicit for auditability.
-SUBSTRATE_BASELINE_WEIGHT = 0.35
+SUBSTRATE_BASELINE_WEIGHT = 0.15
 INDUCER_BASELINE_WEIGHT = 0.45
 BIOTRANSFORMATION_INHIBITOR_BASELINE_WEIGHT = 0.40
 CONFLICT_IMPACT_WEIGHT = 0.65
@@ -65,6 +65,7 @@ METABOLITE_ENZYME_WEIGHT = 0.70
 METABOLITE_BIOACTIVATION_WEIGHT = 1.0
 METABOLITE_MIXTURE_WEIGHT = 0.55
 PHASE2_IMPAIRMENT_WEIGHT = 0.45
+MIN_MIXTURE_AD_CONFIDENCE_WEIGHT = 0.25
 
 ALERT_THRESHOLDS: tuple[tuple[float, str], ...] = (
     (0.75, "critical"),
@@ -594,10 +595,13 @@ class MixtureEngine:
                     continue
                 ugt_inh = parent_hits_by_idx[other_idx].get("UGT1A1", {}).get("inhibitor")
                 if ugt_inh is not None:
-                    aff = float(ugt_inh["affinity_score"])
-                    if aff > inhibited.get("UGT1A1", -1.0):
-                        inhibited["UGT1A1"] = aff
-                        inhibitor_sources["UGT1A1"] = (other_idx, aff)
+                    ugt_adw = float(ugt_inh.get("ad_confidence_weight", 1.0))
+                    if ugt_adw < MIN_MIXTURE_AD_CONFIDENCE_WEIGHT:
+                        continue
+                    eff_aff = float(ugt_inh["affinity_score"]) * ugt_adw
+                    if eff_aff > inhibited.get("UGT1A1", -1.0):
+                        inhibited["UGT1A1"] = eff_aff
+                        inhibitor_sources["UGT1A1"] = (other_idx, eff_aff)
             return inhibited, inhibitor_sources
 
         phase2_by_idx: dict[int, Phase2ConjugationProfile] = {}
@@ -608,6 +612,7 @@ class MixtureEngine:
                     cmpd,
                     inhibited_enzymes=inhibited_map,
                     capacity_scale=active_state.phase2_capacity_scale,
+                    dose_mg=exposure_by_idx[idx].dose_mg,
                 )
             else:
                 p2 = Phase2ConjugationProfile(
@@ -754,6 +759,12 @@ class MixtureEngine:
 
             for parent_idx, parent_cmpd in enumerate(in_domain_compounds):
                 parent_alert_ids = {a.alert_id for a in bioactivation_by_idx[parent_idx]}
+                parent_precursor_enzymes = {
+                    enz
+                    for alert in bioactivation_by_idx[parent_idx]
+                    if alert.primary_enzymes
+                    for enz in alert.primary_enzymes
+                }
                 inhibited_for_parent, inh_sources_for_parent = _inhibited_phase2_for(parent_idx)
                 simulated = simulated_by_parent[parent_idx]
                 for met_idx, met in enumerate(simulated):
@@ -766,6 +777,7 @@ class MixtureEngine:
                             met.compound,
                             inhibited_enzymes=inhibited_for_parent,
                             capacity_scale=active_state.phase2_capacity_scale,
+                            dose_mg=exposure_by_idx[parent_idx].dose_mg,
                         )
                     else:
                         met_phase2 = Phase2ConjugationProfile(
@@ -779,52 +791,56 @@ class MixtureEngine:
                         )
 
                     parent_exp = exposure_by_idx[parent_idx]
-                    for alert in new_alerts:
-                        for organ_id, severity in alert.target_organs.items():
-                            if organ_id not in organs_meta:
-                                continue
-                            adme_gate = organs_meta[organ_id]["adme_gate"]
-                            adme_factor = self._effective_adme_factor(
-                                met_admet, adme_gate, use_adme_gates, active_state
-                            )
-                            ivive_scale = parent_exp.scale_for_organ(organ_id)
-                            dili_mult = (
-                                parent_exp.dili_dose_burden_multiplier
-                                if organ_id == "organ-liver"
-                                else 1.0
-                            )
-                            eff_weight = round(
-                                met.formation_probability
-                                * METABOLITE_BIOACTIVATION_WEIGHT
-                                * met_phase2.retention_factor,
-                                4,
-                            )
-                            contrib = min(
-                                1.0,
-                                float(severity) * eff_weight * adme_factor * ivive_scale * dili_mult,
-                            )
-                            organ_contributions[organ_id].append(
-                                {
-                                    "rule": "phase1_metabolite_bioactivation",
-                                    "compounds": [f"{met.parent_name} -> {met.rule_id}"],
-                                    "canonical_smiles": [met.canonical_smiles],
-                                    "enzyme": ", ".join(met.primary_enzymes) or "PHASE1_METABOLISM",
-                                    "uniprot_id": "N/A",
-                                    "enzyme_role": "bioactivation",
-                                    "mechanism": alert.reactive_metabolite,
-                                    "matched_ligand": alert.alert_id,
-                                    "affinity_score": round(float(severity), 4),
-                                    "action_weight": eff_weight,
-                                    "phase2_retention_factor": round(met_phase2.retention_factor, 4),
-                                    "tissue_weight": 1.0,
-                                    "adme_gate": adme_gate,
-                                    "adme_factor": round(adme_factor, 4),
-                                    "ivive_scale": round(ivive_scale * dili_mult, 4),
-                                    "contribution": round(contrib, 4),
-                                    "source_method": "phase1_metabolite_smarts",
-                                    "data_status": met.data_status,
-                                }
-                            )
+                    is_covered_by_parent_precursor = bool(
+                        parent_precursor_enzymes.intersection(met.primary_enzymes)
+                    )
+                    if not is_covered_by_parent_precursor:
+                        for alert in new_alerts:
+                            for organ_id, severity in alert.target_organs.items():
+                                if organ_id not in organs_meta:
+                                    continue
+                                adme_gate = organs_meta[organ_id]["adme_gate"]
+                                adme_factor = self._effective_adme_factor(
+                                    met_admet, adme_gate, use_adme_gates, active_state
+                                )
+                                ivive_scale = parent_exp.scale_for_organ(organ_id)
+                                dili_mult = (
+                                    parent_exp.dili_dose_burden_multiplier
+                                    if organ_id == "organ-liver"
+                                    else 1.0
+                                )
+                                eff_weight = round(
+                                    met.formation_probability
+                                    * METABOLITE_BIOACTIVATION_WEIGHT
+                                    * met_phase2.retention_factor,
+                                    4,
+                                )
+                                contrib = min(
+                                    1.0,
+                                    float(severity) * eff_weight * adme_factor * ivive_scale * dili_mult,
+                                )
+                                organ_contributions[organ_id].append(
+                                    {
+                                        "rule": "phase1_metabolite_bioactivation",
+                                        "compounds": [f"{met.parent_name} -> {met.rule_id}"],
+                                        "canonical_smiles": [met.canonical_smiles],
+                                        "enzyme": ", ".join(met.primary_enzymes) or "PHASE1_METABOLISM",
+                                        "uniprot_id": "N/A",
+                                        "enzyme_role": "bioactivation",
+                                        "mechanism": alert.reactive_metabolite,
+                                        "matched_ligand": alert.alert_id,
+                                        "affinity_score": round(float(severity), 4),
+                                        "action_weight": eff_weight,
+                                        "phase2_retention_factor": round(met_phase2.retention_factor, 4),
+                                        "tissue_weight": 1.0,
+                                        "adme_gate": adme_gate,
+                                        "adme_factor": round(adme_factor, 4),
+                                        "ivive_scale": round(ivive_scale * dili_mult, 4),
+                                        "contribution": round(contrib, 4),
+                                        "source_method": "phase1_metabolite_smarts",
+                                        "data_status": met.data_status,
+                                    }
+                                )
 
                     novel_activations: list[str] = []
                     novel_or_gained_hits: dict[tuple[str, str], dict[str, Any]] = {}
@@ -1234,10 +1250,15 @@ class MixtureEngine:
                         continue
                     inh_hit = per_enzyme_hits[inh_idx]["inhibitor"]
                     sub_hit = per_enzyme_hits[sub_idx]["substrate"]
+                    inh_adw = float(inh_hit.get("ad_confidence_weight", 1.0))
+                    sub_adw = float(sub_hit.get("ad_confidence_weight", 1.0))
+                    if inh_adw < MIN_MIXTURE_AD_CONFIDENCE_WEIGHT or sub_adw < MIN_MIXTURE_AD_CONFIDENCE_WEIGHT:
+                        continue
+                    pair_adw = math.sqrt(inh_adw * sub_adw)
                     inh_cmpd = in_domain_compounds[inh_idx]
                     sub_cmpd = in_domain_compounds[sub_idx]
 
-                    severity_base = inh_hit["affinity_score"] * sub_hit["affinity_score"] * clearance_mult
+                    severity_base = inh_hit["affinity_score"] * sub_hit["affinity_score"] * clearance_mult * pair_adw
                     mixture_interactions.append(
                         {
                             "type": "biotransformation_conflict",
@@ -1250,6 +1271,7 @@ class MixtureEngine:
                             "substrate_compound": sub_cmpd.name,
                             "substrate_smiles": sub_cmpd.canonical_smiles,
                             "substrate_similarity": round(sub_hit["affinity_score"], 4),
+                            "ad_confidence_weight": round(pair_adw, 4),
                             "affected_organs": affected_organs,
                             "severity_index": round(min(1.0, severity_base * CONFLICT_IMPACT_WEIGHT), 4),
                             "rationale": (
@@ -1312,6 +1334,7 @@ class MixtureEngine:
                                 "adme_gate": adme_gate,
                                 "adme_factor": round(pair_adme, 4),
                                 "ivive_scale": round(pair_ivive, 4),
+                                "ad_confidence_weight": round(pair_adw, 4),
                                 "contribution": round(boost, 4),
                                 "source_method": "mixture_rule",
                                 "data_status": enz.get("data_status", "mock_seed"),
@@ -1325,13 +1348,18 @@ class MixtureEngine:
                         continue
                     ind_hit = per_enzyme_hits[ind_idx]["inducer"]
                     sub_hit = per_enzyme_hits[sub_idx]["substrate"]
+                    ind_adw = float(ind_hit.get("ad_confidence_weight", 1.0))
+                    sub_adw = float(sub_hit.get("ad_confidence_weight", 1.0))
+                    if ind_adw < MIN_MIXTURE_AD_CONFIDENCE_WEIGHT or sub_adw < MIN_MIXTURE_AD_CONFIDENCE_WEIGHT:
+                        continue
+                    pair_adw = math.sqrt(ind_adw * sub_adw)
                     ind_cmpd = in_domain_compounds[ind_idx]
                     sub_cmpd = in_domain_compounds[sub_idx]
 
                     matching_alerts = [
                         a for a in bioactivation_by_idx[sub_idx] if symbol in a.primary_enzymes
                     ]
-                    severity_base = ind_hit["affinity_score"] * sub_hit["affinity_score"]
+                    severity_base = ind_hit["affinity_score"] * sub_hit["affinity_score"] * pair_adw
 
                     if matching_alerts:
                         interaction_type = "bioactivation_induction_synergy"
@@ -1367,6 +1395,7 @@ class MixtureEngine:
                             "substrate_compound": sub_cmpd.name,
                             "substrate_smiles": sub_cmpd.canonical_smiles,
                             "substrate_similarity": round(sub_hit["affinity_score"], 4),
+                            "ad_confidence_weight": round(pair_adw, 4),
                             "bioactivation_alert_ids": alert_ids,
                             "affected_organs": affected_organs,
                             "severity_index": round(min(1.0, severity_base * weight), 4),
@@ -1421,6 +1450,7 @@ class MixtureEngine:
                                 "adme_gate": adme_gate,
                                 "adme_factor": round(pair_adme, 4),
                                 "ivive_scale": round(pair_ivive, 4),
+                                "ad_confidence_weight": round(pair_adw, 4),
                                 "contribution": round(boost, 4),
                                 "source_method": "mixture_rule",
                                 "data_status": enz.get("data_status", "mock_seed"),
@@ -1430,14 +1460,20 @@ class MixtureEngine:
         # Rule 3: Convergent shared-pathway accumulation across >= 2 distinct compounds.
         active_entries: list[tuple[int, dict[str, Any]]] = []
         for idx, acts in per_enzyme_hits.items():
+            cand = None
             if "inhibitor" in acts:
-                active_entries.append((idx, acts["inhibitor"]))
+                cand = acts["inhibitor"]
             elif role == "toxicity_target" and "substrate" in acts:
-                active_entries.append((idx, acts["substrate"]))
+                cand = acts["substrate"]
+            if cand is not None and float(cand.get("ad_confidence_weight", 1.0)) >= MIN_MIXTURE_AD_CONFIDENCE_WEIGHT:
+                active_entries.append((idx, cand))
 
         if len(active_entries) >= 2:
             active_entries.sort(key=lambda item: in_domain_compounds[item[0]].canonical_smiles)
             mean_affinity = sum(hit["affinity_score"] for _, hit in active_entries) / len(active_entries)
+            ad_conf_mean = sum(float(hit.get("ad_confidence_weight", 1.0)) for _, hit in active_entries) / len(
+                active_entries
+            )
             names = [in_domain_compounds[idx].name for idx, _ in active_entries]
             smiles_list = [in_domain_compounds[idx].canonical_smiles for idx, _ in active_entries]
 
@@ -1450,6 +1486,7 @@ class MixtureEngine:
                     "compounds": names,
                     "canonical_smiles": smiles_list,
                     "mean_affinity": round(mean_affinity, 4),
+                    "ad_confidence_weight": round(ad_conf_mean, 4),
                     "affected_organs": affected_organs,
                     "rationale": (
                         f"{len(active_entries)} mixture components converge on {symbol} ({role}), "
@@ -1486,7 +1523,8 @@ class MixtureEngine:
                     * adme_mean
                     * CONVERGENT_PATHWAY_WEIGHT
                     * organ_mult
-                    * ivive_mean,
+                    * ivive_mean
+                    * ad_conf_mean,
                 )
                 organ_contributions[organ_id].append(
                     {
@@ -1504,6 +1542,7 @@ class MixtureEngine:
                         "adme_gate": adme_gate,
                         "adme_factor": round(adme_mean, 4),
                         "ivive_scale": round(ivive_mean, 4),
+                        "ad_confidence_weight": round(ad_conf_mean, 4),
                         "contribution": round(accum, 4),
                         "source_method": "mixture_rule",
                         "data_status": enz.get("data_status", "mock_seed"),
@@ -1537,6 +1576,9 @@ class MixtureEngine:
                 if enz is None or enz["role"] != "biotransformation" or "inducer" not in acts:
                     continue
                 ind_hit = acts["inducer"]
+                ind_adw = float(ind_hit.get("ad_confidence_weight", 1.0))
+                if ind_adw < MIN_MIXTURE_AD_CONFIDENCE_WEIGHT:
+                    continue
                 ind_aff = float(ind_hit["affinity_score"])
 
                 for sub_idx, records in simulated_records_by_parent.items():
@@ -1573,6 +1615,7 @@ class MixtureEngine:
                         severity_idx = min(
                             1.0,
                             ind_aff
+                            * ind_adw
                             * met.formation_probability
                             * max_sev
                             * BIOACTIVATION_SYNERGY_WEIGHT
@@ -1589,6 +1632,7 @@ class MixtureEngine:
                                 "inducer_compound": ind_cmpd.name,
                                 "inducer_smiles": ind_cmpd.canonical_smiles,
                                 "inducer_similarity": round(ind_aff, 4),
+                                "ad_confidence_weight": round(ind_adw, 4),
                                 "substrate_compound": sub_cmpd.name,
                                 "substrate_smiles": sub_cmpd.canonical_smiles,
                                 "metabolite_name": met.metabolite_name,
@@ -1635,6 +1679,7 @@ class MixtureEngine:
                             boost = min(
                                 1.0,
                                 ind_aff
+                                * ind_adw
                                 * met.formation_probability
                                 * sev
                                 * BIOACTIVATION_SYNERGY_WEIGHT
@@ -1664,6 +1709,7 @@ class MixtureEngine:
                                     "adme_gate": adme_gate,
                                     "adme_factor": round(pair_adme, 4),
                                     "ivive_scale": round(pair_ivive * dili_mult, 4),
+                                    "ad_confidence_weight": round(ind_adw, 4),
                                     "contribution": round(boost, 4),
                                     "source_method": "metabolite_mixture_rule",
                                     "data_status": met.data_status,
@@ -1685,6 +1731,9 @@ class MixtureEngine:
 
                     partner_action = "substrate" if met_action == "inhibitor" else "inhibitor"
                     met_aff = float(hit_info["hit"]["affinity_score"])
+                    met_adw = float(hit_info["hit"].get("ad_confidence_weight", 1.0))
+                    if met_adw < MIN_MIXTURE_AD_CONFIDENCE_WEIGHT:
+                        continue
                     enz_organs: dict[str, float] = effective_enzyme_organs(
                         symbol, enz["organs"], active_state
                     )
@@ -1699,6 +1748,10 @@ class MixtureEngine:
                         partner_hit = other_enz_map.get(symbol, {}).get(partner_action)
                         if partner_hit is None:
                             continue
+                        other_adw = float(partner_hit.get("ad_confidence_weight", 1.0))
+                        if other_adw < MIN_MIXTURE_AD_CONFIDENCE_WEIGHT:
+                            continue
+                        pair_adw = math.sqrt(met_adw * other_adw)
                         other_cmpd = in_domain_compounds[other_idx]
                         other_aff = float(partner_hit["affinity_score"])
                         severity_base = (
@@ -1707,6 +1760,7 @@ class MixtureEngine:
                             * met.formation_probability
                             * METABOLITE_MIXTURE_WEIGHT
                             * clearance_mult
+                            * pair_adw
                         )
 
                         if met_action == "inhibitor":
@@ -1732,6 +1786,7 @@ class MixtureEngine:
                                 "substrate_compound": sub_name,
                                 "substrate_smiles": sub_smi,
                                 "substrate_similarity": round(sub_aff, 4),
+                                "ad_confidence_weight": round(pair_adw, 4),
                                 "affected_organs": affected_organs,
                                 "severity_index": round(min(1.0, severity_base * CONFLICT_IMPACT_WEIGHT), 4),
                                 "rationale": (
@@ -1794,6 +1849,7 @@ class MixtureEngine:
                                     "adme_gate": adme_gate,
                                     "adme_factor": round(pair_adme, 4),
                                     "ivive_scale": round(pair_ivive, 4),
+                                    "ad_confidence_weight": round(pair_adw, 4),
                                     "contribution": round(boost, 4),
                                     "source_method": "metabolite_mixture_rule",
                                     "data_status": met.data_status,
@@ -1814,6 +1870,9 @@ class MixtureEngine:
                         continue
 
                     met_aff = float(hit_info["hit"]["affinity_score"])
+                    met_adw = float(hit_info["hit"].get("ad_confidence_weight", 1.0))
+                    if met_adw < MIN_MIXTURE_AD_CONFIDENCE_WEIGHT:
+                        continue
                     enz_organs = effective_enzyme_organs(symbol, enz["organs"], active_state)
                     affected_organs = sorted(enz_organs.keys())
 
@@ -1824,6 +1883,10 @@ class MixtureEngine:
                         other_hit = other_acts.get("inhibitor") or other_acts.get("substrate")
                         if other_hit is None:
                             continue
+                        other_adw = float(other_hit.get("ad_confidence_weight", 1.0))
+                        if other_adw < MIN_MIXTURE_AD_CONFIDENCE_WEIGHT:
+                            continue
+                        pair_adw = math.sqrt(met_adw * other_adw)
                         other_cmpd = in_domain_compounds[other_idx]
                         other_aff = float(other_hit["affinity_score"])
                         mean_aff = 0.5 * (met_aff + other_aff)
@@ -1851,6 +1914,7 @@ class MixtureEngine:
                                 "compounds": pair_names,
                                 "canonical_smiles": pair_smiles,
                                 "mean_affinity": round(mean_aff, 4),
+                                "ad_confidence_weight": round(pair_adw, 4),
                                 "affected_organs": affected_organs,
                                 "rationale": (
                                     f"Phase I metabolite {met.metabolite_name} converges with "
@@ -1892,7 +1956,13 @@ class MixtureEngine:
                             )
                             accum = min(
                                 1.0,
-                                mean_aff * float(tissue_weight) * adme_mean * eff_weight * organ_mult * ivive_mean,
+                                mean_aff
+                                * float(tissue_weight)
+                                * adme_mean
+                                * eff_weight
+                                * organ_mult
+                                * ivive_mean
+                                * pair_adw,
                             )
                             organ_contributions[organ_id].append(
                                 {
@@ -1910,6 +1980,7 @@ class MixtureEngine:
                                     "adme_gate": adme_gate,
                                     "adme_factor": round(adme_mean, 4),
                                     "ivive_scale": round(ivive_mean, 4),
+                                    "ad_confidence_weight": round(pair_adw, 4),
                                     "contribution": round(accum, 4),
                                     "source_method": "metabolite_mixture_rule",
                                     "data_status": met.data_status,

@@ -272,3 +272,33 @@ def test_metabolite_mediated_mixture_ddis_and_order_independence():
     assert {k: v["score"] for k, v in r_aa["organs"].items()} == {
         k: v["score"] for k, v in r_aa_rev["organs"].items()
     }
+
+
+def test_dose_dependent_phase2_saturation_and_cascade_deduplication():
+    apap = standardize_smiles("CC(=O)Nc1ccc(O)cc1", name="Acetaminophen")
+
+    p2_none = assess_phase2_conjugation(apap)
+    assert p2_none.retention_factor == pytest.approx(0.65, abs=1e-4)
+
+    p2_325 = assess_phase2_conjugation(apap, dose_mg=325.0)
+    p2_1000 = assess_phase2_conjugation(apap, dose_mg=1000.0)
+    p2_4000 = assess_phase2_conjugation(apap, dose_mg=4000.0)
+    assert p2_325.retention_factor < p2_1000.retention_factor < p2_4000.retention_factor
+
+    engine = MixtureEngine(admet_bridge=AdmetBridge(prefer_ml=False))
+    r_apap = engine.evaluate(
+        [{"name": "Acetaminophen", "smiles": "CC(=O)Nc1ccc(O)cc1", "dose_mg": 325.0, "route": "oral"}]
+    )
+    # Metabolite output still records NAPQI generation, while single-compound organ rules deduplicate the same CYP2E1 cascade.
+    assert any(m["rule_id"] == "para_aminophenol_to_quinoneimine" for m in r_apap["metabolites"])
+    assert not any(
+        c["rule"] == "phase1_metabolite_bioactivation" and c["enzyme"] == "CYP2E1, CYP3A4"
+        for c in r_apap["organs"]["organ-liver"]["contributions"]
+    )
+
+    # Cross-compound induction synergy (Rule M1) still fires when phenacetin/ethanol bioactivation is induced.
+    r_iso_etoh = engine.evaluate([("Isoniazid", "NNC(=O)c1ccncc1"), ("Ethanol", "CCO")])
+    assert any(
+        m["type"] == "metabolite_bioactivation_induction_synergy" and m["enzyme"] == "CYP2E1"
+        for m in r_iso_etoh["mixture_interactions"]
+    )

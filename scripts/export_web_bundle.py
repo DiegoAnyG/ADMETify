@@ -43,7 +43,12 @@ from core.ivive import (  # noqa: E402
     REFERENCE_UNBOUND_UM,
     STANDARD_BODY_WEIGHT_KG,
 )
-from core.metabolism import MAX_PHASE2_ATTENUATION, PHASE1_RULES, PHASE2_RULES  # noqa: E402
+from core.metabolism import (  # noqa: E402
+    MAX_PHASE2_ATTENUATION,
+    PHASE1_RULES,
+    PHASE2_RULES,
+    PHASE2_SATURATION_KM_MG,
+)
 from core.mixture_engine import (  # noqa: E402
     ALERT_THRESHOLDS,
     BIOACTIVATION_SYNERGY_WEIGHT,
@@ -57,6 +62,7 @@ from core.mixture_engine import (  # noqa: E402
     METABOLITE_BIOACTIVATION_WEIGHT,
     METABOLITE_ENZYME_WEIGHT,
     METABOLITE_MIXTURE_WEIGHT,
+    MIN_MIXTURE_AD_CONFIDENCE_WEIGHT,
     PHASE2_IMPAIRMENT_WEIGHT,
     SUBSTRATE_BASELINE_WEIGHT,
     load_subgraph,
@@ -240,7 +246,9 @@ def export_web_bundle(out_dir: Path | str = DEFAULT_WEB_DATA_DIR) -> tuple[Path,
             "metabolite_bioactivation_weight": METABOLITE_BIOACTIVATION_WEIGHT,
             "metabolite_mixture_weight": METABOLITE_MIXTURE_WEIGHT,
             "phase2_impairment_weight": PHASE2_IMPAIRMENT_WEIGHT,
+            "min_mixture_ad_confidence_weight": MIN_MIXTURE_AD_CONFIDENCE_WEIGHT,
             "max_phase2_attenuation": MAX_PHASE2_ATTENUATION,
+            "phase2_saturation_km_mg": PHASE2_SATURATION_KM_MG,
             "alert_thresholds": [[float(thr), label] for thr, label in ALERT_THRESHOLDS],
             "target_clinical_hazard_weights": dict(TARGET_CLINICAL_HAZARD_WEIGHTS),
             "ivive": {

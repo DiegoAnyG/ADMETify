@@ -969,7 +969,7 @@ export class AdmetifyEngine {
     });
   }
 
-  assessPhase2Conjugation(cmpd, { inhibited_enzymes = {}, capacity_scale = 1.0 } = {}) {
+  assessPhase2Conjugation(cmpd, { inhibited_enzymes = {}, capacity_scale = 1.0, dose_mg = null } = {}) {
     if (!cmpd.applicability_domain.in_domain) {
       return {
         canonical_smiles: cmpd.canonical_smiles,
@@ -996,6 +996,10 @@ export class AdmetifyEngine {
     const enzymesSeen = [];
     const impairedSeen = [];
     let survival = 1.0;
+    const hasDose = dose_mg !== null && dose_mg !== undefined && Number(dose_mg) > 0.0;
+    const unsat = hasDose
+      ? 1.0 / (1.0 + Number(dose_mg) / this.bundle.constants.phase2_saturation_km_mg)
+      : null;
 
     try {
       for (const rule of this._phase2Compiled) {
@@ -1021,6 +1025,10 @@ export class AdmetifyEngine {
             }
           }
         }
+        if (unsat !== null) {
+          const doseMult = rule.is_saturable ? 1.60 * unsat : 1.40 * (0.45 + 0.55 * unsat);
+          eff = clamp(eff * doseMult, 0.0, 1.0);
+        }
         survival *= 1.0 - clamp(eff, 0.0, 1.0);
       }
     } finally {
@@ -1029,7 +1037,11 @@ export class AdmetifyEngine {
 
     const rawCapacity = clamp(1.0 - survival, 0.0, 1.0);
     const scale = clamp(Number(capacity_scale), 0.0, 1.0);
-    const cappedCapacity = Math.min(this.bundle.constants.max_phase2_attenuation, rawCapacity) * scale;
+    const effectiveMaxAttenuation =
+      unsat !== null
+        ? 0.65 * unsat + 0.25 * (1.0 - unsat)
+        : this.bundle.constants.max_phase2_attenuation;
+    const cappedCapacity = Math.min(effectiveMaxAttenuation, rawCapacity) * scale;
     const retention = clamp(1.0 - cappedCapacity, 0.0, 1.0);
 
     const conjTypes = [];
@@ -1455,10 +1467,12 @@ export class AdmetifyEngine {
         if (otherIdx === targetIdx) continue;
         const ugtInh = parentHitsByIdx[otherIdx]?.UGT1A1?.inhibitor;
         if (ugtInh) {
-          const aff = Number(ugtInh.affinity_score);
-          if (aff > (inhibited.UGT1A1 ?? -1.0)) {
-            inhibited.UGT1A1 = aff;
-            inhibitorSources.UGT1A1 = [otherIdx, aff];
+          const ugtAdw = Number(ugtInh.ad_confidence_weight ?? 1.0);
+          if (ugtAdw < c.min_mixture_ad_confidence_weight) continue;
+          const effAff = Number(ugtInh.affinity_score) * ugtAdw;
+          if (effAff > (inhibited.UGT1A1 ?? -1.0)) {
+            inhibited.UGT1A1 = effAff;
+            inhibitorSources.UGT1A1 = [otherIdx, effAff];
           }
         }
       }
@@ -1472,6 +1486,7 @@ export class AdmetifyEngine {
         ? this.assessPhase2Conjugation(cmpd, {
             inhibited_enzymes: inhibitedMap,
             capacity_scale: activeState.phase2_capacity_scale,
+            dose_mg: exposureByIdx[idx].dose_mg,
           })
         : {
             canonical_smiles: cmpd.canonical_smiles,
@@ -1591,6 +1606,12 @@ export class AdmetifyEngine {
     if (simulate_metabolites) {
       inDomainCompounds.forEach((parentCmpd, parentIdx) => {
         const parentAlertIds = new Set(bioactivationByIdx[parentIdx].map((a) => a.alert_id));
+        const parentPrecursorEnzymes = new Set();
+        for (const alert of bioactivationByIdx[parentIdx]) {
+          for (const enz of alert.primary_enzymes || []) {
+            parentPrecursorEnzymes.add(enz);
+          }
+        }
         const { inhibited: inhibitedForParent, inhibitorSources: inhSourcesForParent } = inhibitedPhase2For(parentIdx);
         const simulated = this.simulatePhase1Metabolites(parentCmpd, {
           max_generations: 1,
@@ -1607,6 +1628,7 @@ export class AdmetifyEngine {
             ? this.assessPhase2Conjugation(met.compound, {
                 inhibited_enzymes: inhibitedForParent,
                 capacity_scale: activeState.phase2_capacity_scale,
+                dose_mg: exposureByIdx[parentIdx].dose_mg,
               })
             : {
                 canonical_smiles: met.canonical_smiles,
@@ -1622,41 +1644,46 @@ export class AdmetifyEngine {
               };
 
           const parentExp = exposureByIdx[parentIdx];
-          for (const alert of newAlerts) {
-            for (const [organId, severity] of Object.entries(alert.target_organs)) {
-              if (!organsMeta[organId]) continue;
-              const admeGate = organsMeta[organId].adme_gate;
-              const admeFactor = this._effectiveAdmeFactor(metAdmet, admeGate, use_adme_gates, activeState);
-              const iviveScale = this._scaleForOrgan(parentExp, organId);
-              const diliMult = organId === "organ-liver" ? parentExp.dili_dose_burden_multiplier : 1.0;
-              const effWeight = roundN(
-                met.formation_probability * c.metabolite_bioactivation_weight * metPhase2.retention_factor,
-                4
-              );
-              const contrib = Math.min(
-                1.0,
-                Number(severity) * effWeight * admeFactor * iviveScale * diliMult
-              );
-              organContributions[organId].push({
-                rule: "phase1_metabolite_bioactivation",
-                compounds: [`${met.parent_name} -> ${met.rule_id}`],
-                canonical_smiles: [met.canonical_smiles],
-                enzyme: met.primary_enzymes.join(", ") || "PHASE1_METABOLISM",
-                uniprot_id: "N/A",
-                enzyme_role: "bioactivation",
-                mechanism: alert.reactive_metabolite,
-                matched_ligand: alert.alert_id,
-                affinity_score: roundN(severity, 4),
-                action_weight: effWeight,
-                phase2_retention_factor: roundN(metPhase2.retention_factor, 4),
-                tissue_weight: 1.0,
-                adme_gate: admeGate,
-                adme_factor: roundN(admeFactor, 4),
-                ivive_scale: roundN(iviveScale * diliMult, 4),
-                contribution: roundN(contrib, 4),
-                source_method: "phase1_metabolite_smarts",
-                data_status: met.data_status,
-              });
+          const isCoveredByParentPrecursor = (met.primary_enzymes || []).some((enz) =>
+            parentPrecursorEnzymes.has(enz)
+          );
+          if (!isCoveredByParentPrecursor) {
+            for (const alert of newAlerts) {
+              for (const [organId, severity] of Object.entries(alert.target_organs)) {
+                if (!organsMeta[organId]) continue;
+                const admeGate = organsMeta[organId].adme_gate;
+                const admeFactor = this._effectiveAdmeFactor(metAdmet, admeGate, use_adme_gates, activeState);
+                const iviveScale = this._scaleForOrgan(parentExp, organId);
+                const diliMult = organId === "organ-liver" ? parentExp.dili_dose_burden_multiplier : 1.0;
+                const effWeight = roundN(
+                  met.formation_probability * c.metabolite_bioactivation_weight * metPhase2.retention_factor,
+                  4
+                );
+                const contrib = Math.min(
+                  1.0,
+                  Number(severity) * effWeight * admeFactor * iviveScale * diliMult
+                );
+                organContributions[organId].push({
+                  rule: "phase1_metabolite_bioactivation",
+                  compounds: [`${met.parent_name} -> ${met.rule_id}`],
+                  canonical_smiles: [met.canonical_smiles],
+                  enzyme: met.primary_enzymes.join(", ") || "PHASE1_METABOLISM",
+                  uniprot_id: "N/A",
+                  enzyme_role: "bioactivation",
+                  mechanism: alert.reactive_metabolite,
+                  matched_ligand: alert.alert_id,
+                  affinity_score: roundN(severity, 4),
+                  action_weight: effWeight,
+                  phase2_retention_factor: roundN(metPhase2.retention_factor, 4),
+                  tissue_weight: 1.0,
+                  adme_gate: admeGate,
+                  adme_factor: roundN(admeFactor, 4),
+                  ivive_scale: roundN(iviveScale * diliMult, 4),
+                  contribution: roundN(contrib, 4),
+                  source_method: "phase1_metabolite_smarts",
+                  data_status: met.data_status,
+                });
+              }
             }
           }
 
@@ -2057,9 +2084,13 @@ export class AdmetifyEngine {
           if (inhIdx === subIdx) continue;
           const inhHit = perEnzymeHits[inhIdx].inhibitor;
           const subHit = perEnzymeHits[subIdx].substrate;
+          const inhAdw = Number(inhHit.ad_confidence_weight ?? 1.0);
+          const subAdw = Number(subHit.ad_confidence_weight ?? 1.0);
+          if (inhAdw < c.min_mixture_ad_confidence_weight || subAdw < c.min_mixture_ad_confidence_weight) continue;
+          const pairAdw = Math.sqrt(inhAdw * subAdw);
           const inhCmpd = inDomainCompounds[inhIdx];
           const subCmpd = inDomainCompounds[subIdx];
-          const severityBase = inhHit.affinity_score * subHit.affinity_score * clearanceMult;
+          const severityBase = inhHit.affinity_score * subHit.affinity_score * clearanceMult * pairAdw;
 
           mixtureInteractions.push({
             type: "biotransformation_conflict",
@@ -2072,6 +2103,7 @@ export class AdmetifyEngine {
             substrate_compound: subCmpd.name,
             substrate_smiles: subCmpd.canonical_smiles,
             substrate_similarity: roundN(subHit.affinity_score, 4),
+            ad_confidence_weight: roundN(pairAdw, 4),
             affected_organs: affectedOrgans,
             severity_index: roundN(Math.min(1.0, severityBase * c.conflict_impact_weight), 4),
             rationale: `${inhCmpd.name} shows ${symbol} inhibition affinity while ${subCmpd.name} matches a ${symbol} substrate, elevating metabolic clearance conflict risk.`,
@@ -2110,6 +2142,7 @@ export class AdmetifyEngine {
               adme_gate: admeGate,
               adme_factor: roundN(pairAdme, 4),
               ivive_scale: roundN(pairIvive, 4),
+              ad_confidence_weight: roundN(pairAdw, 4),
               contribution: roundN(boost, 4),
               source_method: "mixture_rule",
               data_status: enz.data_status || "mock_seed",
@@ -2123,10 +2156,14 @@ export class AdmetifyEngine {
           if (indIdx === subIdx) continue;
           const indHit = perEnzymeHits[indIdx].inducer;
           const subHit = perEnzymeHits[subIdx].substrate;
+          const indAdw = Number(indHit.ad_confidence_weight ?? 1.0);
+          const subAdw = Number(subHit.ad_confidence_weight ?? 1.0);
+          if (indAdw < c.min_mixture_ad_confidence_weight || subAdw < c.min_mixture_ad_confidence_weight) continue;
+          const pairAdw = Math.sqrt(indAdw * subAdw);
           const indCmpd = inDomainCompounds[indIdx];
           const subCmpd = inDomainCompounds[subIdx];
           const matchingAlerts = bioactivationByIdx[subIdx].filter((a) => a.primary_enzymes.includes(symbol));
-          const severityBase = indHit.affinity_score * subHit.affinity_score;
+          const severityBase = indHit.affinity_score * subHit.affinity_score * pairAdw;
 
           let interactionType;
           let ruleName;
@@ -2161,6 +2198,7 @@ export class AdmetifyEngine {
             substrate_compound: subCmpd.name,
             substrate_smiles: subCmpd.canonical_smiles,
             substrate_similarity: roundN(subHit.affinity_score, 4),
+            ad_confidence_weight: roundN(pairAdw, 4),
             bioactivation_alert_ids: alertIds,
             affected_organs: affectedOrgans,
             severity_index: roundN(Math.min(1.0, severityBase * weight), 4),
@@ -2200,6 +2238,7 @@ export class AdmetifyEngine {
               adme_gate: admeGate,
               adme_factor: roundN(pairAdme, 4),
               ivive_scale: roundN(pairIvive, 4),
+              ad_confidence_weight: roundN(pairAdw, 4),
               contribution: roundN(boost, 4),
               source_method: "mixture_rule",
               data_status: enz.data_status || "mock_seed",
@@ -2212,8 +2251,12 @@ export class AdmetifyEngine {
     const activeEntries = [];
     for (const [idxStr, acts] of Object.entries(perEnzymeHits)) {
       const idx = Number(idxStr);
-      if (acts.inhibitor) activeEntries.push([idx, acts.inhibitor]);
-      else if (role === "toxicity_target" && acts.substrate) activeEntries.push([idx, acts.substrate]);
+      let cand = null;
+      if (acts.inhibitor) cand = acts.inhibitor;
+      else if (role === "toxicity_target" && acts.substrate) cand = acts.substrate;
+      if (cand && Number(cand.ad_confidence_weight ?? 1.0) >= c.min_mixture_ad_confidence_weight) {
+        activeEntries.push([idx, cand]);
+      }
     }
 
     if (activeEntries.length >= 2) {
@@ -2221,6 +2264,8 @@ export class AdmetifyEngine {
         inDomainCompounds[a[0]].canonical_smiles.localeCompare(inDomainCompounds[b[0]].canonical_smiles)
       );
       const meanAffinity = activeEntries.reduce((s, [, h]) => s + h.affinity_score, 0.0) / activeEntries.length;
+      const adConfMean =
+        activeEntries.reduce((s, [, h]) => s + Number(h.ad_confidence_weight ?? 1.0), 0.0) / activeEntries.length;
       const names = activeEntries.map(([idx]) => inDomainCompounds[idx].name);
       const smilesList = activeEntries.map(([idx]) => inDomainCompounds[idx].canonical_smiles);
 
@@ -2232,6 +2277,7 @@ export class AdmetifyEngine {
         compounds: names,
         canonical_smiles: smilesList,
         mean_affinity: roundN(meanAffinity, 4),
+        ad_confidence_weight: roundN(adConfMean, 4),
         affected_organs: affectedOrgans,
         rationale: `${activeEntries.length} mixture components converge on ${symbol} (${role}), accumulating pathway perturbation.`,
         data_status: enz.data_status || "mock_seed",
@@ -2251,7 +2297,7 @@ export class AdmetifyEngine {
           activeEntries.length;
         const accum = Math.min(
           1.0,
-          meanAffinity * Number(tissueWeight) * admeMean * c.convergent_pathway_weight * organMult * iviveMean
+          meanAffinity * Number(tissueWeight) * admeMean * c.convergent_pathway_weight * organMult * iviveMean * adConfMean
         );
         organContributions[organId].push({
           rule: "mixture_shared_pathway_accumulation",
@@ -2268,6 +2314,7 @@ export class AdmetifyEngine {
           adme_gate: admeGate,
           adme_factor: roundN(admeMean, 4),
           ivive_scale: roundN(iviveMean, 4),
+          ad_confidence_weight: roundN(adConfMean, 4),
           contribution: roundN(accum, 4),
           source_method: "mixture_rule",
           data_status: enz.data_status || "mock_seed",
@@ -2300,6 +2347,8 @@ export class AdmetifyEngine {
         const enz = enzymeMeta[symbol];
         if (!enz || enz.role !== "biotransformation" || !acts.inducer) continue;
         const indHit = acts.inducer;
+        const indAdw = Number(indHit.ad_confidence_weight ?? 1.0);
+        if (indAdw < c.min_mixture_ad_confidence_weight) continue;
         const indAff = Number(indHit.affinity_score);
 
         for (const [subIdxStr, records] of Object.entries(simulatedRecordsByParent)) {
@@ -2326,7 +2375,7 @@ export class AdmetifyEngine {
             const maxSev = Math.max(...sevVals);
             const severityIdx = Math.min(
               1.0,
-              indAff * met.formation_probability * maxSev * c.bioactivation_synergy_weight * metPhase2.retention_factor
+              indAff * indAdw * met.formation_probability * maxSev * c.bioactivation_synergy_weight * metPhase2.retention_factor
             );
             const alertIds = matchingAlerts.map((a) => a.alert_id);
             const affectedOrgans = Object.keys(organMaxSev).sort();
@@ -2339,6 +2388,7 @@ export class AdmetifyEngine {
               inducer_compound: indCmpd.name,
               inducer_smiles: indCmpd.canonical_smiles,
               inducer_similarity: roundN(indAff, 4),
+              ad_confidence_weight: roundN(indAdw, 4),
               substrate_compound: subCmpd.name,
               substrate_smiles: subCmpd.canonical_smiles,
               metabolite_name: met.metabolite_name,
@@ -2367,6 +2417,7 @@ export class AdmetifyEngine {
               const boost = Math.min(
                 1.0,
                 indAff *
+                  indAdw *
                   met.formation_probability *
                   sev *
                   c.bioactivation_synergy_weight *
@@ -2391,6 +2442,7 @@ export class AdmetifyEngine {
                 adme_gate: admeGate,
                 adme_factor: roundN(pairAdme, 4),
                 ivive_scale: roundN(pairIvive * diliMult, 4),
+                ad_confidence_weight: roundN(indAdw, 4),
                 contribution: roundN(boost, 4),
                 source_method: "metabolite_mixture_rule",
                 data_status: met.data_status,
@@ -2415,6 +2467,8 @@ export class AdmetifyEngine {
 
           const partnerAction = metAction === "inhibitor" ? "substrate" : "inhibitor";
           const metAff = Number(hitInfo.hit.affinity_score);
+          const metAdw = Number(hitInfo.hit.ad_confidence_weight ?? 1.0);
+          if (metAdw < c.min_mixture_ad_confidence_weight) continue;
           const enzOrgans = this._effectiveEnzymeOrgans(symbol, enz.organs, activeState);
           const affectedOrgans = Object.keys(enzOrgans).sort();
           const clearanceMult = Number(activeState.clearance_vulnerability_multipliers?.[symbol] ?? 1.0);
@@ -2424,10 +2478,13 @@ export class AdmetifyEngine {
             if (otherIdx === parentIdx) continue;
             const partnerHit = otherEnzMap[symbol]?.[partnerAction];
             if (!partnerHit) continue;
+            const otherAdw = Number(partnerHit.ad_confidence_weight ?? 1.0);
+            if (otherAdw < c.min_mixture_ad_confidence_weight) continue;
+            const pairAdw = Math.sqrt(metAdw * otherAdw);
             const otherCmpd = inDomainCompounds[otherIdx];
             const otherAff = Number(partnerHit.affinity_score);
             const severityBase =
-              metAff * otherAff * met.formation_probability * c.metabolite_mixture_weight * clearanceMult;
+              metAff * otherAff * met.formation_probability * c.metabolite_mixture_weight * clearanceMult * pairAdw;
 
             const [inhName, inhSmi, inhAff, subName, subSmi, subAff] =
               metAction === "inhibitor"
@@ -2449,6 +2506,7 @@ export class AdmetifyEngine {
               substrate_compound: subName,
               substrate_smiles: subSmi,
               substrate_similarity: roundN(subAff, 4),
+              ad_confidence_weight: roundN(pairAdw, 4),
               affected_organs: affectedOrgans,
               severity_index: roundN(Math.min(1.0, severityBase * c.conflict_impact_weight), 4),
               rationale: `Phase I metabolite ${met.metabolite_name} (${metAction} on ${symbol}) conflicts with ${otherCmpd.name} (${partnerAction}).`,
@@ -2490,6 +2548,7 @@ export class AdmetifyEngine {
                 adme_gate: admeGate,
                 adme_factor: roundN(pairAdme, 4),
                 ivive_scale: roundN(pairIvive, 4),
+                ad_confidence_weight: roundN(pairAdw, 4),
                 contribution: roundN(boost, 4),
                 source_method: "metabolite_mixture_rule",
                 data_status: met.data_status,
@@ -2513,6 +2572,8 @@ export class AdmetifyEngine {
           if (!["inhibitor", "substrate"].includes(metAction)) continue;
 
           const metAff = Number(hitInfo.hit.affinity_score);
+          const metAdw = Number(hitInfo.hit.ad_confidence_weight ?? 1.0);
+          if (metAdw < c.min_mixture_ad_confidence_weight) continue;
           const enzOrgans = this._effectiveEnzymeOrgans(symbol, enz.organs, activeState);
           const affectedOrgans = Object.keys(enzOrgans).sort();
 
@@ -2522,6 +2583,9 @@ export class AdmetifyEngine {
             const otherActs = otherEnzMap[symbol] || {};
             const otherHit = otherActs.inhibitor || otherActs.substrate;
             if (!otherHit) continue;
+            const otherAdw = Number(otherHit.ad_confidence_weight ?? 1.0);
+            if (otherAdw < c.min_mixture_ad_confidence_weight) continue;
+            const pairAdw = Math.sqrt(metAdw * otherAdw);
             const otherCmpd = inDomainCompounds[otherIdx];
             const otherAff = Number(otherHit.affinity_score);
             const meanAff = 0.5 * (metAff + otherAff);
@@ -2545,6 +2609,7 @@ export class AdmetifyEngine {
               compounds: pairNames,
               canonical_smiles: pairSmiles,
               mean_affinity: roundN(meanAff, 4),
+              ad_confidence_weight: roundN(pairAdw, 4),
               affected_organs: affectedOrgans,
               rationale: `Phase I metabolite ${met.metabolite_name} converges with ${otherCmpd.name} on ${symbol} (${enz.role}).`,
               data_status: met.data_status,
@@ -2566,7 +2631,7 @@ export class AdmetifyEngine {
                   this._scaleForOrgan(exposureByIdx[otherIdx], organId));
               const accum = Math.min(
                 1.0,
-                meanAff * Number(tissueWeight) * admeMean * effWeight * organMult * iviveMean
+                meanAff * Number(tissueWeight) * admeMean * effWeight * organMult * iviveMean * pairAdw
               );
               organContributions[organId].push({
                 rule: "mixture_metabolite_shared_pathway_accumulation",
@@ -2583,6 +2648,7 @@ export class AdmetifyEngine {
                 adme_gate: admeGate,
                 adme_factor: roundN(admeMean, 4),
                 ivive_scale: roundN(iviveMean, 4),
+                ad_confidence_weight: roundN(pairAdw, 4),
                 contribution: roundN(accum, 4),
                 source_method: "metabolite_mixture_rule",
                 data_status: met.data_status,

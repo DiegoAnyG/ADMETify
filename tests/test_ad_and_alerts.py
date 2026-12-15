@@ -219,3 +219,70 @@ def test_cox1_and_ace_clinical_organ_relevance_weights() -> None:
         [("Lisinopril", "NCCCC[C@H](N[C@@H](CCc1ccccc1)C(=O)O)C(=O)N1CCC[C@H]1C(=O)O")]
     )
     assert lis["organs"]["organ-kidney"]["score"] > lis["organs"]["organ-gi"]["score"] + 0.25
+
+
+def test_mixture_ad_gating_suppresses_spurious_ddis_while_preserving_true_ddis() -> None:
+    engine = MixtureEngine(admet_bridge=AdmetBridge(prefer_ml=False))
+
+    # 3-drug OTC cold regimen with borderline COX-1/MAO-A extrapolations (adW < 0.25)
+    cold = engine.evaluate(
+        [
+            {
+                "name": "Clorfenamina",
+                "smiles": "CN(C)CCC(C1=CC=C(C=C1)Cl)C2=CC=CC=N2",
+                "dose_mg": 2.0,
+                "route": "oral",
+            },
+            {
+                "name": "Paracetamol",
+                "smiles": "CC(=O)NC1=CC=C(C=C1)O",
+                "dose_mg": 325.0,
+                "route": "oral",
+            },
+            {
+                "name": "Fenilefrina",
+                "smiles": "CNC[C@@H](C1=CC(=CC=C1)O)O",
+                "dose_mg": 5.0,
+                "route": "oral",
+            },
+        ]
+    )
+    assert cold["mixture_interactions"] == []
+    assert cold["organs"]["organ-gi"]["score"] < 0.40
+    assert cold["organs"]["organ-liver"]["score"] < 0.65
+    for oid in ("organ-lungs", "organ-brain", "organ-kidney", "organ-heart"):
+        assert cold["organs"][oid]["alert_level"] == "low"
+
+    # True high-confidence FDA DDIs and shared-pathway toxicity remain active
+    keto_mida = engine.evaluate(
+        [
+            ("Ketoconazole", "CC(=O)N1CCN(c2ccc(OCC3COC(Cn4ccnc4)(c4ccc(Cl)cc4Cl)O3)cc2)CC1"),
+            ("Midazolam", "Cc1ncc2n1-c1ccc(Cl)cc1C(c1ccccc1F)=NC2"),
+        ]
+    )
+    assert any(
+        m["type"] == "biotransformation_conflict" and m["enzyme"] == "CYP3A4"
+        for m in keto_mida["mixture_interactions"]
+    )
+
+    fluv_theo = engine.evaluate(
+        [
+            ("Fluvoxamine", "COCCCC/C(=N\\OCCN)c1ccc(C(F)(F)F)cc1"),
+            ("Theophylline", "Cn1c2nc[nH]c2c(=O)n(C)c1=O"),
+        ]
+    )
+    assert any(
+        m["type"] == "biotransformation_conflict" and m["enzyme"] == "CYP1A2"
+        for m in fluv_theo["mixture_interactions"]
+    )
+
+    asa_indo = engine.evaluate(
+        [
+            ("Aspirin", "CC(=O)Oc1ccccc1C(=O)O"),
+            ("Indomethacin", "COc1ccc2c(c1)c(CC(=O)O)c(C)n2C(=O)c1ccc(Cl)cc1"),
+        ]
+    )
+    assert any(
+        m["type"] == "shared_pathway_accumulation" and m["enzyme"] == "COX-1"
+        for m in asa_indo["mixture_interactions"]
+    )
