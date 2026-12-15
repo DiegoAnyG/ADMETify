@@ -126,8 +126,8 @@ def test_aromatic_noxide_bbb_perm_charge_and_quaternary_retention() -> None:
 def test_ad_confidence_weight_values_and_monotonicity() -> None:
     assert ad_confidence_weight(0.19, True) == 0.0
     assert ad_confidence_weight(0.60, False) == 0.0
-    assert ad_confidence_weight(0.20, True) == 0.25
-    assert ad_confidence_weight(0.325, True) == 0.625
+    assert ad_confidence_weight(0.20, True) == 0.05
+    assert ad_confidence_weight(0.325, True) == 0.2875
     assert ad_confidence_weight(0.45, True) == 1.0
     assert ad_confidence_weight(0.80, True) == 1.0
     w1 = ad_confidence_weight(0.22, True)
@@ -207,3 +207,15 @@ def test_covalent_op_oxon_ache_rule_and_specificity() -> None:
         h["enzyme"] == "AChE" and h.get("source_method") == "covalent_warhead_smarts"
         for h in amp["compound_hits"]
     )
+
+
+def test_cox1_and_ace_clinical_organ_relevance_weights() -> None:
+    engine = MixtureEngine(admet_bridge=AdmetBridge(prefer_ml=False))
+    nap = engine.evaluate([("S-Naproxen", "COc1ccc2cc([C@H](C)C(=O)O)ccc2c1")])
+    assert nap["organs"]["organ-gi"]["score"] > nap["organs"]["organ-lungs"]["score"] + 0.25
+    assert nap["organs"]["organ-gi"]["score"] > nap["organs"]["organ-brain"]["score"] + 0.25
+
+    lis = engine.evaluate(
+        [("Lisinopril", "NCCCC[C@H](N[C@@H](CCc1ccccc1)C(=O)O)C(=O)N1CCC[C@H]1C(=O)O")]
+    )
+    assert lis["organs"]["organ-kidney"]["score"] > lis["organs"]["organ-gi"]["score"] + 0.25

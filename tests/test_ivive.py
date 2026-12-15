@@ -85,3 +85,20 @@ def test_invalid_dose_raises_value_error() -> None:
     engine = MixtureEngine(admet_bridge=AdmetBridge(prefer_ml=False))
     with pytest.raises(ValueError, match="positive"):
         engine.evaluate(["CC(=O)Nc1ccc(O)cc1"], default_dose_mg=0.0)
+
+
+def test_organic_acid_ph74_plasma_binding_and_bbb_reduction() -> None:
+    bridge = AdmetBridge(prefer_ml=False)
+    naproxen = standardize_smiles("COc1ccc2cc([C@H](C)C(=O)O)ccc2c1", name="S-Naproxen")
+    ibuprofen = standardize_smiles("CC(C)Cc1ccc(C(C)C(=O)O)cc1", name="Ibuprofen")
+    apap = standardize_smiles("CC(=O)Nc1ccc(O)cc1", name="Acetaminophen")
+
+    assert naproxen.descriptors["acidic_groups"] == 1
+    assert ibuprofen.descriptors["acidic_groups"] == 1
+    assert apap.descriptors["acidic_groups"] == 0
+
+    for cmpd in (naproxen, ibuprofen):
+        pred = bridge.predict(cmpd)
+        assert pred.pk_properties["fraction_unbound_plasma"] < 0.15
+        assert pred.pk_properties["vdss_l_per_kg"] < 0.65
+        assert pred.access_factors["bbb_permeability"] < 0.65

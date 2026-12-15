@@ -1,0 +1,1223 @@
+{
+  "summary": {
+    "total_regimens": 22,
+    "tier_counts": {
+      "safe_standard_of_care": 8,
+      "moderate_targeted_caution": 5,
+      "high_risk_contraindicated": 9
+    },
+    "mean_dosed_max_score_by_tier": {
+      "safe_standard_of_care": 0.5761,
+      "moderate_targeted_caution": 0.7172,
+      "high_risk_contraindicated": 0.8472
+    },
+    "mean_nodose_max_score_by_tier": {
+      "safe_standard_of_care": 0.5617,
+      "moderate_targeted_caution": 0.733,
+      "high_risk_contraindicated": 0.8552
+    },
+    "mean_ddi_count_by_tier": {
+      "safe_standard_of_care": 1.12,
+      "moderate_targeted_caution": 1,
+      "high_risk_contraindicated": 3.22
+    },
+    "safe_false_critical_count": 3,
+    "safe_false_critical_rate": 0.375,
+    "safe_false_critical_ids": [
+      "naproxen_acetaminophen",
+      "ibuprofen_acetaminophen",
+      "acetaminophen_caffeine"
+    ],
+    "roc_auc_safe_vs_contraindicated": {
+      "dosed_max_organ_score": 0.7847,
+      "nodose_max_organ_score": 0.8056,
+      "total_ddi_count": 0.7431,
+      "conflict_plus_induction_ddi_count": 0.7986
+    },
+    "expected_top1_rate": 0.8636,
+    "expected_top2_rate": 0.9091,
+    "unlikely_organ_ge_050_counts": {
+      "organ-gi": 1
+    },
+    "top_unlikely_drivers": [
+      {
+        "organ": "organ-gi",
+        "enzyme": "DIRECT_ELECTROPHILE",
+        "rule": "reactive_metabolite_bioactivation",
+        "regimen_hits": 1
+      }
+    ],
+    "carboxylic_acid_pk_audit": {
+      "(S)-Naproxen": {
+        "canonical_smiles": "COc1ccc2cc([C@H](C)C(=O)O)ccc2c1",
+        "logp": 3.037,
+        "tpsa": 46.53,
+        "bbb_permeability": 0.57,
+        "fup": 0.0382,
+        "vdss_l_per_kg": 0.3222,
+        "ivive_vdss_l": 22.55
+      },
+      "Ibuprofen": {
+        "canonical_smiles": "CC(C)Cc1ccc(C(C)C(=O)O)cc1",
+        "logp": 3.073,
+        "tpsa": 37.3,
+        "bbb_permeability": 0.57,
+        "fup": 0.0373,
+        "vdss_l_per_kg": 0.3244,
+        "ivive_vdss_l": 22.71
+      },
+      "Amoxicillin": {
+        "canonical_smiles": "CC1(C)S[C@@H]2[C@H](NC(=O)[C@H](N)c3ccc(O)cc3)C(=O)N2[C@H]1C(=O)O",
+        "logp": 0.024,
+        "tpsa": 132.96,
+        "bbb_permeability": 0.1752,
+        "fup": 0.8474,
+        "vdss_l_per_kg": 0.1414,
+        "ivive_vdss_l": 9.9
+      },
+      "Clavulanic acid": {
+        "canonical_smiles": "O=C(O)[C@@H]1/C(=C/CO)O[C@@H]2CC(=O)N12",
+        "logp": -1.096,
+        "tpsa": 87.07,
+        "bbb_permeability": 0.4985,
+        "fup": 0.85,
+        "vdss_l_per_kg": 0.14,
+        "ivive_vdss_l": 9.8
+      },
+      "Valsartan": {
+        "canonical_smiles": "CCCCC(=O)N(Cc1ccc(-c2ccccc2-c2nnn[nH]2)cc1)[C@H](C(=O)O)C(C)C",
+        "logp": 4.162,
+        "tpsa": 112.07,
+        "bbb_permeability": 0.436,
+        "fup": 0.016,
+        "vdss_l_per_kg": 0.38,
+        "ivive_vdss_l": 26.6
+      },
+      "Lisinopril": {
+        "canonical_smiles": "NCCCC[C@H](N[C@@H](CCc1ccccc1)C(=O)O)C(=O)N1CCC[C@H]1C(=O)O",
+        "logp": 1.235,
+        "tpsa": 132.96,
+        "bbb_permeability": 0.1752,
+        "fup": 0.1359,
+        "vdss_l_per_kg": 0.2141,
+        "ivive_vdss_l": 14.99
+      },
+      "Aspirin": {
+        "canonical_smiles": "CC(=O)Oc1ccccc1C(=O)O",
+        "logp": 1.31,
+        "tpsa": 63.6,
+        "bbb_permeability": 0.57,
+        "fup": 0.129,
+        "vdss_l_per_kg": 0.2186,
+        "ivive_vdss_l": 15.3
+      },
+      "Atorvastatin": {
+        "canonical_smiles": "CC(C)c1c(C(=O)Nc2ccccc2)c(-c2ccccc2)c(-c2ccc(F)cc2)n1CC[C@@H](O)C[C@@H](O)CC(=O)O",
+        "logp": 6.314,
+        "tpsa": 111.79,
+        "bbb_permeability": 0.05,
+        "fup": 0.0051,
+        "vdss_l_per_kg": 0.38,
+        "ivive_vdss_l": 26.6
+      },
+      "Indomethacin": {
+        "canonical_smiles": "COc1ccc2c(c1)c(CC(=O)O)c(C)n2C(=O)c1ccc(Cl)cc1",
+        "logp": 3.927,
+        "tpsa": 68.53,
+        "bbb_permeability": 0.57,
+        "fup": 0.0204,
+        "vdss_l_per_kg": 0.3756,
+        "ivive_vdss_l": 26.29
+      }
+    }
+  },
+  "regimens": [
+    {
+      "id": "naproxen_acetaminophen",
+      "name": "(S)-Naproxen 275 mg + Acetaminophen 500 mg",
+      "clinical_tier": "safe_standard_of_care",
+      "expected_primary_organs": [
+        "organ-gi",
+        "organ-liver",
+        "organ-kidney"
+      ],
+      "clinically_unlikely_organs": [
+        "organ-lungs",
+        "organ-brain",
+        "organ-heart"
+      ],
+      "top1_organ": "organ-gi",
+      "top2_organs": [
+        "organ-gi",
+        "organ-liver"
+      ],
+      "expected_in_top1": true,
+      "expected_in_top2": true,
+      "dosed_max_score": 0.7692,
+      "dosed_alert_level": "critical",
+      "nodose_max_score": 0.7141,
+      "organs": {
+        "organ-brain": 0.127,
+        "organ-gi": 0.7692,
+        "organ-heart": 0.0884,
+        "organ-kidney": 0.2736,
+        "organ-liver": 0.759,
+        "organ-lungs": 0.1476
+      },
+      "nodose_organs": {
+        "organ-brain": 0.1209,
+        "organ-gi": 0.7141,
+        "organ-heart": 0.0908,
+        "organ-kidney": 0.2841,
+        "organ-liver": 0.6904,
+        "organ-lungs": 0.1533
+      },
+      "ddi_count": 3,
+      "ddi_types": [
+        "metabolite_shared_pathway_accumulation",
+        "shared_pathway_accumulation",
+        "shared_pathway_accumulation"
+      ],
+      "conflict_count": 0,
+      "induction_count": 0,
+      "metabolite_count": 4,
+      "unlikely_high": []
+    },
+    {
+      "id": "ibuprofen_acetaminophen",
+      "name": "Ibuprofen 400 mg + Acetaminophen 500 mg",
+      "clinical_tier": "safe_standard_of_care",
+      "expected_primary_organs": [
+        "organ-gi",
+        "organ-liver",
+        "organ-kidney"
+      ],
+      "clinically_unlikely_organs": [
+        "organ-lungs",
+        "organ-brain"
+      ],
+      "top1_organ": "organ-gi",
+      "top2_organs": [
+        "organ-gi",
+        "organ-liver"
+      ],
+      "expected_in_top1": true,
+      "expected_in_top2": true,
+      "dosed_max_score": 1.0,
+      "dosed_alert_level": "critical",
+      "nodose_max_score": 0.9484,
+      "organs": {
+        "organ-brain": 0.1399,
+        "organ-gi": 1.0,
+        "organ-heart": 0.1175,
+        "organ-kidney": 0.3642,
+        "organ-liver": 0.6852,
+        "organ-lungs": 0.1994
+      },
+      "nodose_organs": {
+        "organ-brain": 0.1343,
+        "organ-gi": 0.9484,
+        "organ-heart": 0.121,
+        "organ-kidney": 0.379,
+        "organ-liver": 0.5941,
+        "organ-lungs": 0.207
+      },
+      "ddi_count": 2,
+      "ddi_types": [
+        "metabolite_shared_pathway_accumulation",
+        "shared_pathway_accumulation"
+      ],
+      "conflict_count": 0,
+      "induction_count": 0,
+      "metabolite_count": 3,
+      "unlikely_high": []
+    },
+    {
+      "id": "acetaminophen_caffeine",
+      "name": "Acetaminophen 500 mg + Caffeine 65 mg",
+      "clinical_tier": "safe_standard_of_care",
+      "expected_primary_organs": [
+        "organ-liver"
+      ],
+      "clinically_unlikely_organs": [
+        "organ-lungs",
+        "organ-kidney",
+        "organ-gi",
+        "organ-heart"
+      ],
+      "top1_organ": "organ-liver",
+      "top2_organs": [
+        "organ-gi",
+        "organ-liver"
+      ],
+      "expected_in_top1": true,
+      "expected_in_top2": true,
+      "dosed_max_score": 0.8491,
+      "dosed_alert_level": "critical",
+      "nodose_max_score": 0.7837,
+      "organs": {
+        "organ-brain": 0.0932,
+        "organ-gi": 0.2456,
+        "organ-heart": 0.0344,
+        "organ-kidney": 0.0949,
+        "organ-liver": 0.8491,
+        "organ-lungs": 0.0508
+      },
+      "nodose_organs": {
+        "organ-brain": 0.0833,
+        "organ-gi": 0.2122,
+        "organ-heart": 0.0308,
+        "organ-kidney": 0.085,
+        "organ-liver": 0.7837,
+        "organ-lungs": 0.0453
+      },
+      "ddi_count": 2,
+      "ddi_types": [
+        "biotransformation_conflict",
+        "metabolite_biotransformation_conflict"
+      ],
+      "conflict_count": 2,
+      "induction_count": 0,
+      "metabolite_count": 3,
+      "unlikely_high": []
+    },
+    {
+      "id": "amoxicillin_clavulanate",
+      "name": "Amoxicillin 500 mg + Clavulanic acid 125 mg",
+      "clinical_tier": "safe_standard_of_care",
+      "expected_primary_organs": [
+        "organ-gi",
+        "organ-liver"
+      ],
+      "clinically_unlikely_organs": [
+        "organ-lungs",
+        "organ-brain",
+        "organ-heart"
+      ],
+      "top1_organ": "organ-liver",
+      "top2_organs": [
+        "organ-gi",
+        "organ-liver"
+      ],
+      "expected_in_top1": true,
+      "expected_in_top2": true,
+      "dosed_max_score": 0.2171,
+      "dosed_alert_level": "low",
+      "nodose_max_score": 0.1886,
+      "organs": {
+        "organ-brain": 0.0555,
+        "organ-gi": 0.1374,
+        "organ-heart": 0.0149,
+        "organ-kidney": 0.0861,
+        "organ-liver": 0.2171,
+        "organ-lungs": 0.0419
+      },
+      "nodose_organs": {
+        "organ-brain": 0.0499,
+        "organ-gi": 0.128,
+        "organ-heart": 0.0129,
+        "organ-kidney": 0.074,
+        "organ-liver": 0.1886,
+        "organ-lungs": 0.036
+      },
+      "ddi_count": 0,
+      "ddi_types": [],
+      "conflict_count": 0,
+      "induction_count": 0,
+      "metabolite_count": 2,
+      "unlikely_high": []
+    },
+    {
+      "id": "metformin_sitagliptin",
+      "name": "Metformin 500 mg + Sitagliptin 50 mg",
+      "clinical_tier": "safe_standard_of_care",
+      "expected_primary_organs": [
+        "organ-gi",
+        "organ-kidney"
+      ],
+      "clinically_unlikely_organs": [
+        "organ-lungs",
+        "organ-brain",
+        "organ-heart",
+        "organ-liver"
+      ],
+      "top1_organ": "organ-brain",
+      "top2_organs": [
+        "organ-brain",
+        "organ-gi"
+      ],
+      "expected_in_top1": false,
+      "expected_in_top2": true,
+      "dosed_max_score": 0.0,
+      "dosed_alert_level": "low",
+      "nodose_max_score": 0.0,
+      "organs": {
+        "organ-brain": 0.0,
+        "organ-gi": 0.0,
+        "organ-heart": 0.0,
+        "organ-kidney": 0.0,
+        "organ-liver": 0.0,
+        "organ-lungs": 0.0
+      },
+      "nodose_organs": {
+        "organ-brain": 0.0,
+        "organ-gi": 0.0,
+        "organ-heart": 0.0,
+        "organ-kidney": 0.0,
+        "organ-liver": 0.0,
+        "organ-lungs": 0.0
+      },
+      "ddi_count": 0,
+      "ddi_types": [],
+      "conflict_count": 0,
+      "induction_count": 0,
+      "metabolite_count": 1,
+      "unlikely_high": []
+    },
+    {
+      "id": "amlodipine_valsartan",
+      "name": "Amlodipine 5 mg + Valsartan 160 mg",
+      "clinical_tier": "safe_standard_of_care",
+      "expected_primary_organs": [
+        "organ-kidney",
+        "organ-heart"
+      ],
+      "clinically_unlikely_organs": [
+        "organ-lungs",
+        "organ-brain",
+        "organ-gi"
+      ],
+      "top1_organ": "organ-liver",
+      "top2_organs": [
+        "organ-gi",
+        "organ-liver"
+      ],
+      "expected_in_top1": false,
+      "expected_in_top2": false,
+      "dosed_max_score": 0.6698,
+      "dosed_alert_level": "high",
+      "nodose_max_score": 0.7767,
+      "organs": {
+        "organ-brain": 0.0108,
+        "organ-gi": 0.5779,
+        "organ-heart": 0.0116,
+        "organ-kidney": 0.0434,
+        "organ-liver": 0.6698,
+        "organ-lungs": 0.0214
+      },
+      "nodose_organs": {
+        "organ-brain": 0.0159,
+        "organ-gi": 0.6456,
+        "organ-heart": 0.0172,
+        "organ-kidney": 0.0641,
+        "organ-liver": 0.7767,
+        "organ-lungs": 0.0315
+      },
+      "ddi_count": 1,
+      "ddi_types": [
+        "shared_pathway_accumulation"
+      ],
+      "conflict_count": 0,
+      "induction_count": 0,
+      "metabolite_count": 2,
+      "unlikely_high": [
+        {
+          "organ_id": "organ-gi",
+          "score": 0.5779,
+          "top_drivers": [
+            {
+              "enzyme": "DIRECT_ELECTROPHILE",
+              "rule": "reactive_metabolite_bioactivation",
+              "contribution": 0.1534,
+              "compounds": [
+                "Amlodipine"
+              ],
+              "ad_tier": "n/a"
+            },
+            {
+              "enzyme": "CYP3A4",
+              "rule": "single_compound_enzyme_perturbation",
+              "contribution": 0.1431,
+              "compounds": [
+                "Amlodipine"
+              ],
+              "ad_tier": "borderline_extrapolation"
+            },
+            {
+              "enzyme": "COX-1",
+              "rule": "single_compound_enzyme_perturbation",
+              "contribution": 0.1396,
+              "compounds": [
+                "Amlodipine"
+              ],
+              "ad_tier": "borderline_extrapolation"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "losartan_hctz",
+      "name": "Losartan 50 mg + Hydrochlorothiazide 12.5 mg",
+      "clinical_tier": "safe_standard_of_care",
+      "expected_primary_organs": [
+        "organ-kidney"
+      ],
+      "clinically_unlikely_organs": [
+        "organ-lungs",
+        "organ-brain",
+        "organ-gi",
+        "organ-heart"
+      ],
+      "top1_organ": "organ-liver",
+      "top2_organs": [
+        "organ-gi",
+        "organ-liver"
+      ],
+      "expected_in_top1": false,
+      "expected_in_top2": false,
+      "dosed_max_score": 0.6627,
+      "dosed_alert_level": "high",
+      "nodose_max_score": 0.7268,
+      "organs": {
+        "organ-brain": 0.0866,
+        "organ-gi": 0.0982,
+        "organ-heart": 0.0021,
+        "organ-kidney": 0.0056,
+        "organ-liver": 0.6627,
+        "organ-lungs": 0.0039
+      },
+      "nodose_organs": {
+        "organ-brain": 0.1274,
+        "organ-gi": 0.1041,
+        "organ-heart": 0.0031,
+        "organ-kidney": 0.0082,
+        "organ-liver": 0.7268,
+        "organ-lungs": 0.0057
+      },
+      "ddi_count": 0,
+      "ddi_types": [],
+      "conflict_count": 0,
+      "induction_count": 0,
+      "metabolite_count": 1,
+      "unlikely_high": []
+    },
+    {
+      "id": "tmp_smx",
+      "name": "Sulfamethoxazole 800 mg + Trimethoprim 160 mg",
+      "clinical_tier": "safe_standard_of_care",
+      "expected_primary_organs": [
+        "organ-liver",
+        "organ-kidney"
+      ],
+      "clinically_unlikely_organs": [
+        "organ-lungs",
+        "organ-heart"
+      ],
+      "top1_organ": "organ-liver",
+      "top2_organs": [
+        "organ-kidney",
+        "organ-liver"
+      ],
+      "expected_in_top1": true,
+      "expected_in_top2": true,
+      "dosed_max_score": 0.441,
+      "dosed_alert_level": "moderate",
+      "nodose_max_score": 0.3556,
+      "organs": {
+        "organ-brain": 0.0408,
+        "organ-gi": 0.0859,
+        "organ-heart": 0.0178,
+        "organ-kidney": 0.1781,
+        "organ-liver": 0.441,
+        "organ-lungs": 0.0227
+      },
+      "nodose_organs": {
+        "organ-brain": 0.0407,
+        "organ-gi": 0.082,
+        "organ-heart": 0.0176,
+        "organ-kidney": 0.1622,
+        "organ-liver": 0.3556,
+        "organ-lungs": 0.0225
+      },
+      "ddi_count": 1,
+      "ddi_types": [
+        "shared_pathway_accumulation"
+      ],
+      "conflict_count": 0,
+      "induction_count": 0,
+      "metabolite_count": 2,
+      "unlikely_high": []
+    },
+    {
+      "id": "lisinopril_hctz",
+      "name": "Lisinopril 20 mg + Hydrochlorothiazide 25 mg",
+      "clinical_tier": "moderate_targeted_caution",
+      "expected_primary_organs": [
+        "organ-kidney"
+      ],
+      "clinically_unlikely_organs": [
+        "organ-brain",
+        "organ-liver"
+      ],
+      "top1_organ": "organ-kidney",
+      "top2_organs": [
+        "organ-kidney",
+        "organ-lungs"
+      ],
+      "expected_in_top1": true,
+      "expected_in_top2": true,
+      "dosed_max_score": 0.4528,
+      "dosed_alert_level": "moderate",
+      "nodose_max_score": 0.5841,
+      "organs": {
+        "organ-brain": 0.0052,
+        "organ-gi": 0.1207,
+        "organ-heart": 0.0725,
+        "organ-kidney": 0.4528,
+        "organ-liver": 0.0126,
+        "organ-lungs": 0.2236
+      },
+      "nodose_organs": {
+        "organ-brain": 0.0067,
+        "organ-gi": 0.1374,
+        "organ-heart": 0.0935,
+        "organ-kidney": 0.5841,
+        "organ-liver": 0.0154,
+        "organ-lungs": 0.2884
+      },
+      "ddi_count": 0,
+      "ddi_types": [],
+      "conflict_count": 0,
+      "induction_count": 0,
+      "metabolite_count": 0,
+      "unlikely_high": []
+    },
+    {
+      "id": "aspirin_clopidogrel",
+      "name": "Aspirin 81 mg + Clopidogrel 75 mg",
+      "clinical_tier": "moderate_targeted_caution",
+      "expected_primary_organs": [
+        "organ-gi",
+        "organ-liver"
+      ],
+      "clinically_unlikely_organs": [
+        "organ-lungs",
+        "organ-brain",
+        "organ-heart"
+      ],
+      "top1_organ": "organ-gi",
+      "top2_organs": [
+        "organ-gi",
+        "organ-liver"
+      ],
+      "expected_in_top1": true,
+      "expected_in_top2": true,
+      "dosed_max_score": 0.9774,
+      "dosed_alert_level": "critical",
+      "nodose_max_score": 0.9619,
+      "organs": {
+        "organ-brain": 0.2741,
+        "organ-gi": 0.9774,
+        "organ-heart": 0.1928,
+        "organ-kidney": 0.3684,
+        "organ-liver": 0.5483,
+        "organ-lungs": 0.2587
+      },
+      "nodose_organs": {
+        "organ-brain": 0.2958,
+        "organ-gi": 0.9619,
+        "organ-heart": 0.2086,
+        "organ-kidney": 0.3996,
+        "organ-liver": 0.5717,
+        "organ-lungs": 0.2797
+      },
+      "ddi_count": 1,
+      "ddi_types": [
+        "shared_pathway_accumulation"
+      ],
+      "conflict_count": 0,
+      "induction_count": 0,
+      "metabolite_count": 2,
+      "unlikely_high": []
+    },
+    {
+      "id": "atorvastatin_ezetimibe",
+      "name": "Atorvastatin 40 mg + Ezetimibe 10 mg",
+      "clinical_tier": "moderate_targeted_caution",
+      "expected_primary_organs": [
+        "organ-liver",
+        "organ-gi"
+      ],
+      "clinically_unlikely_organs": [
+        "organ-lungs",
+        "organ-brain",
+        "organ-heart"
+      ],
+      "top1_organ": "organ-gi",
+      "top2_organs": [
+        "organ-gi",
+        "organ-liver"
+      ],
+      "expected_in_top1": true,
+      "expected_in_top2": true,
+      "dosed_max_score": 0.3879,
+      "dosed_alert_level": "moderate",
+      "nodose_max_score": 0.4813,
+      "organs": {
+        "organ-brain": 0.0394,
+        "organ-gi": 0.3879,
+        "organ-heart": 0.051,
+        "organ-kidney": 0.0687,
+        "organ-liver": 0.3225,
+        "organ-lungs": 0.092
+      },
+      "nodose_organs": {
+        "organ-brain": 0.0653,
+        "organ-gi": 0.4306,
+        "organ-heart": 0.084,
+        "organ-kidney": 0.1125,
+        "organ-liver": 0.4813,
+        "organ-lungs": 0.1497
+      },
+      "ddi_count": 2,
+      "ddi_types": [
+        "shared_pathway_accumulation",
+        "shared_pathway_accumulation"
+      ],
+      "conflict_count": 0,
+      "induction_count": 0,
+      "metabolite_count": 2,
+      "unlikely_high": []
+    },
+    {
+      "id": "codeine_acetaminophen",
+      "name": "Codeine 30 mg + Acetaminophen 500 mg",
+      "clinical_tier": "moderate_targeted_caution",
+      "expected_primary_organs": [
+        "organ-brain",
+        "organ-liver",
+        "organ-lungs"
+      ],
+      "clinically_unlikely_organs": [
+        "organ-heart"
+      ],
+      "top1_organ": "organ-liver",
+      "top2_organs": [
+        "organ-gi",
+        "organ-liver"
+      ],
+      "expected_in_top1": true,
+      "expected_in_top2": true,
+      "dosed_max_score": 0.7679,
+      "dosed_alert_level": "critical",
+      "nodose_max_score": 0.7069,
+      "organs": {
+        "organ-brain": 0.1856,
+        "organ-gi": 0.4553,
+        "organ-heart": 0.0613,
+        "organ-kidney": 0.1555,
+        "organ-liver": 0.7679,
+        "organ-lungs": 0.1326
+      },
+      "nodose_organs": {
+        "organ-brain": 0.189,
+        "organ-gi": 0.4328,
+        "organ-heart": 0.06,
+        "organ-kidney": 0.148,
+        "organ-liver": 0.7069,
+        "organ-lungs": 0.1366
+      },
+      "ddi_count": 2,
+      "ddi_types": [
+        "metabolite_shared_pathway_accumulation",
+        "shared_pathway_accumulation"
+      ],
+      "conflict_count": 0,
+      "induction_count": 0,
+      "metabolite_count": 6,
+      "unlikely_high": []
+    },
+    {
+      "id": "ibuprofen_lisinopril",
+      "name": "Ibuprofen 400 mg + Lisinopril 20 mg",
+      "clinical_tier": "moderate_targeted_caution",
+      "expected_primary_organs": [
+        "organ-kidney",
+        "organ-gi"
+      ],
+      "clinically_unlikely_organs": [
+        "organ-lungs",
+        "organ-brain"
+      ],
+      "top1_organ": "organ-gi",
+      "top2_organs": [
+        "organ-gi",
+        "organ-kidney"
+      ],
+      "expected_in_top1": true,
+      "expected_in_top2": true,
+      "dosed_max_score": 1.0,
+      "dosed_alert_level": "critical",
+      "nodose_max_score": 0.931,
+      "organs": {
+        "organ-brain": 0.0453,
+        "organ-gi": 1.0,
+        "organ-heart": 0.1386,
+        "organ-kidney": 0.5901,
+        "organ-liver": 0.0483,
+        "organ-lungs": 0.3255
+      },
+      "nodose_organs": {
+        "organ-brain": 0.0509,
+        "organ-gi": 0.931,
+        "organ-heart": 0.1648,
+        "organ-kidney": 0.6993,
+        "organ-liver": 0.0521,
+        "organ-lungs": 0.3914
+      },
+      "ddi_count": 0,
+      "ddi_types": [],
+      "conflict_count": 0,
+      "induction_count": 0,
+      "metabolite_count": 0,
+      "unlikely_high": []
+    },
+    {
+      "id": "ketoconazole_midazolam",
+      "name": "Ketoconazole 400 mg + Midazolam 7.5 mg",
+      "clinical_tier": "high_risk_contraindicated",
+      "expected_primary_organs": [
+        "organ-liver",
+        "organ-gi",
+        "organ-brain"
+      ],
+      "clinically_unlikely_organs": [
+        "organ-kidney"
+      ],
+      "top1_organ": "organ-liver",
+      "top2_organs": [
+        "organ-gi",
+        "organ-liver"
+      ],
+      "expected_in_top1": true,
+      "expected_in_top2": true,
+      "dosed_max_score": 0.9211,
+      "dosed_alert_level": "critical",
+      "nodose_max_score": 0.9449,
+      "organs": {
+        "organ-brain": 0.1625,
+        "organ-gi": 0.9036,
+        "organ-heart": 0.2556,
+        "organ-kidney": 0.1445,
+        "organ-liver": 0.9211,
+        "organ-lungs": 0.2089
+      },
+      "nodose_organs": {
+        "organ-brain": 0.2182,
+        "organ-gi": 0.9162,
+        "organ-heart": 0.3444,
+        "organ-kidney": 0.1994,
+        "organ-liver": 0.9449,
+        "organ-lungs": 0.2848
+      },
+      "ddi_count": 7,
+      "ddi_types": [
+        "biotransformation_conflict",
+        "biotransformation_conflict",
+        "metabolite_shared_pathway_accumulation",
+        "shared_pathway_accumulation",
+        "shared_pathway_accumulation",
+        "shared_pathway_accumulation",
+        "shared_pathway_accumulation"
+      ],
+      "conflict_count": 2,
+      "induction_count": 0,
+      "metabolite_count": 1,
+      "unlikely_high": []
+    },
+    {
+      "id": "rifampicin_acetaminophen",
+      "name": "Rifampicin 600 mg + Acetaminophen 1000 mg",
+      "clinical_tier": "high_risk_contraindicated",
+      "expected_primary_organs": [
+        "organ-liver"
+      ],
+      "clinically_unlikely_organs": [
+        "organ-brain"
+      ],
+      "top1_organ": "organ-liver",
+      "top2_organs": [
+        "organ-gi",
+        "organ-liver"
+      ],
+      "expected_in_top1": true,
+      "expected_in_top2": true,
+      "dosed_max_score": 0.9106,
+      "dosed_alert_level": "critical",
+      "nodose_max_score": 0.8993,
+      "organs": {
+        "organ-brain": 0.1079,
+        "organ-gi": 0.3676,
+        "organ-heart": 0.0738,
+        "organ-kidney": 0.1478,
+        "organ-liver": 0.9106,
+        "organ-lungs": 0.1165
+      },
+      "nodose_organs": {
+        "organ-brain": 0.1003,
+        "organ-gi": 0.3366,
+        "organ-heart": 0.0896,
+        "organ-kidney": 0.1614,
+        "organ-liver": 0.8993,
+        "organ-lungs": 0.1431
+      },
+      "ddi_count": 1,
+      "ddi_types": [
+        "metabolite_bioactivation_induction_synergy"
+      ],
+      "conflict_count": 0,
+      "induction_count": 1,
+      "metabolite_count": 8,
+      "unlikely_high": []
+    },
+    {
+      "id": "clarithromycin_simvastatin",
+      "name": "Clarithromycin 500 mg + Simvastatin 40 mg",
+      "clinical_tier": "high_risk_contraindicated",
+      "expected_primary_organs": [
+        "organ-liver",
+        "organ-kidney"
+      ],
+      "clinically_unlikely_organs": [
+        "organ-brain"
+      ],
+      "top1_organ": "organ-liver",
+      "top2_organs": [
+        "organ-gi",
+        "organ-liver"
+      ],
+      "expected_in_top1": true,
+      "expected_in_top2": true,
+      "dosed_max_score": 0.8276,
+      "dosed_alert_level": "critical",
+      "nodose_max_score": 0.8523,
+      "organs": {
+        "organ-brain": 0.002,
+        "organ-gi": 0.6011,
+        "organ-heart": 0.0024,
+        "organ-kidney": 0.0018,
+        "organ-liver": 0.8276,
+        "organ-lungs": 0.0378
+      },
+      "nodose_organs": {
+        "organ-brain": 0.0032,
+        "organ-gi": 0.6169,
+        "organ-heart": 0.0038,
+        "organ-kidney": 0.0028,
+        "organ-liver": 0.8523,
+        "organ-lungs": 0.0592
+      },
+      "ddi_count": 1,
+      "ddi_types": [
+        "biotransformation_conflict"
+      ],
+      "conflict_count": 1,
+      "induction_count": 0,
+      "metabolite_count": 6,
+      "unlikely_high": []
+    },
+    {
+      "id": "fluoxetine_tramadol",
+      "name": "Fluoxetine 40 mg + Tramadol 100 mg",
+      "clinical_tier": "high_risk_contraindicated",
+      "expected_primary_organs": [
+        "organ-brain",
+        "organ-liver"
+      ],
+      "clinically_unlikely_organs": [
+        "organ-kidney"
+      ],
+      "top1_organ": "organ-liver",
+      "top2_organs": [
+        "organ-gi",
+        "organ-liver"
+      ],
+      "expected_in_top1": true,
+      "expected_in_top2": true,
+      "dosed_max_score": 0.6684,
+      "dosed_alert_level": "high",
+      "nodose_max_score": 0.7051,
+      "organs": {
+        "organ-brain": 0.2459,
+        "organ-gi": 0.5469,
+        "organ-heart": 0.0828,
+        "organ-kidney": 0.0799,
+        "organ-liver": 0.6684,
+        "organ-lungs": 0.1051
+      },
+      "nodose_organs": {
+        "organ-brain": 0.3021,
+        "organ-gi": 0.5568,
+        "organ-heart": 0.1083,
+        "organ-kidney": 0.1065,
+        "organ-liver": 0.7051,
+        "organ-lungs": 0.1385
+      },
+      "ddi_count": 3,
+      "ddi_types": [
+        "biotransformation_conflict",
+        "shared_pathway_accumulation",
+        "shared_pathway_accumulation"
+      ],
+      "conflict_count": 1,
+      "induction_count": 0,
+      "metabolite_count": 3,
+      "unlikely_high": []
+    },
+    {
+      "id": "dronedarone_digoxin",
+      "name": "Dronedarone 400 mg + Digoxin 0.25 mg",
+      "clinical_tier": "high_risk_contraindicated",
+      "expected_primary_organs": [
+        "organ-heart",
+        "organ-gi",
+        "organ-liver"
+      ],
+      "clinically_unlikely_organs": [
+        "organ-brain"
+      ],
+      "top1_organ": "organ-liver",
+      "top2_organs": [
+        "organ-heart",
+        "organ-liver"
+      ],
+      "expected_in_top1": true,
+      "expected_in_top2": true,
+      "dosed_max_score": 0.6849,
+      "dosed_alert_level": "high",
+      "nodose_max_score": 0.7769,
+      "organs": {
+        "organ-brain": 0.126,
+        "organ-gi": 0.3764,
+        "organ-heart": 0.3945,
+        "organ-kidney": 0.1305,
+        "organ-liver": 0.6849,
+        "organ-lungs": 0.2525
+      },
+      "nodose_organs": {
+        "organ-brain": 0.1792,
+        "organ-gi": 0.4067,
+        "organ-heart": 0.5414,
+        "organ-kidney": 0.1992,
+        "organ-liver": 0.7769,
+        "organ-lungs": 0.3519
+      },
+      "ddi_count": 2,
+      "ddi_types": [
+        "biotransformation_conflict",
+        "shared_pathway_accumulation"
+      ],
+      "conflict_count": 1,
+      "induction_count": 0,
+      "metabolite_count": 3,
+      "unlikely_high": []
+    },
+    {
+      "id": "aspirin_indomethacin",
+      "name": "Aspirin 325 mg + Indomethacin 50 mg",
+      "clinical_tier": "high_risk_contraindicated",
+      "expected_primary_organs": [
+        "organ-gi",
+        "organ-kidney"
+      ],
+      "clinically_unlikely_organs": [
+        "organ-lungs",
+        "organ-brain"
+      ],
+      "top1_organ": "organ-gi",
+      "top2_organs": [
+        "organ-gi",
+        "organ-kidney"
+      ],
+      "expected_in_top1": true,
+      "expected_in_top2": true,
+      "dosed_max_score": 1.0,
+      "dosed_alert_level": "critical",
+      "nodose_max_score": 0.9962,
+      "organs": {
+        "organ-brain": 0.3348,
+        "organ-gi": 1.0,
+        "organ-heart": 0.2852,
+        "organ-kidney": 0.5106,
+        "organ-liver": 0.1243,
+        "organ-lungs": 0.3865
+      },
+      "nodose_organs": {
+        "organ-brain": 0.3485,
+        "organ-gi": 0.9962,
+        "organ-heart": 0.3204,
+        "organ-kidney": 0.5646,
+        "organ-liver": 0.1463,
+        "organ-lungs": 0.4365
+      },
+      "ddi_count": 1,
+      "ddi_types": [
+        "shared_pathway_accumulation"
+      ],
+      "conflict_count": 0,
+      "induction_count": 0,
+      "metabolite_count": 2,
+      "unlikely_high": []
+    },
+    {
+      "id": "isoniazid_rifampicin_pyrazinamide",
+      "name": "Isoniazid 300 mg + Rifampicin 600 mg + Pyrazinamide 1500 mg",
+      "clinical_tier": "high_risk_contraindicated",
+      "expected_primary_organs": [
+        "organ-liver"
+      ],
+      "clinically_unlikely_organs": [
+        "organ-heart"
+      ],
+      "top1_organ": "organ-liver",
+      "top2_organs": [
+        "organ-gi",
+        "organ-liver"
+      ],
+      "expected_in_top1": true,
+      "expected_in_top2": true,
+      "dosed_max_score": 0.9043,
+      "dosed_alert_level": "critical",
+      "nodose_max_score": 0.8996,
+      "organs": {
+        "organ-brain": 0.1365,
+        "organ-gi": 0.3136,
+        "organ-heart": 0.0568,
+        "organ-kidney": 0.1338,
+        "organ-liver": 0.9043,
+        "organ-lungs": 0.141
+      },
+      "nodose_organs": {
+        "organ-brain": 0.1226,
+        "organ-gi": 0.2973,
+        "organ-heart": 0.0752,
+        "organ-kidney": 0.1507,
+        "organ-liver": 0.8996,
+        "organ-lungs": 0.1745
+      },
+      "ddi_count": 6,
+      "ddi_types": [
+        "metabolite_bioactivation_induction_synergy",
+        "metabolite_bioactivation_induction_synergy",
+        "metabolite_bioactivation_induction_synergy",
+        "metabolite_bioactivation_induction_synergy",
+        "metabolite_bioactivation_induction_synergy",
+        "metabolite_bioactivation_induction_synergy"
+      ],
+      "conflict_count": 0,
+      "induction_count": 6,
+      "metabolite_count": 5,
+      "unlikely_high": []
+    },
+    {
+      "id": "atazanavir_acetaminophen",
+      "name": "Atazanavir 300 mg + Acetaminophen 1000 mg",
+      "clinical_tier": "high_risk_contraindicated",
+      "expected_primary_organs": [
+        "organ-liver"
+      ],
+      "clinically_unlikely_organs": [
+        "organ-lungs",
+        "organ-brain"
+      ],
+      "top1_organ": "organ-liver",
+      "top2_organs": [
+        "organ-gi",
+        "organ-liver"
+      ],
+      "expected_in_top1": true,
+      "expected_in_top2": true,
+      "dosed_max_score": 0.8929,
+      "dosed_alert_level": "critical",
+      "nodose_max_score": 0.8453,
+      "organs": {
+        "organ-brain": 0.1079,
+        "organ-gi": 0.47,
+        "organ-heart": 0.0741,
+        "organ-kidney": 0.2236,
+        "organ-liver": 0.8929,
+        "organ-lungs": 0.125
+      },
+      "nodose_organs": {
+        "organ-brain": 0.0954,
+        "organ-gi": 0.4295,
+        "organ-heart": 0.0785,
+        "organ-kidney": 0.2421,
+        "organ-liver": 0.8453,
+        "organ-lungs": 0.1359
+      },
+      "ddi_count": 7,
+      "ddi_types": [
+        "metabolite_shared_pathway_accumulation",
+        "metabolite_shared_pathway_accumulation",
+        "metabolite_shared_pathway_accumulation",
+        "metabolite_shared_pathway_accumulation",
+        "phase2_conjugation_impairment",
+        "phase2_conjugation_impairment",
+        "shared_pathway_accumulation"
+      ],
+      "conflict_count": 0,
+      "induction_count": 0,
+      "metabolite_count": 5,
+      "unlikely_high": []
+    },
+    {
+      "id": "fluvoxamine_theophylline",
+      "name": "Fluvoxamine 100 mg + Theophylline 300 mg",
+      "clinical_tier": "high_risk_contraindicated",
+      "expected_primary_organs": [
+        "organ-liver",
+        "organ-brain",
+        "organ-heart"
+      ],
+      "clinically_unlikely_organs": [
+        "organ-kidney"
+      ],
+      "top1_organ": "organ-liver",
+      "top2_organs": [
+        "organ-gi",
+        "organ-liver"
+      ],
+      "expected_in_top1": true,
+      "expected_in_top2": true,
+      "dosed_max_score": 0.8149,
+      "dosed_alert_level": "critical",
+      "nodose_max_score": 0.7772,
+      "organs": {
+        "organ-brain": 0.0074,
+        "organ-gi": 0.1146,
+        "organ-heart": 0.0081,
+        "organ-kidney": 0.0281,
+        "organ-liver": 0.8149,
+        "organ-lungs": 0.0149
+      },
+      "nodose_organs": {
+        "organ-brain": 0.0088,
+        "organ-gi": 0.1135,
+        "organ-heart": 0.0097,
+        "organ-kidney": 0.0335,
+        "organ-liver": 0.7772,
+        "organ-lungs": 0.0179
+      },
+      "ddi_count": 1,
+      "ddi_types": [
+        "biotransformation_conflict"
+      ],
+      "conflict_count": 1,
+      "induction_count": 0,
+      "metabolite_count": 0,
+      "unlikely_high": []
+    }
+  ]
+}

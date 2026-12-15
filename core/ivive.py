@@ -14,8 +14,8 @@ STANDARD_BODY_WEIGHT_KG = 70.0
 HEPATIC_BLOOD_FLOW_L_PER_H = 97.0  # FDA 2020 Clinical DDI Guidance standard adult Q_H
 DEFAULT_KA_PER_H = 6.0  # 0.1 min^-1 conservative static absorption rate constant
 DEFAULT_GI_FLUID_VOL_L = 0.25  # USP/FDA 250 mL standard dosing volume
-REFERENCE_UNBOUND_UM = 2.0
-REFERENCE_GUT_LUMEN_UM = 250.0
+REFERENCE_UNBOUND_UM = 10.0
+REFERENCE_GUT_LUMEN_UM = 1000.0
 REFERENCE_DOSE_MG = 100.0
 SUPPORTED_ROUTES: tuple[str, ...] = ("oral", "iv")
 
@@ -45,9 +45,15 @@ def normalize_route(route: str | None) -> str:
     raise ValueError(f"Unsupported administration route {route!r}. Choose from: {SUPPORTED_ROUTES}.")
 
 
-def _conc_to_scale(conc_um: float, ref_um: float, low: float = 0.55, high: float = 1.45) -> float:
+def _conc_to_scale(
+    conc_um: float,
+    ref_um: float,
+    low: float = 0.60,
+    high: float = 1.30,
+    slope: float = 0.16,
+) -> float:
     ratio = max(1e-4, conc_um) / max(1e-6, ref_um)
-    return round(_clamp(1.0 + 0.22 * math.log10(ratio), low, high), 4)
+    return round(_clamp(1.0 + slope * math.log10(ratio), low, high), 4)
 
 
 @dataclass(frozen=True)
@@ -203,19 +209,19 @@ def estimate_ivive_exposure(
         portal_component_um = (fa * DEFAULT_KA_PER_H * dose_umol) / HEPATIC_BLOOD_FLOW_L_PER_H
         portal_inlet_unbound_um = fup * (cmax_total_um + portal_component_um)
         gut_lumen_um = (dose_umol * fa) / DEFAULT_GI_FLUID_VOL_L
-        gi_scale = _conc_to_scale(gut_lumen_um, REFERENCE_GUT_LUMEN_UM, low=0.65, high=1.45)
+        gi_scale = _conc_to_scale(gut_lumen_um, REFERENCE_GUT_LUMEN_UM, low=0.65, high=1.30)
     else:
         portal_inlet_unbound_um = cmax_unbound_um
         # IV bypasses GI lumen bolus; only attenuated serosal/vascular transfer reaches enterocytes.
         gi_scale = round(
-            _clamp(0.75 * _conc_to_scale(cmax_unbound_um, REFERENCE_UNBOUND_UM, 0.60, 1.40), 0.45, 1.15),
+            _clamp(0.75 * _conc_to_scale(cmax_unbound_um, REFERENCE_UNBOUND_UM, 0.60, 1.30), 0.45, 1.10),
             4,
         )
 
-    systemic_scale = _conc_to_scale(cmax_unbound_um, REFERENCE_UNBOUND_UM, low=0.55, high=1.45)
-    hepatic_scale = _conc_to_scale(portal_inlet_unbound_um, REFERENCE_UNBOUND_UM, low=0.55, high=1.45)
+    systemic_scale = _conc_to_scale(cmax_unbound_um, REFERENCE_UNBOUND_UM, low=0.60, high=1.30)
+    hepatic_scale = _conc_to_scale(portal_inlet_unbound_um, REFERENCE_UNBOUND_UM, low=0.60, high=1.30)
     bbb_scale = systemic_scale
-    renal_scale = round(_clamp(systemic_scale * renal_accum, 0.55, 1.50), 4)
+    renal_scale = round(_clamp(systemic_scale * renal_accum, 0.60, 1.35), 4)
 
     # Daily dose DILI burden scaling anchored at 100 mg/day (Lammert et al. 2008 threshold).
     effective_hepatic_dose_mg = dose_val if route_norm == "oral" else dose_val * 0.85

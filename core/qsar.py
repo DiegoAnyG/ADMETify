@@ -66,7 +66,7 @@ def ad_confidence_weight(
     """Compute continuous OECD Principle 3 AD confidence weight in [0.0, 1.0].
 
     Out-of-domain queries receive 0.0, high-confidence queries (>= 0.45) receive
-    1.0, and borderline extrapolation queries interpolate linearly on [0.25, 1.0].
+    1.0, and borderline extrapolation queries scale quadratically on [0.05, 1.0].
     """
     if not in_descriptor_box or max_sim < ad_tanimoto:
         return 0.0
@@ -74,7 +74,7 @@ def ad_confidence_weight(
         return 1.0
     span = max(high_confidence_tanimoto - ad_tanimoto, 1e-6)
     frac = (max_sim - ad_tanimoto) / span
-    return round(0.25 + 0.75 * frac, 4)
+    return round(0.05 + 0.95 * (frac * frac), 4)
 
 DESCRIPTOR_KEYS: tuple[str, ...] = (
     "mw",

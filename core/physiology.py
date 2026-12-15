@@ -163,7 +163,31 @@ TARGET_CLINICAL_HAZARD_WEIGHTS: dict[str, dict[str, float]] = {
         "organ-gi": 0.15,
         "organ-lungs": 0.15,
         "organ-kidney": 0.15,
-    }
+    },
+    "COX-1": {
+        "organ-gi": 1.00,
+        "organ-kidney": 1.00,
+        "organ-heart": 0.40,
+        "organ-liver": 0.25,
+        "organ-lungs": 0.20,
+        "organ-brain": 0.15,
+    },
+    "ACE": {
+        "organ-kidney": 1.00,
+        "organ-heart": 0.60,
+        "organ-lungs": 0.45,
+        "organ-gi": 0.15,
+        "organ-brain": 0.15,
+        "organ-liver": 0.20,
+    },
+    "AChE": {
+        "organ-brain": 1.00,
+        "organ-gi": 0.85,
+        "organ-lungs": 0.75,
+        "organ-heart": 0.70,
+        "organ-kidney": 0.15,
+        "organ-liver": 0.15,
+    },
 }
 
 

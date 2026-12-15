@@ -124,6 +124,14 @@ CASES: list[dict[str, object]] = [
         "options": {},
         "include_ify": True,
     },
+    {
+        "id": "naproxen_racemic_apap",
+        "inputs": [
+            {"name": "Naproxeno", "smiles": "CC(C1=CC2=C(C=C1)C=C(C=C2)OC)C(=O)O", "dose_mg": 275.0, "route": "oral"},
+            {"name": "Paracetamol", "smiles": "CC(=O)NC1=CC=C(C=C1)O", "dose_mg": 500.0, "route": "oral"},
+        ],
+        "options": {},
+    },
 ]
 
 
@@ -167,6 +175,10 @@ def test_python_and_web_wasm_numerical_parity(tmp_path: Path) -> None:
 
         assert web_eval["summary"]["simulated_metabolite_count"] == py_eval["summary"]["simulated_metabolite_count"], cid
         assert web_eval["summary"]["bioactivation_alert_count"] == py_eval["summary"]["bioactivation_alert_count"], cid
+        assert (
+            web_eval["summary"]["unassigned_stereocenter_count"]
+            == py_eval["summary"]["unassigned_stereocenter_count"]
+        ), cid
 
         if case.get("include_ify"):
             ify_path = tmp_path / f"{cid}.ify"

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "admetify"
-version = "1.0.0"
+version = "1.0.1"
 description = "Auditable multi-organ chemical hazard, DDI, metabolism, and IVIVE screening tool."
 readme = "README.md"
 requires-python = ">=3.10"

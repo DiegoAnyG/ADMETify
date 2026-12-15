@@ -96,7 +96,7 @@ function adConfidenceWeight(maxSim, inDescriptorBox, adTanimoto = 0.20, highConf
   if (maxSim >= highConfidenceTanimoto) return 1.0;
   const span = Math.max(highConfidenceTanimoto - adTanimoto, 1e-6);
   const frac = (maxSim - adTanimoto) / span;
-  return roundN(0.25 + 0.75 * frac, 4);
+  return roundN(0.05 + 0.95 * (frac * frac), 4);
 }
 
 export function combineRisks(contributions) {
@@ -199,6 +199,7 @@ export class AdmetifyEngine {
     this._standardCache = new Map();
     this._unchargeRxns = STANDARD_UNCHARGE_SMIRKS.map((s) => rdkit.get_rxn(s));
     this._permChargeQmol = rdkit.get_qmol(bundle.constants.perm_charge_n_smarts);
+    this._acidicGroupQmol = rdkit.get_qmol(bundle.constants.acidic_group_smarts);
     this._opOxonQmol = rdkit.get_qmol(bundle.constants.op_oxon_ache_smarts);
     this._ohPatternQmol = rdkit.get_qmol(bundle.constants.oh_pattern_smarts);
 
@@ -401,6 +402,7 @@ export class AdmetifyEngine {
         const rawDesc = JSON.parse(normMol.get_descriptors());
         const atomMeta = parseAtomMetadata(normMol);
         const permChargeCount = countSubstructMatches(normMol, this._permChargeQmol);
+        const acidicGroupCount = countSubstructMatches(normMol, this._acidicGroupQmol);
         const qedVal = this._computeQed(normMol, rawDesc);
 
         let stereoTags = null;
@@ -411,18 +413,22 @@ export class AdmetifyEngine {
             stereoTags = null;
           }
         }
-        const totalStereo = stereoTags?.CIP_atoms
-          ? stereoTags.CIP_atoms.length
-          : Number(rawDesc.NumAtomStereoCenters || 0);
-        const assignedStereo = stereoTags?.CIP_atoms
-          ? stereoTags.CIP_atoms.filter((entry) => entry[1] === "R" || entry[1] === "S").length
-          : Math.max(0, totalStereo - Number(rawDesc.NumUnspecifiedAtomStereoCenters || 0));
-        const unassignedStereo = stereoTags?.CIP_atoms
-          ? stereoTags.CIP_atoms.filter((entry) => entry[1] === "?").length
-          : Number(rawDesc.NumUnspecifiedAtomStereoCenters || 0);
-        const configurations = stereoTags?.CIP_atoms
-          ? stereoTags.CIP_atoms.map((entry) => `${entry[0]}:${entry[1]}`)
-          : [];
+        const cipAtoms = (stereoTags?.CIP_atoms || []).map(([idx, tag]) => [
+          idx,
+          String(tag).replace(/[()]/g, ""),
+        ]);
+        const totalStereo =
+          cipAtoms.length > 0 ? cipAtoms.length : Number(rawDesc.NumAtomStereoCenters || 0);
+        const assignedStereo =
+          cipAtoms.length > 0
+            ? cipAtoms.filter(([, cfg]) => cfg === "R" || cfg === "S").length
+            : Math.max(0, totalStereo - Number(rawDesc.NumUnspecifiedAtomStereoCenters || 0));
+        const unassignedStereo =
+          cipAtoms.length > 0
+            ? cipAtoms.filter(([, cfg]) => cfg === "?").length
+            : Number(rawDesc.NumUnspecifiedAtomStereoCenters || 0);
+        const configurations =
+          cipAtoms.length > 0 ? cipAtoms.map(([idx, cfg]) => `${idx}:${cfg}`) : [];
 
         const stereochemistry = {
           chiral_centers_total: totalStereo,
@@ -442,6 +448,7 @@ export class AdmetifyEngine {
           heavy_atoms: Math.trunc(Number(rawDesc.NumHeavyAtoms)),
           formal_charge: Math.trunc(atomMeta.formalCharge),
           permanent_charge_atoms: Math.trunc(permChargeCount),
+          acidic_groups: Math.trunc(acidicGroupCount),
           qed: roundN(qedVal, 4),
           fraction_csp3: roundN(rawDesc.FractionCSP3, 4),
           chiral_centers: totalStereo,
@@ -527,13 +534,15 @@ export class AdmetifyEngine {
     const rotb = Number(d.rotatable_bonds);
     const formalCharge = Math.trunc(Number(d.formal_charge ?? 0));
     const permChargeAtoms = Math.trunc(Number(d.permanent_charge_atoms ?? 0));
+    const acidicGroups = Math.trunc(Number(d.acidic_groups ?? 0));
 
     const mwPen = Math.max(0.0, (mw - 420.0) / 250.0);
     const tpsaPen = Math.max(0.0, (tpsa - 90.0) / 90.0);
     const hbdPen = Math.max(0.0, (hbd - 3.0) * 0.18);
     const logpPen = Math.max(0.0, (logp - 4.5) * 0.12) + Math.max(0.0, (-0.5 - logp) * 0.12);
     const chargePen = Math.abs(formalCharge) > 0 || permChargeAtoms > 0 ? 0.72 : 0.0;
-    const bbb = clamp(0.92 - 0.38 * mwPen - 0.45 * tpsaPen - hbdPen - logpPen - chargePen, 0.05, 0.95);
+    const acidPen = acidicGroups > 0 ? 0.35 : 0.0;
+    const bbb = clamp(0.92 - 0.38 * mwPen - 0.45 * tpsaPen - hbdPen - logpPen - chargePen - acidPen, 0.05, 0.95);
 
     const giPen =
       Math.max(0.0, (tpsa - 140.0) / 100.0) * 0.45 +
@@ -556,8 +565,14 @@ export class AdmetifyEngine {
     const hepRisk = clamp(0.15 + 0.55 * lipoRisk * lowTpsaRisk, 0.10, 0.90);
 
     const logpPpb = clamp((logp - 0.5) / 4.5, 0.0, 1.0);
-    const fup = clamp(0.85 - 0.72 * logpPpb - 0.05 * Math.max(0.0, mw - 350.0) / 300.0, 0.01, 0.95);
-    const vdssLKg = clamp(0.25 * 10.0 ** (clamp(logp, -1.0, 4.5) * 0.25), 0.10, 15.0);
+    let fup = clamp(0.85 - 0.72 * logpPpb - 0.05 * Math.max(0.0, mw - 350.0) / 300.0, 0.01, 0.95);
+    if (acidicGroups > 0 && logp > 0.5) {
+      fup = clamp(fup / (1.0 + 3.5 * clamp(logp, 0.0, 5.0)), 0.005, 0.95);
+    }
+    const vdssLKg =
+      acidicGroups > 0
+        ? clamp(0.14 + 0.06 * clamp(logp, 0.0, 4.0), 0.10, 0.65)
+        : clamp(0.25 * 10.0 ** (clamp(logp, -1.0, 4.5) * 0.25), 0.10, 15.0);
     const firstPassExtraction = 0.30 * clamp((logp - 1.5) / 4.0, 0.0, 1.0);
     const oralF = clamp(giAccess * (1.0 - firstPassExtraction), 0.10, 0.95);
 
@@ -644,9 +659,9 @@ export class AdmetifyEngine {
       systemicClearanceAccum = 1.15;
     }
 
-    const concToScale = (concUm, refUm, lo = 0.55, hi = 1.45) => {
+    const concToScale = (concUm, refUm, lo = 0.60, hi = 1.30, slope = 0.16) => {
       const ratio = Math.max(1e-4, concUm) / Math.max(1e-6, refUm);
-      return roundN(clamp(1.0 + 0.22 * Math.log10(ratio), lo, hi), 4);
+      return roundN(clamp(1.0 + slope * Math.log10(ratio), lo, hi), 4);
     };
 
     const doseUmol = (doseVal * 1000.0) / Math.max(mw, 50.0);
@@ -659,16 +674,16 @@ export class AdmetifyEngine {
       const portalComponentUm = (fa * iv.default_ka_per_h * doseUmol) / iv.hepatic_blood_flow_l_per_h;
       portalInletUnboundUm = fup * (cmaxTotalUm + portalComponentUm);
       const gutLumenUm = (doseUmol * fa) / iv.default_gi_fluid_vol_l;
-      giScale = concToScale(gutLumenUm, iv.reference_gut_lumen_um, 0.65, 1.45);
+      giScale = concToScale(gutLumenUm, iv.reference_gut_lumen_um, 0.65, 1.30);
     } else {
       portalInletUnboundUm = cmaxUnboundUm;
-      giScale = roundN(clamp(0.75 * concToScale(cmaxUnboundUm, iv.reference_unbound_um, 0.60, 1.40), 0.45, 1.15), 4);
+      giScale = roundN(clamp(0.75 * concToScale(cmaxUnboundUm, iv.reference_unbound_um, 0.60, 1.30), 0.45, 1.10), 4);
     }
 
-    const systemicScale = concToScale(cmaxUnboundUm, iv.reference_unbound_um, 0.55, 1.45);
-    const hepaticScale = concToScale(portalInletUnboundUm, iv.reference_unbound_um, 0.55, 1.45);
+    const systemicScale = concToScale(cmaxUnboundUm, iv.reference_unbound_um, 0.60, 1.30);
+    const hepaticScale = concToScale(portalInletUnboundUm, iv.reference_unbound_um, 0.60, 1.30);
     const bbbScale = systemicScale;
-    const renalScale = roundN(clamp(systemicScale * renalAccum, 0.55, 1.50), 4);
+    const renalScale = roundN(clamp(systemicScale * renalAccum, 0.60, 1.35), 4);
 
     const effHepaticDose = routeNorm === "oral" ? doseVal : doseVal * 0.85;
     const diliMult = roundN(
@@ -1037,20 +1052,24 @@ export class AdmetifyEngine {
   }
 
   _effectiveEnzymeOrgans(symbol, baseOrgans, state) {
-    const out = { ...baseOrgans };
-    const floors = state.organ_weight_floors?.[symbol] || {};
-    for (const [organId, floorVal] of Object.entries(floors)) {
-      if (Object.prototype.hasOwnProperty.call(out, organId)) {
-        out[organId] = Math.max(Number(out[organId]), Number(floorVal));
+    const clinicalMults = this.bundle.constants.target_clinical_hazard_weights?.[symbol];
+    const floors = state.organ_weight_floors?.[symbol];
+    if (!clinicalMults && !floors) return { ...baseOrgans };
+    const merged = {};
+    const allOids = new Set([
+      ...Object.keys(baseOrgans || {}),
+      ...(floors ? Object.keys(floors) : []),
+    ]);
+    for (const organId of allOids) {
+      let baseVal = Number(baseOrgans?.[organId] ?? 0.0);
+      if (clinicalMults && Object.prototype.hasOwnProperty.call(clinicalMults, organId)) {
+        baseVal *= Number(clinicalMults[organId]);
       }
+      baseVal = Math.max(0.0, Math.min(1.0, baseVal));
+      const floorVal = floors ? Number(floors[organId] ?? 0.0) : 0.0;
+      merged[organId] = roundN(Math.max(0.0, Math.min(1.0, Math.max(baseVal, floorVal))), 4);
     }
-    const targetMults = this.bundle.constants.target_clinical_hazard_weights?.[symbol] || {};
-    for (const [organId, mult] of Object.entries(targetMults)) {
-      if (Object.prototype.hasOwnProperty.call(out, organId)) {
-        out[organId] = Number(out[organId]) * Number(mult);
-      }
-    }
-    return out;
+    return merged;
   }
 
   _effectiveAdmeFactor(admet, admeGate, useAdmeGates, state) {
@@ -1062,8 +1081,11 @@ export class AdmetifyEngine {
 
   _actionWeight(role, action) {
     const c = this.bundle.constants;
-    if (role === "biotransformation" && action === "substrate") return c.substrate_baseline_weight;
-    if (role === "biotransformation" && action === "inducer") return c.inducer_baseline_weight;
+    if (role === "biotransformation") {
+      if (action === "substrate") return c.substrate_baseline_weight;
+      if (action === "inducer") return c.inducer_baseline_weight;
+      if (action === "inhibitor") return c.biotransformation_inhibitor_baseline_weight;
+    }
     return 1.0;
   }
 

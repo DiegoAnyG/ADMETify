@@ -38,7 +38,7 @@ def test_ify_payload_roundtrip_and_manifest_checksum(tmp_path: Path) -> None:
     )
     assert payload["format"] == IFY_FORMAT_ID
     assert payload["schema_version"] == IFY_SCHEMA_VERSION
-    assert payload["engine_version"] == ENGINE_VERSION == "1.0.0"
+    assert payload["engine_version"] == ENGINE_VERSION
     assert payload["manifest_sha256"] == checksum1
 
     out_path = tmp_path / "session.ify"

@@ -541,16 +541,18 @@ class AdmetBridge:
         rotb = float(d["rotatable_bonds"])
         formal_charge = int(d.get("formal_charge", 0))
         perm_charge_atoms = int(d.get("permanent_charge_atoms", 0))
+        acidic_groups = int(d.get("acidic_groups", 0))
 
         # BBB permeability heuristic (Clark 2003 / Pajouhesh & Lenz 2005):
-        # Permanently charged quaternary ammonium cations and net-charged ions do not passively cross the BBB.
+        # Permanently charged cations and pH 7.4 ionized organic acids have restricted passive BBB access.
         mw_pen = max(0.0, (mw - 420.0) / 250.0)
         tpsa_pen = max(0.0, (tpsa - 90.0) / 90.0)
         hbd_pen = max(0.0, (hbd - 3.0) * 0.18)
         logp_pen = max(0.0, (logp - 4.5) * 0.12) + max(0.0, (-0.5 - logp) * 0.12)
         charge_pen = 0.72 if (abs(formal_charge) > 0 or perm_charge_atoms > 0) else 0.0
+        acid_pen = 0.35 if acidic_groups > 0 else 0.0
         bbb = _clamp(
-            0.92 - 0.38 * mw_pen - 0.45 * tpsa_pen - hbd_pen - logp_pen - charge_pen,
+            0.92 - 0.38 * mw_pen - 0.45 * tpsa_pen - hbd_pen - logp_pen - charge_pen - acid_pen,
             0.05,
             0.95,
         )
@@ -586,7 +588,14 @@ class AdmetBridge:
         # Physicochemical PK heuristics for static IVIVE (fraction unbound, Vdss, F, Fa)
         logp_ppb = _clamp((logp - 0.5) / 4.5, 0.0, 1.0)
         fup = _clamp(0.85 - 0.72 * logp_ppb - 0.05 * max(0.0, mw - 350.0) / 300.0, 0.01, 0.95)
-        vdss_l_kg = _clamp(0.25 * (10.0 ** (_clamp(logp, -1.0, 4.5) * 0.25)), 0.10, 15.0)
+        if acidic_groups > 0 and logp > 0.5:
+            # Anionic organic acids bind strongly to serum albumin at physiological pH 7.4.
+            fup = _clamp(fup / (1.0 + 3.5 * _clamp(logp, 0.0, 5.0)), 0.005, 0.95)
+        if acidic_groups > 0:
+            # Ionized carboxylates/sulfonates are largely confined to plasma and extracellular fluid.
+            vdss_l_kg = _clamp(0.14 + 0.06 * _clamp(logp, 0.0, 4.0), 0.10, 0.65)
+        else:
+            vdss_l_kg = _clamp(0.25 * (10.0 ** (_clamp(logp, -1.0, 4.5) * 0.25)), 0.10, 15.0)
         first_pass_extraction = 0.30 * _clamp((logp - 1.5) / 4.0, 0.0, 1.0)
         oral_f = _clamp(gi_access * (1.0 - first_pass_extraction), 0.10, 0.95)
 

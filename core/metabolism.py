@@ -309,7 +309,7 @@ PHASE1_RULES: tuple[Phase1ReactionRule, ...] = (
         name="Arylamide hydrolysis",
         smarts="[CX3:1](=[OX1:2])[NX3;H1:3][c:4]>>[CX3:1](=[OX1:2])[OX2H1].[NX3H2:3][c:4]",
         primary_enzymes=("CES1", "CES2"),
-        empirical_probability=0.25,
+        empirical_probability=0.15,
         mechanism_note="Amidase/esterase hydrolysis cleaves anilides to potentially toxic primary anilines.",
         literature_reference="Ridder & Wagener (2008) ChemMedChem (SyGMa)",
     ),

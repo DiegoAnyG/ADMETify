@@ -46,7 +46,7 @@ from core.qsar import (
     classify_ad_confidence,
 )
 
-ENGINE_VERSION = "1.0.0"
+ENGINE_VERSION = "1.0.1"
 DEFAULT_SUBGRAPH_PATH = Path(__file__).resolve().parent.parent / "data" / "enzymes_subgraph.json"
 DEFAULT_SIMILARITY_THRESHOLD = 0.25
 
@@ -56,6 +56,7 @@ _OP_OXON_ACHE_SMARTS = Chem.MolFromSmarts("[P;X4](=O)([O,S;H0;!$([O-])])([O,S;H0
 # Weighting constants kept explicit for auditability.
 SUBSTRATE_BASELINE_WEIGHT = 0.35
 INDUCER_BASELINE_WEIGHT = 0.45
+BIOTRANSFORMATION_INHIBITOR_BASELINE_WEIGHT = 0.40
 CONFLICT_IMPACT_WEIGHT = 0.65
 CONVERGENT_PATHWAY_WEIGHT = 0.20
 INDUCTION_CLEARANCE_WEIGHT = 0.40
@@ -180,10 +181,13 @@ class MixtureEngine:
 
     @staticmethod
     def _action_weight(role: str, action: str) -> float:
-        if role == "biotransformation" and action == "substrate":
-            return SUBSTRATE_BASELINE_WEIGHT
-        if role == "biotransformation" and action == "inducer":
-            return INDUCER_BASELINE_WEIGHT
+        if role == "biotransformation":
+            if action == "substrate":
+                return SUBSTRATE_BASELINE_WEIGHT
+            if action == "inducer":
+                return INDUCER_BASELINE_WEIGHT
+            if action == "inhibitor":
+                return BIOTRANSFORMATION_INHIBITOR_BASELINE_WEIGHT
         return 1.0
 
     def _score_compound_on_enzyme(

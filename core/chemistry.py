@@ -21,6 +21,9 @@ MAX_MOLECULAR_WEIGHT = 1200.0
 _FRAGMENT_CHOOSER = rdMolStandardize.LargestFragmentChooser()
 _UNCHARGER = rdMolStandardize.Uncharger()
 _PERM_CHARGE_N_SMARTS = Chem.MolFromSmarts("[#7+;H0;!$([#7+]-[O-])]")
+_ACIDIC_GROUP_SMARTS = Chem.MolFromSmarts(
+    "[$([CX3](=O)[OX2H1]),$([SX4](=O)(=O)[OX2H1]),$([PX4](=O)([OX2H1])[OX2H1])]"
+)
 _MORGAN_GENERATORS: dict[tuple[int, int, bool], Any] = {}
 
 
@@ -137,6 +140,7 @@ def compute_descriptors(mol: Chem.Mol) -> dict[str, float]:
         "heavy_atoms": int(mol.GetNumHeavyAtoms()),
         "formal_charge": int(Chem.GetFormalCharge(mol)),
         "permanent_charge_atoms": int(len(mol.GetSubstructMatches(_PERM_CHARGE_N_SMARTS))),
+        "acidic_groups": int(len(mol.GetSubstructMatches(_ACIDIC_GROUP_SMARTS))),
         "qed": round(float(QED.qed(mol)), 4),
         "fraction_csp3": round(float(rdMolDescriptors.CalcFractionCSP3(mol)), 4),
         "chiral_centers": int(stereo["chiral_centers_total"]),
