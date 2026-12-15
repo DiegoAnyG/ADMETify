@@ -35,7 +35,7 @@ def test_enzymes_subgraph_schema_and_curated_provenance():
     assert set(organs.keys()) == expected_organs
 
     enzymes = subgraph["enzymes"]
-    assert 12 <= len(enzymes) <= 16
+    assert 30 <= len(enzymes) <= 45
     symbols = {e["symbol"] for e in enzymes}
     for required in (
         "CYP3A4",
@@ -49,12 +49,26 @@ def test_enzymes_subgraph_schema_and_curated_provenance():
         "hERG",
         "BSEP",
         "P-gp",
+        "BCRP",
+        "Cav1.2",
+        "Nav1.5",
+        "5-HT2B",
+        "D2",
+        "H1",
+        "M1",
+        "M3",
+        "MOR",
+        "SERT",
+        "DAT",
+        "NET",
+        "nAChR-a7",
     ):
         assert required in symbols
 
     for enz in enzymes:
         assert enz["data_status"] in (
             "chembl_hpa_gtex_curated",
+            "chembl_gtex_bowes_curated",
             "chembl_hpa_curated",
             "chembl_curated_hpa_fallback",
             "mock_seed",
@@ -65,6 +79,10 @@ def test_enzymes_subgraph_schema_and_curated_provenance():
         assert enz["organs_data_status"] in (
             "hpa_ihc_gtex_rna_hybrid",
             "gtex_rna_curated_hpa_ihc_absent",
+            "gtex_v8_rna_curated",
+            "gtex_v8_rna_with_anatomical_nucleus_floor",
+            "gtex_v8_low_tpm_with_anatomical_floor",
+            "bowes_anatomical_literature_fallback",
             "hpa_ihc_curated",
             "hpa_ihc_absent_literature_fallback",
         )

@@ -103,6 +103,7 @@ PHYSIOLOGICAL_STATES: dict[str, PhysiologicalStateProfile] = {
         organ_weight_floors={},
         organ_risk_multipliers={
             ("BSEP", "organ-liver"): 1.25,
+            ("MRP2", "organ-liver"): 1.20,
         },
         clearance_vulnerability_multipliers={
             "CYP3A4": 1.35,
@@ -153,10 +154,13 @@ PHYSIOLOGICAL_STATES: dict[str, PhysiologicalStateProfile] = {
     ),
 }
 
-# Clinical hazard organ relevance scaling (ICH S7B 2005 / Redfern et al. 2003).
-# GTEx normal-tissue RNA places KCNH2 (hERG) at 1.0 in GI alongside 0.83 in Heart,
-# even though clinical hERG blockade manifests primarily as cardiac QT/TdP toxicity.
+# Clinical hazard organ relevance scaling (ICH S7B 2005 / Redfern et al. 2003 / Bowes et al. 2012).
+# Bulk GTEx RNA-seq often detects baseline transcription of ion channels and GPCRs in non-primary
+# organs (e.g. KCNH2/hERG or HTR2B in GI, HRH1 in Heart, ADRA1A in Liver), even though clinical
+# safety pharmacology liabilities manifest in well-defined target organ systems (Bowes et al.,
+# Nat. Rev. Drug Discov. 2012, 11:909-922; CiPA; FDA ITC).
 TARGET_CLINICAL_HAZARD_WEIGHTS: dict[str, dict[str, float]] = {
+    # Core 15 panel clinical mappings
     "hERG": {
         "organ-heart": 1.20,
         "organ-brain": 0.20,
@@ -187,6 +191,123 @@ TARGET_CLINICAL_HAZARD_WEIGHTS: dict[str, dict[str, float]] = {
         "organ-heart": 0.70,
         "organ-kidney": 0.15,
         "organ-liver": 0.15,
+    },
+    # Bowes et al. (2012) 20-target safety pharmacology expansion
+    "BCRP": {
+        "organ-liver": 1.00,
+        "organ-gi": 0.85,
+        "organ-brain": 0.45,
+        "organ-kidney": 0.35,
+        "organ-heart": 0.15,
+        "organ-lungs": 0.15,
+    },
+    "MRP2": {
+        "organ-liver": 0.75,
+        "organ-kidney": 0.45,
+        "organ-gi": 0.20,
+        "organ-lungs": 0.10,
+    },
+    "Cav1.2": {
+        "organ-heart": 0.70,
+        "organ-gi": 0.08,
+        "organ-brain": 0.15,
+        "organ-lungs": 0.15,
+        "organ-kidney": 0.10,
+    },
+    "Nav1.5": {
+        "organ-heart": 0.90,
+    },
+    "5-HT2B": {
+        "organ-heart": 1.45,
+        "organ-lungs": 0.90,
+        "organ-gi": 0.15,
+        "organ-kidney": 0.10,
+    },
+    "5-HT2A": {
+        "organ-brain": 0.75,
+        "organ-heart": 0.40,
+    },
+    "ADRA1A": {
+        "organ-heart": 1.45,
+        "organ-brain": 0.35,
+        "organ-liver": 0.10,
+        "organ-lungs": 0.15,
+        "organ-gi": 0.10,
+    },
+    "ADRB1": {
+        "organ-heart": 0.75,
+        "organ-lungs": 0.25,
+        "organ-brain": 0.15,
+        "organ-gi": 0.10,
+        "organ-kidney": 0.10,
+    },
+    "ADRB2": {
+        "organ-lungs": 0.70,
+        "organ-heart": 0.70,
+        "organ-liver": 0.10,
+        "organ-gi": 0.10,
+        "organ-brain": 0.10,
+        "organ-kidney": 0.10,
+    },
+    "PDE3A": {
+        "organ-heart": 0.80,
+        "organ-gi": 0.15,
+        "organ-brain": 0.10,
+        "organ-lungs": 0.15,
+        "organ-kidney": 0.10,
+    },
+    "nAChR-a7": {
+        "organ-brain": 0.85,
+        "organ-heart": 0.45,
+        "organ-gi": 0.20,
+        "organ-lungs": 0.20,
+    },
+    "M1": {
+        "organ-brain": 0.70,
+        "organ-lungs": 0.25,
+    },
+    "M3": {
+        "organ-gi": 0.40,
+        "organ-brain": 0.45,
+    },
+    "H1": {
+        "organ-brain": 0.88,
+        "organ-heart": 0.12,
+        "organ-gi": 0.10,
+        "organ-lungs": 0.15,
+        "organ-kidney": 0.05,
+    },
+    "D2": {
+        "organ-brain": 0.72,
+    },
+    "MOR": {
+        "organ-brain": 0.85,
+        "organ-lungs": 1.35,
+        "organ-gi": 0.85,
+    },
+    "SERT": {
+        "organ-brain": 0.60,
+        "organ-gi": 0.45,
+        "organ-lungs": 0.12,
+    },
+    "DAT": {
+        "organ-brain": 0.75,
+        "organ-heart": 0.85,
+    },
+    "NET": {
+        "organ-heart": 0.90,
+        "organ-brain": 0.65,
+        "organ-gi": 0.15,
+        "organ-kidney": 0.10,
+        "organ-liver": 0.10,
+    },
+    "MAO-B": {
+        "organ-brain": 0.65,
+        "organ-liver": 0.35,
+        "organ-heart": 0.15,
+        "organ-gi": 0.15,
+        "organ-kidney": 0.10,
+        "organ-lungs": 0.10,
     },
 }
 

@@ -1,5 +1,5 @@
 {
-  "curation_date": "2026-12-13",
+  "curation_date": "2026-12-15",
   "data_source": "ChEMBL Database (paginated IC50/Ki actives pChEMBL >= 6.0, or >= 5.5 / 5.0 fallback for sparse targets; IC50/Ki inactives >= 30,000 nM)",
   "calibration_method": "sigmoid",
   "chiral_fingerprints": true,
@@ -8,7 +8,7 @@
   "validation_method": "Bemis-Murcko scaffold GroupKFold (5-fold max, zero scaffold overlap)",
   "zero_benchmark_leakage_enforced": true,
   "stereoisomer_leakage_excluded": true,
-  "forbidden_benchmark_smiles_count": 58,
+  "forbidden_benchmark_smiles_count": 106,
   "enzymes": {
     "CYP3A4": {
       "status": "trained",
@@ -745,18 +745,1050 @@
           "n_oof_evaluated": 602
         }
       }
+    },
+    "BCRP": {
+      "status": "trained",
+      "panel_tier": "bowes_safety_pharmacology",
+      "target_chembl_id": "CHEMBL5393",
+      "active_pchembl_cutoff": 6.0,
+      "inactive_cutoff_nM": 10000,
+      "n_actives": 495,
+      "n_inactives": 253,
+      "n_ambiguous_excluded": 10,
+      "n_unique_scaffolds": 291,
+      "winning_model": "logistic_l2",
+      "candidates": {
+        "logistic_l2": {
+          "roc_auc": 0.9058,
+          "roc_auc_ci95": [
+            0.8829,
+            0.9276
+          ],
+          "pr_auc": 0.9475,
+          "brier_score": 0.1331,
+          "ece": 0.1254,
+          "optimal_threshold": 0.55,
+          "sensitivity": 0.8525,
+          "specificity": 0.8103,
+          "f1": 0.8746,
+          "mcc": 0.6489,
+          "balanced_accuracy": 0.8314,
+          "fixed_050_sensitivity": 0.8848,
+          "fixed_050_specificity": 0.7391,
+          "fixed_050_mcc": 0.6297,
+          "n_oof_evaluated": 748
+        },
+        "random_forest": {
+          "roc_auc": 0.8972,
+          "roc_auc_ci95": [
+            0.8729,
+            0.9194
+          ],
+          "pr_auc": 0.9411,
+          "brier_score": 0.1229,
+          "ece": 0.0613,
+          "optimal_threshold": 0.58,
+          "sensitivity": 0.8303,
+          "specificity": 0.8419,
+          "f1": 0.8689,
+          "mcc": 0.65,
+          "balanced_accuracy": 0.8361,
+          "fixed_050_sensitivity": 0.8485,
+          "fixed_050_specificity": 0.7747,
+          "fixed_050_mcc": 0.6134,
+          "n_oof_evaluated": 748
+        }
+      }
+    },
+    "MRP2": {
+      "status": "skipped_insufficient_samples",
+      "target_chembl_id": "CHEMBL5748",
+      "n_actives": 3,
+      "n_inactives": 575
+    },
+    "Cav1.2": {
+      "status": "trained",
+      "panel_tier": "bowes_safety_pharmacology",
+      "target_chembl_id": "CHEMBL1940",
+      "active_pchembl_cutoff": 6.0,
+      "inactive_cutoff_nM": 10000,
+      "n_actives": 55,
+      "n_inactives": 339,
+      "n_ambiguous_excluded": 3,
+      "n_unique_scaffolds": 249,
+      "winning_model": "logistic_l2",
+      "candidates": {
+        "logistic_l2": {
+          "roc_auc": 0.9751,
+          "roc_auc_ci95": [
+            0.9528,
+            0.9931
+          ],
+          "pr_auc": 0.8331,
+          "brier_score": 0.0332,
+          "ece": 0.035,
+          "optimal_threshold": 0.28,
+          "sensitivity": 0.8364,
+          "specificity": 0.9823,
+          "f1": 0.8598,
+          "mcc": 0.8382,
+          "balanced_accuracy": 0.9093,
+          "fixed_050_sensitivity": 0.7818,
+          "fixed_050_specificity": 0.9882,
+          "fixed_050_mcc": 0.8233,
+          "n_oof_evaluated": 394
+        },
+        "random_forest": {
+          "roc_auc": 0.9692,
+          "roc_auc_ci95": [
+            0.9327,
+            0.9963
+          ],
+          "pr_auc": 0.9038,
+          "brier_score": 0.0297,
+          "ece": 0.0354,
+          "optimal_threshold": 0.22,
+          "sensitivity": 0.9091,
+          "specificity": 0.9882,
+          "f1": 0.9174,
+          "mcc": 0.9042,
+          "balanced_accuracy": 0.9486,
+          "fixed_050_sensitivity": 0.8364,
+          "fixed_050_specificity": 0.9882,
+          "fixed_050_mcc": 0.8585,
+          "n_oof_evaluated": 394
+        }
+      }
+    },
+    "Nav1.5": {
+      "status": "trained",
+      "panel_tier": "bowes_safety_pharmacology",
+      "target_chembl_id": "CHEMBL1980",
+      "active_pchembl_cutoff": 6.0,
+      "inactive_cutoff_nM": 10000,
+      "n_actives": 233,
+      "n_inactives": 1096,
+      "n_ambiguous_excluded": 15,
+      "n_unique_scaffolds": 713,
+      "winning_model": "logistic_l2",
+      "candidates": {
+        "logistic_l2": {
+          "roc_auc": 0.8915,
+          "roc_auc_ci95": [
+            0.871,
+            0.9114
+          ],
+          "pr_auc": 0.6777,
+          "brier_score": 0.1161,
+          "ece": 0.1101,
+          "optimal_threshold": 0.25,
+          "sensitivity": 0.6137,
+          "specificity": 0.9443,
+          "f1": 0.6545,
+          "mcc": 0.5887,
+          "balanced_accuracy": 0.779,
+          "fixed_050_sensitivity": 0.0215,
+          "fixed_050_specificity": 1.0,
+          "fixed_050_mcc": 0.1333,
+          "n_oof_evaluated": 1329
+        },
+        "random_forest": {
+          "roc_auc": 0.8712,
+          "roc_auc_ci95": [
+            0.8428,
+            0.8972
+          ],
+          "pr_auc": 0.6717,
+          "brier_score": 0.1213,
+          "ece": 0.123,
+          "optimal_threshold": 0.2,
+          "sensitivity": 0.5279,
+          "specificity": 0.9662,
+          "f1": 0.626,
+          "mcc": 0.5774,
+          "balanced_accuracy": 0.7471,
+          "fixed_050_sensitivity": 0.0,
+          "fixed_050_specificity": 1.0,
+          "fixed_050_mcc": 0.0,
+          "n_oof_evaluated": 1329
+        }
+      }
+    },
+    "5-HT2B": {
+      "status": "trained",
+      "panel_tier": "bowes_safety_pharmacology",
+      "target_chembl_id": "CHEMBL1833",
+      "active_pchembl_cutoff": 6.0,
+      "inactive_cutoff_nM": 10000,
+      "n_actives": 242,
+      "n_inactives": 121,
+      "n_ambiguous_excluded": 14,
+      "n_unique_scaffolds": 317,
+      "winning_model": "logistic_l2",
+      "candidates": {
+        "logistic_l2": {
+          "roc_auc": 0.8193,
+          "roc_auc_ci95": [
+            0.7746,
+            0.869
+          ],
+          "pr_auc": 0.8766,
+          "brier_score": 0.1743,
+          "ece": 0.0928,
+          "optimal_threshold": 0.66,
+          "sensitivity": 0.9174,
+          "specificity": 0.4876,
+          "f1": 0.8441,
+          "mcc": 0.4626,
+          "balanced_accuracy": 0.7025,
+          "fixed_050_sensitivity": 0.9793,
+          "fixed_050_specificity": 0.1983,
+          "fixed_050_mcc": 0.3089,
+          "n_oof_evaluated": 363
+        },
+        "random_forest": {
+          "roc_auc": 0.8306,
+          "roc_auc_ci95": [
+            0.7892,
+            0.8761
+          ],
+          "pr_auc": 0.9006,
+          "brier_score": 0.1682,
+          "ece": 0.1047,
+          "optimal_threshold": 0.69,
+          "sensitivity": 0.905,
+          "specificity": 0.4298,
+          "f1": 0.8264,
+          "mcc": 0.3897,
+          "balanced_accuracy": 0.6674,
+          "fixed_050_sensitivity": 0.9793,
+          "fixed_050_specificity": 0.2645,
+          "fixed_050_mcc": 0.3799,
+          "n_oof_evaluated": 363
+        }
+      }
+    },
+    "5-HT2A": {
+      "status": "trained",
+      "panel_tier": "bowes_safety_pharmacology",
+      "target_chembl_id": "CHEMBL224",
+      "active_pchembl_cutoff": 6.0,
+      "inactive_cutoff_nM": 10000,
+      "n_actives": 1016,
+      "n_inactives": 508,
+      "n_ambiguous_excluded": 2,
+      "n_unique_scaffolds": 708,
+      "winning_model": "logistic_l2",
+      "candidates": {
+        "logistic_l2": {
+          "roc_auc": 0.9218,
+          "roc_auc_ci95": [
+            0.9066,
+            0.936
+          ],
+          "pr_auc": 0.9592,
+          "brier_score": 0.1093,
+          "ece": 0.0694,
+          "optimal_threshold": 0.44,
+          "sensitivity": 0.8632,
+          "specificity": 0.7854,
+          "f1": 0.8761,
+          "mcc": 0.6398,
+          "balanced_accuracy": 0.8243,
+          "fixed_050_sensitivity": 0.9124,
+          "fixed_050_specificity": 0.7421,
+          "fixed_050_mcc": 0.6697,
+          "n_oof_evaluated": 1524
+        },
+        "random_forest": {
+          "roc_auc": 0.9114,
+          "roc_auc_ci95": [
+            0.895,
+            0.9259
+          ],
+          "pr_auc": 0.9504,
+          "brier_score": 0.1176,
+          "ece": 0.0754,
+          "optimal_threshold": 0.52,
+          "sensitivity": 0.8445,
+          "specificity": 0.7992,
+          "f1": 0.8684,
+          "mcc": 0.6285,
+          "balanced_accuracy": 0.8219,
+          "fixed_050_sensitivity": 0.8967,
+          "fixed_050_specificity": 0.7185,
+          "fixed_050_mcc": 0.6279,
+          "n_oof_evaluated": 1524
+        }
+      }
+    },
+    "ADRA1A": {
+      "status": "trained",
+      "panel_tier": "bowes_safety_pharmacology",
+      "target_chembl_id": "CHEMBL229",
+      "active_pchembl_cutoff": 6.0,
+      "inactive_cutoff_nM": 10000,
+      "n_actives": 232,
+      "n_inactives": 116,
+      "n_ambiguous_excluded": 3,
+      "n_unique_scaffolds": 313,
+      "winning_model": "logistic_l2",
+      "candidates": {
+        "logistic_l2": {
+          "roc_auc": 0.953,
+          "roc_auc_ci95": [
+            0.9214,
+            0.978
+          ],
+          "pr_auc": 0.9724,
+          "brier_score": 0.0741,
+          "ece": 0.0976,
+          "optimal_threshold": 0.56,
+          "sensitivity": 0.9483,
+          "specificity": 0.8448,
+          "f1": 0.9362,
+          "mcc": 0.8041,
+          "balanced_accuracy": 0.8966,
+          "fixed_050_sensitivity": 0.9612,
+          "fixed_050_specificity": 0.8276,
+          "fixed_050_mcc": 0.8101,
+          "n_oof_evaluated": 348
+        },
+        "random_forest": {
+          "roc_auc": 0.963,
+          "roc_auc_ci95": [
+            0.9396,
+            0.9826
+          ],
+          "pr_auc": 0.981,
+          "brier_score": 0.0683,
+          "ece": 0.0787,
+          "optimal_threshold": 0.53,
+          "sensitivity": 0.944,
+          "specificity": 0.8621,
+          "f1": 0.9379,
+          "mcc": 0.8114,
+          "balanced_accuracy": 0.903,
+          "fixed_050_sensitivity": 0.9483,
+          "fixed_050_specificity": 0.8707,
+          "fixed_050_mcc": 0.8245,
+          "n_oof_evaluated": 348
+        }
+      }
+    },
+    "ADRB1": {
+      "status": "trained",
+      "panel_tier": "bowes_safety_pharmacology",
+      "target_chembl_id": "CHEMBL213",
+      "active_pchembl_cutoff": 6.0,
+      "inactive_cutoff_nM": 10000,
+      "n_actives": 452,
+      "n_inactives": 312,
+      "n_ambiguous_excluded": 0,
+      "n_unique_scaffolds": 394,
+      "winning_model": "logistic_l2",
+      "candidates": {
+        "logistic_l2": {
+          "roc_auc": 0.9149,
+          "roc_auc_ci95": [
+            0.8954,
+            0.9328
+          ],
+          "pr_auc": 0.9446,
+          "brier_score": 0.1312,
+          "ece": 0.1245,
+          "optimal_threshold": 0.57,
+          "sensitivity": 0.8319,
+          "specificity": 0.859,
+          "f1": 0.8624,
+          "mcc": 0.6825,
+          "balanced_accuracy": 0.8454,
+          "fixed_050_sensitivity": 0.8451,
+          "fixed_050_specificity": 0.8013,
+          "fixed_050_mcc": 0.644,
+          "n_oof_evaluated": 764
+        },
+        "random_forest": {
+          "roc_auc": 0.9228,
+          "roc_auc_ci95": [
+            0.9047,
+            0.9401
+          ],
+          "pr_auc": 0.9505,
+          "brier_score": 0.12,
+          "ece": 0.088,
+          "optimal_threshold": 0.54,
+          "sensitivity": 0.8296,
+          "specificity": 0.8301,
+          "f1": 0.8523,
+          "mcc": 0.6534,
+          "balanced_accuracy": 0.8299,
+          "fixed_050_sensitivity": 0.8628,
+          "fixed_050_specificity": 0.7788,
+          "fixed_050_mcc": 0.644,
+          "n_oof_evaluated": 764
+        }
+      }
+    },
+    "ADRB2": {
+      "status": "trained",
+      "panel_tier": "bowes_safety_pharmacology",
+      "target_chembl_id": "CHEMBL210",
+      "active_pchembl_cutoff": 6.0,
+      "inactive_cutoff_nM": 10000,
+      "n_actives": 678,
+      "n_inactives": 339,
+      "n_ambiguous_excluded": 15,
+      "n_unique_scaffolds": 555,
+      "winning_model": "logistic_l2",
+      "candidates": {
+        "logistic_l2": {
+          "roc_auc": 0.941,
+          "roc_auc_ci95": [
+            0.9262,
+            0.9548
+          ],
+          "pr_auc": 0.9719,
+          "brier_score": 0.0972,
+          "ece": 0.0771,
+          "optimal_threshold": 0.49,
+          "sensitivity": 0.882,
+          "specificity": 0.8466,
+          "f1": 0.9006,
+          "mcc": 0.7152,
+          "balanced_accuracy": 0.8643,
+          "fixed_050_sensitivity": 0.882,
+          "fixed_050_specificity": 0.8555,
+          "fixed_050_mcc": 0.7226,
+          "n_oof_evaluated": 1017
+        },
+        "random_forest": {
+          "roc_auc": 0.9355,
+          "roc_auc_ci95": [
+            0.921,
+            0.948
+          ],
+          "pr_auc": 0.9692,
+          "brier_score": 0.1019,
+          "ece": 0.0584,
+          "optimal_threshold": 0.56,
+          "sensitivity": 0.8746,
+          "specificity": 0.8378,
+          "f1": 0.8944,
+          "mcc": 0.6984,
+          "balanced_accuracy": 0.8562,
+          "fixed_050_sensitivity": 0.8835,
+          "fixed_050_specificity": 0.8024,
+          "fixed_050_mcc": 0.6801,
+          "n_oof_evaluated": 1017
+        }
+      }
+    },
+    "PDE3A": {
+      "status": "trained",
+      "panel_tier": "bowes_safety_pharmacology",
+      "target_chembl_id": "CHEMBL241",
+      "active_pchembl_cutoff": 6.0,
+      "inactive_cutoff_nM": 10000,
+      "n_actives": 471,
+      "n_inactives": 324,
+      "n_ambiguous_excluded": 1,
+      "n_unique_scaffolds": 353,
+      "winning_model": "logistic_l2",
+      "candidates": {
+        "logistic_l2": {
+          "roc_auc": 0.9687,
+          "roc_auc_ci95": [
+            0.9576,
+            0.9789
+          ],
+          "pr_auc": 0.9815,
+          "brier_score": 0.079,
+          "ece": 0.1073,
+          "optimal_threshold": 0.49,
+          "sensitivity": 0.9172,
+          "specificity": 0.8951,
+          "f1": 0.9221,
+          "mcc": 0.8104,
+          "balanced_accuracy": 0.9061,
+          "fixed_050_sensitivity": 0.9045,
+          "fixed_050_specificity": 0.9259,
+          "fixed_050_mcc": 0.8233,
+          "n_oof_evaluated": 795
+        },
+        "random_forest": {
+          "roc_auc": 0.9707,
+          "roc_auc_ci95": [
+            0.9606,
+            0.9806
+          ],
+          "pr_auc": 0.9827,
+          "brier_score": 0.0744,
+          "ece": 0.0939,
+          "optimal_threshold": 0.46,
+          "sensitivity": 0.9257,
+          "specificity": 0.8796,
+          "f1": 0.9218,
+          "mcc": 0.8069,
+          "balanced_accuracy": 0.9027,
+          "fixed_050_sensitivity": 0.8938,
+          "fixed_050_specificity": 0.9321,
+          "fixed_050_mcc": 0.8171,
+          "n_oof_evaluated": 795
+        }
+      }
+    },
+    "nAChR-a7": {
+      "status": "trained",
+      "panel_tier": "bowes_safety_pharmacology",
+      "target_chembl_id": "CHEMBL2492",
+      "active_pchembl_cutoff": 6.0,
+      "inactive_cutoff_nM": 10000,
+      "n_actives": 482,
+      "n_inactives": 329,
+      "n_ambiguous_excluded": 17,
+      "n_unique_scaffolds": 393,
+      "winning_model": "logistic_l2",
+      "candidates": {
+        "logistic_l2": {
+          "roc_auc": 0.9032,
+          "roc_auc_ci95": [
+            0.8822,
+            0.9218
+          ],
+          "pr_auc": 0.9388,
+          "brier_score": 0.1555,
+          "ece": 0.1723,
+          "optimal_threshold": 0.61,
+          "sensitivity": 0.7635,
+          "specificity": 0.8967,
+          "f1": 0.8326,
+          "mcc": 0.6483,
+          "balanced_accuracy": 0.8301,
+          "fixed_050_sensitivity": 0.8776,
+          "fixed_050_specificity": 0.7599,
+          "fixed_050_mcc": 0.6445,
+          "n_oof_evaluated": 811
+        },
+        "random_forest": {
+          "roc_auc": 0.873,
+          "roc_auc_ci95": [
+            0.8488,
+            0.8956
+          ],
+          "pr_auc": 0.9178,
+          "brier_score": 0.1741,
+          "ece": 0.1691,
+          "optimal_threshold": 0.59,
+          "sensitivity": 0.778,
+          "specificity": 0.8571,
+          "f1": 0.8296,
+          "mcc": 0.6243,
+          "balanced_accuracy": 0.8176,
+          "fixed_050_sensitivity": 0.861,
+          "fixed_050_specificity": 0.6596,
+          "fixed_050_mcc": 0.5358,
+          "n_oof_evaluated": 811
+        }
+      }
+    },
+    "M1": {
+      "status": "trained",
+      "panel_tier": "bowes_safety_pharmacology",
+      "target_chembl_id": "CHEMBL216",
+      "active_pchembl_cutoff": 6.0,
+      "inactive_cutoff_nM": 10000,
+      "n_actives": 1019,
+      "n_inactives": 522,
+      "n_ambiguous_excluded": 30,
+      "n_unique_scaffolds": 828,
+      "winning_model": "logistic_l2",
+      "candidates": {
+        "logistic_l2": {
+          "roc_auc": 0.9243,
+          "roc_auc_ci95": [
+            0.911,
+            0.9355
+          ],
+          "pr_auc": 0.9628,
+          "brier_score": 0.1159,
+          "ece": 0.1013,
+          "optimal_threshold": 0.62,
+          "sensitivity": 0.8793,
+          "specificity": 0.7854,
+          "f1": 0.8841,
+          "mcc": 0.6614,
+          "balanced_accuracy": 0.8324,
+          "fixed_050_sensitivity": 0.9136,
+          "fixed_050_specificity": 0.7126,
+          "fixed_050_mcc": 0.6477,
+          "n_oof_evaluated": 1541
+        },
+        "random_forest": {
+          "roc_auc": 0.919,
+          "roc_auc_ci95": [
+            0.9055,
+            0.9306
+          ],
+          "pr_auc": 0.9608,
+          "brier_score": 0.1151,
+          "ece": 0.0655,
+          "optimal_threshold": 0.46,
+          "sensitivity": 0.8793,
+          "specificity": 0.772,
+          "f1": 0.881,
+          "mcc": 0.6501,
+          "balanced_accuracy": 0.8257,
+          "fixed_050_sensitivity": 0.8842,
+          "fixed_050_specificity": 0.7586,
+          "fixed_050_mcc": 0.6453,
+          "n_oof_evaluated": 1541
+        }
+      }
+    },
+    "M3": {
+      "status": "trained",
+      "panel_tier": "bowes_safety_pharmacology",
+      "target_chembl_id": "CHEMBL245",
+      "active_pchembl_cutoff": 6.0,
+      "inactive_cutoff_nM": 10000,
+      "n_actives": 806,
+      "n_inactives": 403,
+      "n_ambiguous_excluded": 2,
+      "n_unique_scaffolds": 806,
+      "winning_model": "logistic_l2",
+      "candidates": {
+        "logistic_l2": {
+          "roc_auc": 0.9661,
+          "roc_auc_ci95": [
+            0.9562,
+            0.9742
+          ],
+          "pr_auc": 0.9837,
+          "brier_score": 0.0784,
+          "ece": 0.0899,
+          "optimal_threshold": 0.55,
+          "sensitivity": 0.9442,
+          "specificity": 0.8387,
+          "f1": 0.9326,
+          "mcc": 0.7933,
+          "balanced_accuracy": 0.8914,
+          "fixed_050_sensitivity": 0.9392,
+          "fixed_050_specificity": 0.8437,
+          "fixed_050_mcc": 0.79,
+          "n_oof_evaluated": 1209
+        },
+        "random_forest": {
+          "roc_auc": 0.9547,
+          "roc_auc_ci95": [
+            0.9428,
+            0.9647
+          ],
+          "pr_auc": 0.9785,
+          "brier_score": 0.0865,
+          "ece": 0.0797,
+          "optimal_threshold": 0.66,
+          "sensitivity": 0.8933,
+          "specificity": 0.8387,
+          "f1": 0.9051,
+          "mcc": 0.7231,
+          "balanced_accuracy": 0.866,
+          "fixed_050_sensitivity": 0.9156,
+          "fixed_050_specificity": 0.8189,
+          "fixed_050_mcc": 0.7368,
+          "n_oof_evaluated": 1209
+        }
+      }
+    },
+    "H1": {
+      "status": "trained",
+      "panel_tier": "bowes_safety_pharmacology",
+      "target_chembl_id": "CHEMBL231",
+      "active_pchembl_cutoff": 6.0,
+      "inactive_cutoff_nM": 10000,
+      "n_actives": 600,
+      "n_inactives": 300,
+      "n_ambiguous_excluded": 18,
+      "n_unique_scaffolds": 717,
+      "winning_model": "logistic_l2",
+      "candidates": {
+        "logistic_l2": {
+          "roc_auc": 0.9365,
+          "roc_auc_ci95": [
+            0.9205,
+            0.9503
+          ],
+          "pr_auc": 0.9668,
+          "brier_score": 0.1055,
+          "ece": 0.106,
+          "optimal_threshold": 0.59,
+          "sensitivity": 0.905,
+          "specificity": 0.8033,
+          "f1": 0.9035,
+          "mcc": 0.7095,
+          "balanced_accuracy": 0.8542,
+          "fixed_050_sensitivity": 0.9317,
+          "fixed_050_specificity": 0.7033,
+          "fixed_050_mcc": 0.6667,
+          "n_oof_evaluated": 900
+        },
+        "random_forest": {
+          "roc_auc": 0.936,
+          "roc_auc_ci95": [
+            0.9209,
+            0.9487
+          ],
+          "pr_auc": 0.9682,
+          "brier_score": 0.101,
+          "ece": 0.0701,
+          "optimal_threshold": 0.64,
+          "sensitivity": 0.86,
+          "specificity": 0.8367,
+          "f1": 0.8858,
+          "mcc": 0.6794,
+          "balanced_accuracy": 0.8483,
+          "fixed_050_sensitivity": 0.92,
+          "fixed_050_specificity": 0.72,
+          "fixed_050_mcc": 0.6627,
+          "n_oof_evaluated": 900
+        }
+      }
+    },
+    "D2": {
+      "status": "trained",
+      "panel_tier": "bowes_safety_pharmacology",
+      "target_chembl_id": "CHEMBL217",
+      "active_pchembl_cutoff": 6.0,
+      "inactive_cutoff_nM": 10000,
+      "n_actives": 1179,
+      "n_inactives": 931,
+      "n_ambiguous_excluded": 12,
+      "n_unique_scaffolds": 985,
+      "winning_model": "logistic_l2",
+      "candidates": {
+        "logistic_l2": {
+          "roc_auc": 0.9228,
+          "roc_auc_ci95": [
+            0.9112,
+            0.9331
+          ],
+          "pr_auc": 0.9349,
+          "brier_score": 0.1367,
+          "ece": 0.1561,
+          "optimal_threshold": 0.51,
+          "sensitivity": 0.8499,
+          "specificity": 0.8421,
+          "f1": 0.8608,
+          "mcc": 0.6899,
+          "balanced_accuracy": 0.846,
+          "fixed_050_sensitivity": 0.8906,
+          "fixed_050_specificity": 0.797,
+          "fixed_050_mcc": 0.6934,
+          "n_oof_evaluated": 2110
+        },
+        "random_forest": {
+          "roc_auc": 0.8993,
+          "roc_auc_ci95": [
+            0.887,
+            0.9114
+          ],
+          "pr_auc": 0.9212,
+          "brier_score": 0.1443,
+          "ece": 0.1154,
+          "optimal_threshold": 0.47,
+          "sensitivity": 0.8041,
+          "specificity": 0.8185,
+          "f1": 0.8258,
+          "mcc": 0.6193,
+          "balanced_accuracy": 0.8113,
+          "fixed_050_sensitivity": 0.8405,
+          "fixed_050_specificity": 0.7766,
+          "fixed_050_mcc": 0.6186,
+          "n_oof_evaluated": 2110
+        }
+      }
+    },
+    "MOR": {
+      "status": "trained",
+      "panel_tier": "bowes_safety_pharmacology",
+      "target_chembl_id": "CHEMBL233",
+      "active_pchembl_cutoff": 6.0,
+      "inactive_cutoff_nM": 10000,
+      "n_actives": 1195,
+      "n_inactives": 755,
+      "n_ambiguous_excluded": 5,
+      "n_unique_scaffolds": 891,
+      "winning_model": "logistic_l2",
+      "candidates": {
+        "logistic_l2": {
+          "roc_auc": 0.9453,
+          "roc_auc_ci95": [
+            0.9351,
+            0.9557
+          ],
+          "pr_auc": 0.9501,
+          "brier_score": 0.1036,
+          "ece": 0.1425,
+          "optimal_threshold": 0.58,
+          "sensitivity": 0.923,
+          "specificity": 0.8583,
+          "f1": 0.9173,
+          "mcc": 0.7843,
+          "balanced_accuracy": 0.8906,
+          "fixed_050_sensitivity": 0.9732,
+          "fixed_050_specificity": 0.7695,
+          "fixed_050_mcc": 0.7793,
+          "n_oof_evaluated": 1950
+        },
+        "random_forest": {
+          "roc_auc": 0.9404,
+          "roc_auc_ci95": [
+            0.9291,
+            0.9517
+          ],
+          "pr_auc": 0.9435,
+          "brier_score": 0.106,
+          "ece": 0.1315,
+          "optimal_threshold": 0.59,
+          "sensitivity": 0.9331,
+          "specificity": 0.8397,
+          "f1": 0.9173,
+          "mcc": 0.7814,
+          "balanced_accuracy": 0.8864,
+          "fixed_050_sensitivity": 0.9715,
+          "fixed_050_specificity": 0.743,
+          "fixed_050_mcc": 0.7559,
+          "n_oof_evaluated": 1950
+        }
+      }
+    },
+    "SERT": {
+      "status": "trained",
+      "panel_tier": "bowes_safety_pharmacology",
+      "target_chembl_id": "CHEMBL228",
+      "active_pchembl_cutoff": 6.0,
+      "inactive_cutoff_nM": 10000,
+      "n_actives": 1192,
+      "n_inactives": 641,
+      "n_ambiguous_excluded": 6,
+      "n_unique_scaffolds": 660,
+      "winning_model": "logistic_l2",
+      "candidates": {
+        "logistic_l2": {
+          "roc_auc": 0.9281,
+          "roc_auc_ci95": [
+            0.9159,
+            0.9399
+          ],
+          "pr_auc": 0.9542,
+          "brier_score": 0.1159,
+          "ece": 0.1226,
+          "optimal_threshold": 0.59,
+          "sensitivity": 0.9128,
+          "specificity": 0.8128,
+          "f1": 0.9067,
+          "mcc": 0.7299,
+          "balanced_accuracy": 0.8628,
+          "fixed_050_sensitivity": 0.974,
+          "fixed_050_specificity": 0.6443,
+          "fixed_050_mcc": 0.6882,
+          "n_oof_evaluated": 1833
+        },
+        "random_forest": {
+          "roc_auc": 0.9315,
+          "roc_auc_ci95": [
+            0.9193,
+            0.9427
+          ],
+          "pr_auc": 0.9577,
+          "brier_score": 0.1172,
+          "ece": 0.1307,
+          "optimal_threshold": 0.59,
+          "sensitivity": 0.8582,
+          "specificity": 0.8705,
+          "f1": 0.8903,
+          "mcc": 0.7104,
+          "balanced_accuracy": 0.8644,
+          "fixed_050_sensitivity": 0.9673,
+          "fixed_050_specificity": 0.6396,
+          "fixed_050_mcc": 0.673,
+          "n_oof_evaluated": 1833
+        }
+      }
+    },
+    "DAT": {
+      "status": "trained",
+      "panel_tier": "bowes_safety_pharmacology",
+      "target_chembl_id": "CHEMBL238",
+      "active_pchembl_cutoff": 6.0,
+      "inactive_cutoff_nM": 10000,
+      "n_actives": 877,
+      "n_inactives": 695,
+      "n_ambiguous_excluded": 9,
+      "n_unique_scaffolds": 576,
+      "winning_model": "logistic_l2",
+      "candidates": {
+        "logistic_l2": {
+          "roc_auc": 0.9388,
+          "roc_auc_ci95": [
+            0.928,
+            0.949
+          ],
+          "pr_auc": 0.9483,
+          "brier_score": 0.128,
+          "ece": 0.1715,
+          "optimal_threshold": 0.49,
+          "sensitivity": 0.8894,
+          "specificity": 0.8417,
+          "f1": 0.8829,
+          "mcc": 0.7326,
+          "balanced_accuracy": 0.8656,
+          "fixed_050_sensitivity": 0.8962,
+          "fixed_050_specificity": 0.836,
+          "fixed_050_mcc": 0.7351,
+          "n_oof_evaluated": 1572
+        },
+        "random_forest": {
+          "roc_auc": 0.9322,
+          "roc_auc_ci95": [
+            0.921,
+            0.9445
+          ],
+          "pr_auc": 0.9462,
+          "brier_score": 0.1263,
+          "ece": 0.1426,
+          "optimal_threshold": 0.44,
+          "sensitivity": 0.8119,
+          "specificity": 0.8835,
+          "f1": 0.8527,
+          "mcc": 0.6907,
+          "balanced_accuracy": 0.8477,
+          "fixed_050_sensitivity": 0.8153,
+          "fixed_050_specificity": 0.8849,
+          "fixed_050_mcc": 0.6955,
+          "n_oof_evaluated": 1572
+        }
+      }
+    },
+    "NET": {
+      "status": "trained",
+      "panel_tier": "bowes_safety_pharmacology",
+      "target_chembl_id": "CHEMBL222",
+      "active_pchembl_cutoff": 6.0,
+      "inactive_cutoff_nM": 10000,
+      "n_actives": 874,
+      "n_inactives": 437,
+      "n_ambiguous_excluded": 10,
+      "n_unique_scaffolds": 473,
+      "winning_model": "logistic_l2",
+      "candidates": {
+        "logistic_l2": {
+          "roc_auc": 0.9204,
+          "roc_auc_ci95": [
+            0.9038,
+            0.9346
+          ],
+          "pr_auc": 0.9546,
+          "brier_score": 0.1119,
+          "ece": 0.0775,
+          "optimal_threshold": 0.59,
+          "sensitivity": 0.8318,
+          "specificity": 0.8375,
+          "f1": 0.8696,
+          "mcc": 0.6465,
+          "balanced_accuracy": 0.8347,
+          "fixed_050_sensitivity": 0.8535,
+          "fixed_050_specificity": 0.8078,
+          "fixed_050_mcc": 0.6468,
+          "n_oof_evaluated": 1311
+        },
+        "random_forest": {
+          "roc_auc": 0.9231,
+          "roc_auc_ci95": [
+            0.9073,
+            0.9366
+          ],
+          "pr_auc": 0.9596,
+          "brier_score": 0.1124,
+          "ece": 0.1098,
+          "optimal_threshold": 0.44,
+          "sensitivity": 0.8822,
+          "specificity": 0.7963,
+          "f1": 0.8893,
+          "mcc": 0.6733,
+          "balanced_accuracy": 0.8392,
+          "fixed_050_sensitivity": 0.8444,
+          "fixed_050_specificity": 0.8673,
+          "fixed_050_mcc": 0.6869,
+          "n_oof_evaluated": 1311
+        }
+      }
+    },
+    "MAO-B": {
+      "status": "trained",
+      "panel_tier": "bowes_safety_pharmacology",
+      "target_chembl_id": "CHEMBL2039",
+      "active_pchembl_cutoff": 6.0,
+      "inactive_cutoff_nM": 10000,
+      "n_actives": 781,
+      "n_inactives": 1171,
+      "n_ambiguous_excluded": 29,
+      "n_unique_scaffolds": 655,
+      "winning_model": "logistic_l2",
+      "candidates": {
+        "logistic_l2": {
+          "roc_auc": 0.9156,
+          "roc_auc_ci95": [
+            0.9019,
+            0.928
+          ],
+          "pr_auc": 0.869,
+          "brier_score": 0.1267,
+          "ece": 0.1114,
+          "optimal_threshold": 0.47,
+          "sensitivity": 0.7785,
+          "specificity": 0.8856,
+          "f1": 0.7984,
+          "mcc": 0.6702,
+          "balanced_accuracy": 0.832,
+          "fixed_050_sensitivity": 0.7734,
+          "fixed_050_specificity": 0.8915,
+          "fixed_050_mcc": 0.6731,
+          "n_oof_evaluated": 1952
+        },
+        "random_forest": {
+          "roc_auc": 0.916,
+          "roc_auc_ci95": [
+            0.9041,
+            0.9285
+          ],
+          "pr_auc": 0.8707,
+          "brier_score": 0.1233,
+          "ece": 0.0973,
+          "optimal_threshold": 0.47,
+          "sensitivity": 0.8297,
+          "specificity": 0.8514,
+          "f1": 0.8085,
+          "mcc": 0.6758,
+          "balanced_accuracy": 0.8406,
+          "fixed_050_sensitivity": 0.7798,
+          "fixed_050_specificity": 0.8924,
+          "fixed_050_mcc": 0.6797,
+          "n_oof_evaluated": 1952
+        }
+      }
     }
   },
   "summary": {
-    "trained_enzymes_count": 14,
-    "total_enzymes": 15,
-    "mean_scaffold_cv_roc_auc": 0.8932,
-    "mean_brier_score": 0.1286,
-    "mean_ece": 0.1109,
-    "mean_nested_mcc": 0.6368,
-    "mean_fixed_050_mcc": 0.5811,
-    "mean_nested_sensitivity": 0.8025,
-    "mean_fixed_050_sensitivity": 0.6861,
-    "bundle_size_mb": 6.304
+    "trained_enzymes_count": 33,
+    "total_enzymes": 35,
+    "mean_scaffold_cv_roc_auc": 0.912,
+    "mean_brier_score": 0.119,
+    "mean_ece": 0.1104,
+    "mean_nested_mcc": 0.6719,
+    "mean_fixed_050_mcc": 0.6262,
+    "mean_nested_sensitivity": 0.8356,
+    "mean_fixed_050_sensitivity": 0.7818,
+    "bundle_size_mb": 8.203
   }
 }

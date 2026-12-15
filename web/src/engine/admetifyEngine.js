@@ -1715,6 +1715,7 @@ export class AdmetifyEngine {
           }
           const adConfWeight = Number(hit.ad_confidence_weight ?? 1.0);
           const cox1Cap = Number(c.monotherapy_cox1_caution_cap ?? 0.55);
+          let maxThetaHit = null;
           for (const [organId, tissueWeight] of Object.entries(enzOrgans)) {
             const admeGate = organsMeta[organId].adme_gate;
             const admeFactor = this._effectiveAdmeFactor(admet, admeGate, use_adme_gates, activeState);
@@ -1728,6 +1729,7 @@ export class AdmetifyEngine {
             let score;
             if (pic50Pred && organCU !== null) {
               thetaVal = this.computeFractionalOccupancy(organCU, pic50Pred.ic50_uM, symbol);
+              maxThetaHit = maxThetaHit === null ? thetaVal : Math.max(maxThetaHit, thetaVal);
               score = thetaVal * actionWeight * Number(tissueWeight) * organMult * adConfWeight;
               if (symbol === "COX-1") score = Math.min(cox1Cap, score);
             } else {
@@ -1772,6 +1774,9 @@ export class AdmetifyEngine {
               contribObj.fractional_occupancy = roundN(thetaVal, 4);
             }
             organContributions[organId].push(contribObj);
+          }
+          if (maxThetaHit !== null) {
+            hit.max_fractional_occupancy = roundN(maxThetaHit, 4);
           }
         }
       });
@@ -2089,6 +2094,7 @@ export class AdmetifyEngine {
                   parentExp.dose_mg !== null
                     ? this.predictPic50(symbol, met.compound)
                     : null;
+                let maxMetTheta = null;
                 for (const [organId, tissueWeight] of Object.entries(enzOrgans)) {
                   const admeGate = organsMeta[organId].adme_gate;
                   const admeFactor = this._effectiveAdmeFactor(metAdmet, admeGate, use_adme_gates, activeState);
@@ -2101,6 +2107,7 @@ export class AdmetifyEngine {
                   let score;
                   if (metPic50Pred && metCU !== null) {
                     metTheta = this.computeFractionalOccupancy(metCU, metPic50Pred.ic50_uM, symbol);
+                    maxMetTheta = maxMetTheta === null ? metTheta : Math.max(maxMetTheta, metTheta);
                     score = metTheta * effMetWeight * Number(tissueWeight) * organMult * adConfWeight;
                   } else {
                     score =
@@ -2141,6 +2148,9 @@ export class AdmetifyEngine {
                     metContrib.fractional_occupancy = roundN(metTheta, 4);
                   }
                   organContributions[organId].push(metContrib);
+                }
+                if (maxMetTheta !== null) {
+                  hit.max_fractional_occupancy = roundN(maxMetTheta, 4);
                 }
               }
             }
@@ -2633,6 +2643,7 @@ export class AdmetifyEngine {
       }
     }
 
+    const minOcc = Number(c.min_mixture_occupancy_threshold ?? 0.10);
     const activeEntries = [];
     for (const [idxStr, acts] of Object.entries(perEnzymeHits)) {
       const idx = Number(idxStr);
@@ -2640,6 +2651,9 @@ export class AdmetifyEngine {
       if (acts.inhibitor) cand = acts.inhibitor;
       else if (role === "toxicity_target" && acts.substrate) cand = acts.substrate;
       if (cand && Number(cand.ad_confidence_weight ?? 1.0) >= c.min_mixture_ad_confidence_weight) {
+        if (cand.max_fractional_occupancy !== undefined && cand.max_fractional_occupancy !== null && Number(cand.max_fractional_occupancy) < minOcc) {
+          continue;
+        }
         activeEntries.push([idx, cand]);
       }
     }
@@ -2957,8 +2971,12 @@ export class AdmetifyEngine {
           if (!["inhibitor", "substrate"].includes(metAction)) continue;
 
           const metAff = Number(hitInfo.hit.affinity_score);
+          const minOccM3 = Number(c.min_mixture_occupancy_threshold ?? 0.10);
           const metAdw = Number(hitInfo.hit.ad_confidence_weight ?? 1.0);
           if (metAdw < c.min_mixture_ad_confidence_weight) continue;
+          if (hitInfo.hit.max_fractional_occupancy !== undefined && hitInfo.hit.max_fractional_occupancy !== null && Number(hitInfo.hit.max_fractional_occupancy) < minOccM3) {
+            continue;
+          }
           const enzOrgans = this._effectiveEnzymeOrgans(symbol, enz.organs, activeState);
           const affectedOrgans = Object.keys(enzOrgans).sort();
 
@@ -2970,6 +2988,9 @@ export class AdmetifyEngine {
             if (!otherHit) continue;
             const otherAdw = Number(otherHit.ad_confidence_weight ?? 1.0);
             if (otherAdw < c.min_mixture_ad_confidence_weight) continue;
+            if (otherHit.max_fractional_occupancy !== undefined && otherHit.max_fractional_occupancy !== null && Number(otherHit.max_fractional_occupancy) < minOccM3) {
+              continue;
+            }
             const pairAdw = Math.sqrt(metAdw * otherAdw);
             const otherCmpd = inDomainCompounds[otherIdx];
             const otherAff = Number(otherHit.affinity_score);

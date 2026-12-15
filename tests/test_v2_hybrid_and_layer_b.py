@@ -97,3 +97,41 @@ def test_layer_b_systemic_toxicity_and_epistemic_honesty() -> None:
     )
     assert los_hctz["summary"]["max_organ_score"] < 0.35
     assert los_hctz["compounds"][0]["broad_toxicity"]["ames"]["positive"] is False
+
+
+def test_bowes_phase2_safety_pharmacology_panel_coverage() -> None:
+    engine = MixtureEngine(admet_bridge=AdmetBridge(prefer_ml=False))
+    assert engine.qsar_registry is not None and len(engine.qsar_registry.models) >= 32
+    assert engine.pic50_registry is not None and len(engine.pic50_registry.models) >= 33
+
+    # Cocaine: classic monoamine transporter (DAT/SERT) CNS psychostimulant
+    cocaine = engine.evaluate([
+        {"name": "Cocaine", "smiles": "COC(=O)[C@H]1[C@@H](OC(=O)c2ccccc2)C[C@@H]2CC[C@H]1N2C", "dose_mg": 100.0, "route": "oral"}
+    ])
+    coc_hits = {h["enzyme"] for h in cocaine["compound_hits"] if h["action"] == "inhibitor"}
+    assert {"DAT", "SERT"}.issubset(coc_hits)
+    assert cocaine["organs"]["organ-brain"]["score"] >= 0.70
+
+    # Atropine: classic central anticholinergic (M1/M3)
+    atropine = engine.evaluate([
+        {"name": "Atropine", "smiles": "CN1[C@H]2CC[C@@H]1C[C@@H](OC(=O)C(CO)c1ccccc1)C2", "dose_mg": 2.0, "route": "oral"}
+    ])
+    atr_hits = {h["enzyme"] for h in atropine["compound_hits"] if h["action"] == "inhibitor"}
+    assert {"M1", "M3"}.issubset(atr_hits)
+    assert atropine["organs"]["organ-brain"]["score"] >= 0.50
+
+    # Haloperidol: classic D2 + hERG neuroleptic cardiotoxicity / EPS
+    halo = engine.evaluate([
+        {"name": "Haloperidol", "smiles": "O=C(CCCN1CCC(O)(c2ccc(Cl)cc2)CC1)c1ccc(F)cc1", "dose_mg": 10.0, "route": "oral"}
+    ])
+    halo_hits = {h["enzyme"] for h in halo["compound_hits"] if h["action"] == "inhibitor"}
+    assert "D2" in halo_hits
+    assert halo["organs"]["organ-heart"]["score"] >= 0.50
+
+    # Fluoxetine + Tramadol: serotonin syndrome convergence caught via SERT + CYP2D6
+    serotonin = engine.evaluate([
+        {"name": "Fluoxetine", "smiles": "CNCCC(Oc1ccc(C(F)(F)F)cc1)c1ccccc1", "dose_mg": 40.0, "route": "oral"},
+        {"name": "Tramadol", "smiles": "COc1cccc([C@]2(O)CCCC[C@@H]2CN(C)C)c1", "dose_mg": 100.0, "route": "oral"},
+    ])
+    assert serotonin["organs"]["organ-brain"]["score"] >= 0.65
+    assert len(serotonin["mixture_interactions"]) >= 1

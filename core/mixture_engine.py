@@ -50,7 +50,7 @@ from core.qsar import (
 )
 from core.toxicity_layer import BroadToxicityRegistry
 
-ENGINE_VERSION = "2.0.0"
+ENGINE_VERSION = "2.1.0"
 DEFAULT_SUBGRAPH_PATH = Path(__file__).resolve().parent.parent / "data" / "enzymes_subgraph.json"
 DEFAULT_SIMILARITY_THRESHOLD = 0.25
 
@@ -70,6 +70,7 @@ METABOLITE_BIOACTIVATION_WEIGHT = 1.0
 METABOLITE_MIXTURE_WEIGHT = 0.55
 PHASE2_IMPAIRMENT_WEIGHT = 0.45
 MIN_MIXTURE_AD_CONFIDENCE_WEIGHT = 0.25
+MIN_MIXTURE_OCCUPANCY_THRESHOLD = 0.10  # FDA I/Ki >= 0.11 clinical DDI floor for dosed convergence
 NOISE_FLOOR_CONTRIBUTION = 0.10
 MONOTHERAPY_COX1_CAUTION_CAP = 0.55
 
@@ -583,6 +584,7 @@ class MixtureEngine:
 
                     ad_conf_weight = float(hit.get("ad_confidence_weight", 1.0))
                     exp_obj = exposure_by_idx[idx]
+                    max_theta_hit: float | None = None
                     for organ_id, tissue_weight in enz_organs.items():
                         adme_gate = organs_meta[organ_id]["adme_gate"]
                         adme_factor = self._effective_adme_factor(
@@ -599,6 +601,7 @@ class MixtureEngine:
                         theta_val: float | None = None
                         if pic50_pred is not None and organ_c_u is not None:
                             theta_val = compute_fractional_occupancy(organ_c_u, pic50_pred["ic50_uM"], symbol)
+                            max_theta_hit = theta_val if max_theta_hit is None else max(max_theta_hit, theta_val)
                             score = (
                                 theta_val
                                 * action_weight
@@ -649,6 +652,8 @@ class MixtureEngine:
                             contrib_entry["organ_unbound_uM"] = round(organ_c_u, 4)
                             contrib_entry["fractional_occupancy"] = round(theta_val, 4)
                         organ_contributions[organ_id].append(contrib_entry)
+                    if max_theta_hit is not None:
+                        hit["max_fractional_occupancy"] = round(max_theta_hit, 4)
 
             if len(in_domain_compounds) >= 2 and len(per_enzyme_hits) >= 2:
                 self._apply_mixture_rules(
@@ -1000,6 +1005,7 @@ class MixtureEngine:
                                     )
                                     else None
                                 )
+                                max_met_theta: float | None = None
                                 for organ_id, tissue_weight in enz_organs.items():
                                     adme_gate = organs_meta[organ_id]["adme_gate"]
                                     adme_factor = self._effective_adme_factor(
@@ -1018,6 +1024,11 @@ class MixtureEngine:
                                     if met_pic50_pred is not None and met_c_u is not None:
                                         met_theta = compute_fractional_occupancy(
                                             met_c_u, met_pic50_pred["ic50_uM"], symbol
+                                        )
+                                        max_met_theta = (
+                                            met_theta
+                                            if max_met_theta is None
+                                            else max(max_met_theta, met_theta)
                                         )
                                         score = (
                                             met_theta
@@ -1063,6 +1074,8 @@ class MixtureEngine:
                                         met_contrib["organ_unbound_uM"] = round(met_c_u, 4)
                                         met_contrib["fractional_occupancy"] = round(met_theta, 4)
                                     organ_contributions[organ_id].append(met_contrib)
+                                if max_met_theta is not None:
+                                    hit["max_fractional_occupancy"] = round(max_met_theta, 4)
 
                     simulated_records_by_parent[parent_idx].append(
                         {
@@ -1615,6 +1628,9 @@ class MixtureEngine:
             elif role == "toxicity_target" and "substrate" in acts:
                 cand = acts["substrate"]
             if cand is not None and float(cand.get("ad_confidence_weight", 1.0)) >= MIN_MIXTURE_AD_CONFIDENCE_WEIGHT:
+                cand_theta = cand.get("max_fractional_occupancy")
+                if cand_theta is not None and float(cand_theta) < MIN_MIXTURE_OCCUPANCY_THRESHOLD:
+                    continue
                 active_entries.append((idx, cand))
 
         if len(active_entries) >= 2:
@@ -2022,6 +2038,9 @@ class MixtureEngine:
                     met_adw = float(hit_info["hit"].get("ad_confidence_weight", 1.0))
                     if met_adw < MIN_MIXTURE_AD_CONFIDENCE_WEIGHT:
                         continue
+                    met_theta_max = hit_info["hit"].get("max_fractional_occupancy")
+                    if met_theta_max is not None and float(met_theta_max) < MIN_MIXTURE_OCCUPANCY_THRESHOLD:
+                        continue
                     enz_organs = effective_enzyme_organs(symbol, enz["organs"], active_state)
                     affected_organs = sorted(enz_organs.keys())
 
@@ -2034,6 +2053,9 @@ class MixtureEngine:
                             continue
                         other_adw = float(other_hit.get("ad_confidence_weight", 1.0))
                         if other_adw < MIN_MIXTURE_AD_CONFIDENCE_WEIGHT:
+                            continue
+                        other_theta_max = other_hit.get("max_fractional_occupancy")
+                        if other_theta_max is not None and float(other_theta_max) < MIN_MIXTURE_OCCUPANCY_THRESHOLD:
                             continue
                         pair_adw = math.sqrt(met_adw * other_adw)
                         other_cmpd = in_domain_compounds[other_idx]

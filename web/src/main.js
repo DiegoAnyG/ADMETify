@@ -553,7 +553,7 @@ function renderViewMore() {
       .join("");
     qsarSection = `
       <div>
-        <h4>ChEMBL QSAR 14-Target Panel (${escapeHtml(active.name)})</h4>
+        <h4>ChEMBL QSAR ${Object.keys(active.qsar_applicability_domain).length}-Target Panel (${escapeHtml(active.name)})</h4>
         <table class="qsar-table">
           <thead>
             <tr><th>Target</th><th>Model</th><th>Prob</th><th>Thr</th><th>Max Sim</th><th>AD Tier</th><th>Call</th></tr>
@@ -612,9 +612,9 @@ function renderViewMore() {
       <ul style="margin:4px 0 0;padding-left:18px;font-size:0.78rem">${p2Summary || "<li>—</li>"}</ul>
     </div>
     <div class="limitations-box">
-      <strong>Honest Scope &amp; Web vs Python Local Limitations (v${d(ev.engine_version || state.meta?.engine_version || "1.0.2")})</strong>
+      <strong>Honest Scope &amp; Web vs Python Local Limitations (v${escapeHtml(ev.engine_version || state.meta?.engine_version || "2.1.0")})</strong>
       <ul>
-        <li><strong>Identical in Browser &amp; Python:</strong> ECFP4 2048-bit QSAR (14 ChEMBL targets, Platt calibrated), 16 reactive SMARTS bioactivation alerts, 12 Phase I reaction rules, 6 Phase II pathways, IVIVE oral/IV dosing, physiological states, and <code>.ify</code> reproducibility.</li>
+        <li><strong>Identical in Browser &amp; Python:</strong> ECFP4 2048-bit QSAR (33 calibrated classifiers + 34 quantitative pIC50 regressors across 35-target Bowes et al. safety panel), Layer B TDC models (Ames, LD50/GHS, ClinTox), 17 reactive SMARTS bioactivation alerts, 12 Phase I reaction rules, 6 Phase II pathways, IVIVE oral/IV dosing, physiological states, and <code>.ify</code> reproducibility.</li>
         <li><strong>Local Python CLI only:</strong> Chemprop <code>admet-ai</code> 41-endpoint TDC panel (falls back cleanly to Clark/Lipinski/Veber RDKit heuristics in browser, matching <code>--no-admet-ai</code>), RDKit C++ Brenk/PAINS/NIH <code>FilterCatalog</code>, and 3D <code>ETKDGv3+MMFF94</code> shape descriptors.</li>
         <li><strong>Upcoming P2:</strong> Receptor-specific 3D AutoDock Vina docking via PoliScreen handoff (available via the <em>Run with VINA</em> button below).</li>
       </ul>

@@ -248,9 +248,11 @@ def test_mixture_ad_gating_suppresses_spurious_ddis_while_preserving_true_ddis()
         ]
     )
     assert cold["mixture_interactions"] == []
-    assert cold["organs"]["organ-gi"]["score"] < 0.40
+    # Moderate GI (M3 anticholinergic) and moderate Brain (H1 first-gen antihistamine sedation)
+    assert cold["organs"]["organ-gi"]["score"] < 0.50
+    assert cold["organs"]["organ-brain"]["alert_level"] in ("low", "moderate")
     assert cold["organs"]["organ-liver"]["score"] < 0.65
-    for oid in ("organ-lungs", "organ-brain", "organ-kidney", "organ-heart"):
+    for oid in ("organ-lungs", "organ-kidney", "organ-heart"):
         assert cold["organs"][oid]["alert_level"] == "low"
 
     # True high-confidence FDA DDIs and shared-pathway toxicity remain active
