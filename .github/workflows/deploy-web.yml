@@ -3,7 +3,6 @@ name: Deploy ADMETify Web to GitHub Pages
 on:
   push:
     branches: ["main"]
-    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
@@ -36,6 +35,9 @@ jobs:
       - name: Build static WASM bundle
         working-directory: web
         run: npm run build
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
