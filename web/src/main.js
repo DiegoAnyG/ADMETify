@@ -186,6 +186,7 @@ function renderCompoundPropertiesAndDescriptors() {
       btn.addEventListener("click", () => {
         state.selectedCompoundIdx = Number(btn.dataset.cidx);
         renderCompoundPropertiesAndDescriptors();
+        renderLayerBSystemicToxicity();
         renderAdmeProfile();
         renderViewMore();
       });
@@ -266,8 +267,19 @@ function renderOverviewHeaderAndWarnings() {
   const kpisEl = document.getElementById("summary-kpis");
 
   const level = ev.summary.overall_alert_level || "low";
-  badge.className = `badge badge-${level}`;
-  badge.textContent = `${level.toUpperCase()} (${Number(ev.summary.max_organ_score).toFixed(2)})`;
+  const epistemic = ev.summary.epistemic_status || "moderate_panel_signal";
+  const panelCount = Number(ev.summary.panel_target_count || 15);
+  const broadAlerts = Number(ev.summary.broad_toxicity_alert_count || 0);
+  if (epistemic === "no_panel_signal_unverified") {
+    badge.className = "badge badge-low";
+    badge.textContent = `NO PANEL SIGNAL (${panelCount} targets)`;
+  } else if (broadAlerts > 0 && Number(ev.summary.max_organ_score) < 0.5) {
+    badge.className = "badge badge-critical";
+    badge.textContent = `SYSTEMIC / GENOTOX ALERT (${broadAlerts})`;
+  } else {
+    badge.className = `badge badge-${level}`;
+    badge.textContent = `${level.toUpperCase()} (${Number(ev.summary.max_organ_score).toFixed(2)})`;
+  }
 
   if (state.loadedIfyInfo) {
     ifyPill.hidden = false;
@@ -279,8 +291,10 @@ function renderOverviewHeaderAndWarnings() {
     ifyPill.hidden = true;
   }
 
+  const pic50Count = Number(ev.pic50_models_loaded || 0);
+  const layerBCount = Number(ev.layer_b_endpoints_loaded || 0);
   document.getElementById("overview-subtitle").textContent =
-    `${ev.physiological_state.label} · ${ev.qsar_models_loaded} ChEMBL QSAR models active`;
+    `${ev.physiological_state.label} · ${ev.qsar_models_loaded} QSAR + ${pic50Count} pIC50 + ${layerBCount} Layer-B endpoints`;
 
   const warnings = [
     ...(ev.invalid_inputs || []).map((x) => `Invalid SMILES for ${x.name}: ${x.error}`),
@@ -288,6 +302,11 @@ function renderOverviewHeaderAndWarnings() {
     ...(ev.model_ad_warnings || []),
     ...(ev.stereochemistry_warnings || []),
   ];
+  if (epistemic === "no_panel_signal_unverified" && ev.in_domain_count > 0) {
+    warnings.push(
+      `No target-interaction, bioactivation, or Layer B alert triggered across the ${panelCount}-target panel. Absence of signal does NOT guarantee global safety for untested targets (e.g., nAChR, GlyR, tubulin, Nav1.5).`
+    );
+  }
   if (warnings.length > 0) {
     warnEl.hidden = false;
     warnEl.innerHTML = `<ul>${warnings.map((w) => `<li>${escapeHtml(w)}</li>`).join("")}</ul>`;
@@ -297,9 +316,15 @@ function renderOverviewHeaderAndWarnings() {
   }
 
   const kpis = [
-    { label: "Highest-Risk Organ", value: ev.summary.highest_risk_organ_label },
+    {
+      label: "Top Perturbed Organ",
+      value: Number(ev.summary.max_organ_score) > 0 ? ev.summary.highest_risk_organ_label : "None in panel",
+    },
     { label: "Target / Enzyme Hits", value: `${ev.compound_hits.length} (${ev.summary.metabolite_activation_hit_count} met.)` },
-    { label: "Bioactivation Alerts", value: `${ev.summary.bioactivation_alert_count} parent / ${ev.summary.metabolite_bioactivation_count} met.` },
+    {
+      label: "Layer B / Bioactivation",
+      value: `${broadAlerts} systemic · ${ev.summary.bioactivation_alert_count + ev.summary.metabolite_bioactivation_count} reactive`,
+    },
     { label: "Mixture DDI Signals", value: `${ev.mixture_interactions.length}` },
   ];
   kpisEl.innerHTML = kpis
@@ -340,6 +365,77 @@ function renderOrganBarChart() {
   chartEl.querySelectorAll(".organ-bar-row").forEach((btn) => {
     btn.addEventListener("click", () => selectOrgan(btn.dataset.organId));
   });
+}
+
+function renderLayerBSystemicToxicity() {
+  const ev = state.evaluation;
+  const el = document.getElementById("layer-b-panel");
+  if (!el) return;
+  const active = ev.compounds[state.selectedCompoundIdx] || ev.compounds[0];
+  if (!active || !active.broad_toxicity) {
+    el.innerHTML = `<p class="muted-note">No in-domain compound available for Layer B screening.</p>`;
+    return;
+  }
+  const bt = active.broad_toxicity;
+  const tiles = [];
+
+  if (bt.ames) {
+    const a = bt.ames;
+    const cls = a.positive ? "is-flagged" : a.probability >= 0.45 ? "is-caution" : "";
+    const statusLabel = a.positive ? "MUTAGENIC ALERT" : a.in_model_domain ? "NEGATIVE" : "OOD";
+    tiles.push(`
+      <div class="layer-b-tile ${cls}">
+        <div class="layer-b-head">
+          <span>Ames Mutagenicity</span>
+          <span class="badge ${a.positive ? "badge-critical" : "badge-low"}">${statusLabel}</span>
+        </div>
+        <div class="layer-b-val">p = ${Number(a.probability).toFixed(2)}</div>
+        <div class="layer-b-sub">
+          Thr ${Number(a.threshold).toFixed(2)} · AD: ${escapeHtml(a.ad_confidence_tier)} (sim=${Number(a.max_train_tanimoto).toFixed(2)})
+        </div>
+      </div>
+    `);
+  }
+
+  if (bt.ld50) {
+    const l = bt.ld50;
+    const cls = l.acute_toxic_flag ? "is-flagged" : l.ghs_class === 4 ? "is-caution" : "";
+    const statusLabel = `GHS-${l.ghs_class}`;
+    tiles.push(`
+      <div class="layer-b-tile ${cls}">
+        <div class="layer-b-head">
+          <span>Acute Oral LD50</span>
+          <span class="badge ${l.acute_toxic_flag ? "badge-critical" : l.ghs_class === 4 ? "badge-moderate" : "badge-low"}">${statusLabel}</span>
+        </div>
+        <div class="layer-b-val">~${Math.round(Number(l.ld50_mg_kg)).toLocaleString()} mg/kg</div>
+        <div class="layer-b-sub">
+          AD: ${escapeHtml(l.ad_confidence_tier)} (sim=${Number(l.max_train_tanimoto).toFixed(2)}) · unreliable for unique alkaloids without close analogs
+        </div>
+      </div>
+    `);
+  }
+
+  if (bt.clintox) {
+    const c = bt.clintox;
+    const cls = c.positive ? "is-flagged" : c.probability >= 0.3 ? "is-caution" : "";
+    const statusLabel = c.positive ? "CLINICAL ALERT" : c.in_model_domain ? "NO FLAG" : "OOD";
+    tiles.push(`
+      <div class="layer-b-tile ${cls}">
+        <div class="layer-b-head">
+          <span>FDA ClinTox</span>
+          <span class="badge ${c.positive ? "badge-critical" : "badge-low"}">${statusLabel}</span>
+        </div>
+        <div class="layer-b-val">p = ${Number(c.probability).toFixed(2)}</div>
+        <div class="layer-b-sub">
+          Thr ${Number(c.threshold).toFixed(2)} · AD: ${escapeHtml(c.ad_confidence_tier)} (sim=${Number(c.max_train_tanimoto).toFixed(2)})
+        </div>
+      </div>
+    `);
+  }
+
+  el.innerHTML = tiles.length
+    ? tiles.join("")
+    : `<p class="muted-note">Layer B models not loaded in this bundle.</p>`;
 }
 
 function renderAdmeProfile() {
@@ -569,8 +665,14 @@ function renderBodyMapAndInspector() {
   }
 
   listEl.innerHTML = organ.contributions
-    .map(
-      (c) => `
+    .map((c) => {
+      const pic50Meta =
+        c.predicted_ic50_uM !== undefined && c.fractional_occupancy !== undefined
+          ? ` · IC50≈${Number(c.predicted_ic50_uM).toFixed(2)} µM, C_u=${Number(c.organ_unbound_uM).toFixed(3)} µM, θ=${Math.round(Number(c.fractional_occupancy) * 100)}%`
+          : c.predicted_ic50_uM !== undefined
+          ? ` · pred IC50≈${Number(c.predicted_ic50_uM).toFixed(2)} µM`
+          : "";
+      return `
       <div class="contrib-row">
         <div class="contrib-top">
           <span>${escapeHtml(c.enzyme)} · ${escapeHtml(c.mechanism)}</span>
@@ -578,11 +680,11 @@ function renderBodyMapAndInspector() {
         </div>
         <div class="muted-note">
           ${escapeHtml(c.compounds.join(" + "))} · ${escapeHtml(c.rule)}
-          (ADME=${Number(c.adme_factor).toFixed(2)}, IVIVE=${Number(c.ivive_scale).toFixed(2)})
+          (ADME=${Number(c.adme_factor).toFixed(2)}, IVIVE=${Number(c.ivive_scale).toFixed(2)}${pic50Meta})
         </div>
       </div>
-    `
-    )
+    `;
+    })
     .join("");
 }
 
@@ -630,6 +732,7 @@ function renderAll() {
   if (state.evaluation) {
     renderOverviewHeaderAndWarnings();
     renderOrganBarChart();
+    renderLayerBSystemicToxicity();
     renderAdmeProfile();
     renderHighlights();
     renderViewMore();
@@ -659,10 +762,26 @@ function buildCsvReport(ev) {
         .map(csvCell)
         .join(",")
     );
+    const bt = c.broad_toxicity || {};
+    if (bt.ames) {
+      lines.push(["layer_b", c.name, "ames_mutagenicity", bt.ames.probability, `${bt.ames.positive ? "POSITIVE" : "NEGATIVE"};AD=${bt.ames.ad_confidence_tier}`].map(csvCell).join(","));
+    }
+    if (bt.ld50) {
+      lines.push(["layer_b", c.name, "acute_oral_ld50_mg_kg", bt.ld50.ld50_mg_kg, `GHS-${bt.ld50.ghs_class};AD=${bt.ld50.ad_confidence_tier}`].map(csvCell).join(","));
+    }
+    if (bt.clintox) {
+      lines.push(["layer_b", c.name, "clintox", bt.clintox.probability, `${bt.clintox.positive ? "ALERT" : "NO_FLAG"};AD=${bt.clintox.ad_confidence_tier}`].map(csvCell).join(","));
+    }
   }
   for (const h of ev.compound_hits) {
     lines.push(
-      ["target_hit", `${h.compound} -> ${h.enzyme}`, h.action, h.affinity_score, h.ad_confidence_tier]
+      [
+        "target_hit",
+        `${h.compound} -> ${h.enzyme}`,
+        h.action,
+        h.affinity_score,
+        `${h.ad_confidence_tier}${h.predicted_ic50_uM !== undefined ? `;pred_IC50_uM=${h.predicted_ic50_uM}` : ""}`,
+      ]
         .map(csvCell)
         .join(",")
     );

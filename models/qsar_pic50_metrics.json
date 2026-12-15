@@ -1,0 +1,335 @@
+{
+  "data_source": "ChEMBL Database (up to 3,000 exact IC50/Ki pChEMBL records + up to 1,000 confirmed right-censored inactives >= 30,000 nM mapped to pIC50=4.3 per target)",
+  "validation_method": "Bemis-Murcko scaffold GroupKFold (5-fold, zero scaffold overlap)",
+  "zero_benchmark_leakage_enforced": true,
+  "forbidden_smiles_count": 106,
+  "targets": {
+    "CYP3A4": {
+      "status": "trained",
+      "target_chembl_id": "CHEMBL340",
+      "n_total": 3328,
+      "n_exact": 2469,
+      "n_censored": 859,
+      "n_unique_scaffolds": 1811,
+      "winning_model": "ridge",
+      "candidates": {
+        "ridge": {
+          "r2": 0.4589,
+          "rmse": 0.7139,
+          "mae": 0.5332,
+          "spearman": 0.6335
+        },
+        "rf_regressor": {
+          "r2": 0.4097,
+          "rmse": 0.7457,
+          "mae": 0.5934,
+          "spearman": 0.6182
+        }
+      }
+    },
+    "CYP2D6": {
+      "status": "trained",
+      "target_chembl_id": "CHEMBL289",
+      "n_total": 3606,
+      "n_exact": 2647,
+      "n_censored": 959,
+      "n_unique_scaffolds": 2029,
+      "winning_model": "ridge",
+      "candidates": {
+        "ridge": {
+          "r2": 0.3247,
+          "rmse": 0.7016,
+          "mae": 0.5211,
+          "spearman": 0.6235
+        },
+        "rf_regressor": {
+          "r2": 0.3001,
+          "rmse": 0.7143,
+          "mae": 0.5524,
+          "spearman": 0.6403
+        }
+      }
+    },
+    "CYP2C9": {
+      "status": "trained",
+      "target_chembl_id": "CHEMBL3397",
+      "n_total": 3626,
+      "n_exact": 2684,
+      "n_censored": 942,
+      "n_unique_scaffolds": 2243,
+      "winning_model": "ridge",
+      "candidates": {
+        "ridge": {
+          "r2": 0.3017,
+          "rmse": 0.6486,
+          "mae": 0.4911,
+          "spearman": 0.5522
+        },
+        "rf_regressor": {
+          "r2": 0.2479,
+          "rmse": 0.6732,
+          "mae": 0.5264,
+          "spearman": 0.5505
+        }
+      }
+    },
+    "CYP1A2": {
+      "status": "trained",
+      "target_chembl_id": "CHEMBL3356",
+      "n_total": 2539,
+      "n_exact": 1568,
+      "n_censored": 971,
+      "n_unique_scaffolds": 1518,
+      "winning_model": "rf_regressor",
+      "candidates": {
+        "ridge": {
+          "r2": 0.4804,
+          "rmse": 0.6945,
+          "mae": 0.5289,
+          "spearman": 0.6963
+        },
+        "rf_regressor": {
+          "r2": 0.4811,
+          "rmse": 0.6941,
+          "mae": 0.5344,
+          "spearman": 0.7145
+        }
+      }
+    },
+    "CYP2C19": {
+      "status": "trained",
+      "target_chembl_id": "CHEMBL3622",
+      "n_total": 2405,
+      "n_exact": 1582,
+      "n_censored": 823,
+      "n_unique_scaffolds": 1622,
+      "winning_model": "ridge",
+      "candidates": {
+        "ridge": {
+          "r2": 0.2665,
+          "rmse": 0.6186,
+          "mae": 0.4664,
+          "spearman": 0.5183
+        },
+        "rf_regressor": {
+          "r2": 0.2171,
+          "rmse": 0.6391,
+          "mae": 0.4978,
+          "spearman": 0.5315
+        }
+      }
+    },
+    "CYP2E1": {
+      "status": "trained",
+      "target_chembl_id": "CHEMBL5281",
+      "n_total": 150,
+      "n_exact": 69,
+      "n_censored": 81,
+      "n_unique_scaffolds": 84,
+      "winning_model": "rf_regressor",
+      "candidates": {
+        "ridge": {
+          "r2": 0.045,
+          "rmse": 0.6495,
+          "mae": 0.4617,
+          "spearman": 0.4434
+        },
+        "rf_regressor": {
+          "r2": 0.1896,
+          "rmse": 0.5983,
+          "mae": 0.4312,
+          "spearman": 0.5063
+        }
+      }
+    },
+    "UGT1A1": {
+      "status": "skipped_sparse",
+      "target_chembl_id": "CHEMBL1287617",
+      "n_total": 33
+    },
+    "AChE": {
+      "status": "trained",
+      "target_chembl_id": "CHEMBL220",
+      "n_total": 2759,
+      "n_exact": 2097,
+      "n_censored": 662,
+      "n_unique_scaffolds": 1271,
+      "winning_model": "ridge",
+      "candidates": {
+        "ridge": {
+          "r2": 0.649,
+          "rmse": 0.8835,
+          "mae": 0.6801,
+          "spearman": 0.7923
+        },
+        "rf_regressor": {
+          "r2": 0.5865,
+          "rmse": 0.959,
+          "mae": 0.7829,
+          "spearman": 0.7814
+        }
+      }
+    },
+    "COX-1": {
+      "status": "trained",
+      "target_chembl_id": "CHEMBL221",
+      "n_total": 2449,
+      "n_exact": 1626,
+      "n_censored": 823,
+      "n_unique_scaffolds": 684,
+      "winning_model": "ridge",
+      "candidates": {
+        "ridge": {
+          "r2": 0.213,
+          "rmse": 0.7819,
+          "mae": 0.5912,
+          "spearman": 0.4971
+        },
+        "rf_regressor": {
+          "r2": 0.1933,
+          "rmse": 0.7917,
+          "mae": 0.6201,
+          "spearman": 0.4509
+        }
+      }
+    },
+    "COX-2": {
+      "status": "trained",
+      "target_chembl_id": "CHEMBL230",
+      "n_total": 2580,
+      "n_exact": 1960,
+      "n_censored": 620,
+      "n_unique_scaffolds": 655,
+      "winning_model": "ridge",
+      "candidates": {
+        "ridge": {
+          "r2": 0.3522,
+          "rmse": 1.1091,
+          "mae": 0.8573,
+          "spearman": 0.6088
+        },
+        "rf_regressor": {
+          "r2": 0.3424,
+          "rmse": 1.1175,
+          "mae": 0.8988,
+          "spearman": 0.6195
+        }
+      }
+    },
+    "MAO-A": {
+      "status": "trained",
+      "target_chembl_id": "CHEMBL1951",
+      "n_total": 3199,
+      "n_exact": 2382,
+      "n_censored": 817,
+      "n_unique_scaffolds": 1000,
+      "winning_model": "ridge",
+      "candidates": {
+        "ridge": {
+          "r2": 0.339,
+          "rmse": 0.8359,
+          "mae": 0.6192,
+          "spearman": 0.5349
+        },
+        "rf_regressor": {
+          "r2": 0.2511,
+          "rmse": 0.8898,
+          "mae": 0.6915,
+          "spearman": 0.4886
+        }
+      }
+    },
+    "ACE": {
+      "status": "trained",
+      "target_chembl_id": "CHEMBL1808",
+      "n_total": 699,
+      "n_exact": 659,
+      "n_censored": 40,
+      "n_unique_scaffolds": 295,
+      "winning_model": "ridge",
+      "candidates": {
+        "ridge": {
+          "r2": 0.5585,
+          "rmse": 1.0075,
+          "mae": 0.7733,
+          "spearman": 0.752
+        },
+        "rf_regressor": {
+          "r2": 0.4341,
+          "rmse": 1.1407,
+          "mae": 0.9404,
+          "spearman": 0.6822
+        }
+      }
+    },
+    "hERG": {
+      "status": "trained",
+      "target_chembl_id": "CHEMBL240",
+      "n_total": 3305,
+      "n_exact": 2327,
+      "n_censored": 978,
+      "n_unique_scaffolds": 1788,
+      "winning_model": "ridge",
+      "candidates": {
+        "ridge": {
+          "r2": 0.5151,
+          "rmse": 0.6929,
+          "mae": 0.5107,
+          "spearman": 0.7304
+        },
+        "rf_regressor": {
+          "r2": 0.4079,
+          "rmse": 0.7657,
+          "mae": 0.5953,
+          "spearman": 0.716
+        }
+      }
+    },
+    "BSEP": {
+      "status": "trained",
+      "target_chembl_id": "CHEMBL6020",
+      "n_total": 902,
+      "n_exact": 285,
+      "n_censored": 617,
+      "n_unique_scaffolds": 598,
+      "winning_model": "ridge",
+      "candidates": {
+        "ridge": {
+          "r2": 0.248,
+          "rmse": 0.2469,
+          "mae": 0.1617,
+          "spearman": 0.3362
+        },
+        "rf_regressor": {
+          "r2": 0.2291,
+          "rmse": 0.25,
+          "mae": 0.1508,
+          "spearman": 0.3852
+        }
+      }
+    },
+    "P-gp": {
+      "status": "trained",
+      "target_chembl_id": "CHEMBL4302",
+      "n_total": 1539,
+      "n_exact": 1451,
+      "n_censored": 88,
+      "n_unique_scaffolds": 689,
+      "winning_model": "ridge",
+      "candidates": {
+        "ridge": {
+          "r2": 0.5073,
+          "rmse": 0.7063,
+          "mae": 0.5339,
+          "spearman": 0.6674
+        },
+        "rf_regressor": {
+          "r2": 0.4554,
+          "rmse": 0.7425,
+          "mae": 0.5807,
+          "spearman": 0.6419
+        }
+      }
+    }
+  }
+}

@@ -4,12 +4,12 @@
 
 export const ALERT_STYLE = {
   low: {
-    fill: "#d1fae5",
-    stroke: "#059669",
-    badgeBg: "#ecfdf5",
-    badgeText: "#065f46",
-    bar: "#10b981",
-    label: "LOW",
+    fill: "#e2e8f0",
+    stroke: "#64748b",
+    badgeBg: "#f1f5f9",
+    badgeText: "#334155",
+    bar: "#64748b",
+    label: "NO SIGNAL",
   },
   moderate: {
     fill: "#fef3c7",

@@ -13,6 +13,8 @@ IFY_SCHEMA_VERSION = "1.0.0"
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_SUBGRAPH_PATH = _REPO_ROOT / "data" / "enzymes_subgraph.json"
 DEFAULT_METRICS_PATH = _REPO_ROOT / "models" / "qsar_metrics.json"
+DEFAULT_PIC50_METRICS_PATH = _REPO_ROOT / "models" / "qsar_pic50_metrics.json"
+DEFAULT_LAYER_B_METRICS_PATH = _REPO_ROOT / "models" / "layer_b_metrics.json"
 
 
 def compute_core_manifest_sha256(
@@ -24,7 +26,12 @@ def compute_core_manifest_sha256(
     met_path = Path(metrics_path) if metrics_path is not None else DEFAULT_METRICS_PATH
 
     hasher = hashlib.sha256()
-    for label, path in (("subgraph", sg_path), ("qsar_metrics", met_path)):
+    for label, path in (
+        ("subgraph", sg_path),
+        ("qsar_metrics", met_path),
+        ("pic50_metrics", DEFAULT_PIC50_METRICS_PATH),
+        ("layer_b_metrics", DEFAULT_LAYER_B_METRICS_PATH),
+    ):
         hasher.update(label.encode("utf-8"))
         hasher.update(b"\0")
         if path.exists():

@@ -36,6 +36,7 @@ from core.physiology import (
 )
 from core.ivive import (
     IviveExposure,
+    compute_organ_unbound_uM,
     estimate_ivive_exposure,
     normalize_route,
 )
@@ -43,10 +44,13 @@ from core.qsar import (
     DEFAULT_QSAR_HIGH_CONFIDENCE_TANIMOTO,
     DEFAULT_QSAR_THRESHOLD,
     QsarModelRegistry,
+    QsarPic50Registry,
     classify_ad_confidence,
+    compute_fractional_occupancy,
 )
+from core.toxicity_layer import BroadToxicityRegistry
 
-ENGINE_VERSION = "1.0.2"
+ENGINE_VERSION = "2.0.0"
 DEFAULT_SUBGRAPH_PATH = Path(__file__).resolve().parent.parent / "data" / "enzymes_subgraph.json"
 DEFAULT_SIMILARITY_THRESHOLD = 0.25
 
@@ -66,6 +70,8 @@ METABOLITE_BIOACTIVATION_WEIGHT = 1.0
 METABOLITE_MIXTURE_WEIGHT = 0.55
 PHASE2_IMPAIRMENT_WEIGHT = 0.45
 MIN_MIXTURE_AD_CONFIDENCE_WEIGHT = 0.25
+NOISE_FLOOR_CONTRIBUTION = 0.10
+MONOTHERAPY_COX1_CAUTION_CAP = 0.55
 
 ALERT_THRESHOLDS: tuple[tuple[float, str], ...] = (
     (0.75, "critical"),
@@ -92,6 +98,27 @@ def combine_risks(contributions: Sequence[float]) -> float:
         bounded = max(0.0, min(1.0, float(value)))
         survival *= 1.0 - bounded
     return round(max(0.0, min(1.0, 1.0 - survival)), 4)
+
+
+def combine_risks_with_floor(
+    contributions: Sequence[float],
+    floor: float = NOISE_FLOOR_CONTRIBUTION,
+) -> float:
+    """Combine risks with smooth quadratic attenuation below ``floor`` to suppress micro-noise stacking.
+
+    Continuous and strictly monotonic across ``floor`` (no step discontinuity):
+    - ``v >= floor`` -> ``v`` unchanged
+    - ``v < floor``  -> ``v * (v / floor)``
+    """
+    if not contributions:
+        return 0.0
+    eff = [
+        max(0.0, min(1.0, float(v)))
+        if float(v) >= floor
+        else max(0.0, min(1.0, float(v))) * (max(0.0, min(1.0, float(v))) / max(floor, 1e-6))
+        for v in contributions
+    ]
+    return combine_risks(eff)
 
 
 def load_subgraph(path: Path | str | None = None) -> dict[str, Any]:
@@ -139,6 +166,8 @@ class MixtureEngine:
         admet_bridge: AdmetBridge | None = None,
         similarity_threshold: float = DEFAULT_SIMILARITY_THRESHOLD,
         qsar_registry: QsarModelRegistry | None = None,
+        pic50_registry: QsarPic50Registry | None = None,
+        broad_toxicity_registry: BroadToxicityRegistry | None = None,
         use_qsar: bool = True,
         qsar_threshold: float | None = None,
         simulate_metabolites: bool = True,
@@ -166,6 +195,14 @@ class MixtureEngine:
             self.qsar_registry = QsarModelRegistry.load()
         else:
             self.qsar_registry = qsar_registry
+        if use_qsar and pic50_registry is None:
+            self.pic50_registry = QsarPic50Registry.load()
+        else:
+            self.pic50_registry = pic50_registry
+        if broad_toxicity_registry is None:
+            self.broad_toxicity_registry = BroadToxicityRegistry.load()
+        else:
+            self.broad_toxicity_registry = broad_toxicity_registry
 
     @staticmethod
     def _effective_adme_factor(
@@ -513,63 +550,105 @@ class MixtureEngine:
                         action_weight *= clearance_mult
                     parent_affinity_lookup[(idx, symbol, action)] = float(hit["affinity_score"])
 
-                    compound_hits.append(
-                        {
-                            "compound": cmpd.name,
-                            "canonical_smiles": cmpd.canonical_smiles,
-                            "enzyme": symbol,
-                            "uniprot_id": uniprot_id,
-                            "role": role,
-                            "action": action,
-                            "affinity_score": round(hit["affinity_score"], 4),
-                            "matched_ligand": hit["matched_ligand"],
-                            "source_method": hit["source_method"],
-                            "data_status": hit["data_status"],
-                            "ad_confidence_tier": hit.get("ad_confidence_tier", "reference_similarity"),
-                            "ad_confidence_weight": round(float(hit.get("ad_confidence_weight", 1.0)), 4),
-                            "max_train_tanimoto": hit.get("max_train_tanimoto"),
-                        }
+                    pic50_pred = (
+                        self.pic50_registry.predict_pic50(symbol, cmpd)
+                        if (
+                            effective_use_qsar
+                            and self.pic50_registry is not None
+                            and action == "inhibitor"
+                            and "qsar_classifier" in str(hit.get("source_method", ""))
+                        )
+                        else None
                     )
+
+                    hit_record: dict[str, Any] = {
+                        "compound": cmpd.name,
+                        "canonical_smiles": cmpd.canonical_smiles,
+                        "enzyme": symbol,
+                        "uniprot_id": uniprot_id,
+                        "role": role,
+                        "action": action,
+                        "affinity_score": round(hit["affinity_score"], 4),
+                        "matched_ligand": hit["matched_ligand"],
+                        "source_method": hit["source_method"],
+                        "data_status": hit["data_status"],
+                        "ad_confidence_tier": hit.get("ad_confidence_tier", "reference_similarity"),
+                        "ad_confidence_weight": round(float(hit.get("ad_confidence_weight", 1.0)), 4),
+                        "max_train_tanimoto": hit.get("max_train_tanimoto"),
+                    }
+                    if pic50_pred is not None:
+                        hit_record["predicted_pic50"] = pic50_pred["pic50"]
+                        hit_record["predicted_ic50_uM"] = pic50_pred["ic50_uM"]
+                    compound_hits.append(hit_record)
+
                     ad_conf_weight = float(hit.get("ad_confidence_weight", 1.0))
+                    exp_obj = exposure_by_idx[idx]
                     for organ_id, tissue_weight in enz_organs.items():
                         adme_gate = organs_meta[organ_id]["adme_gate"]
                         adme_factor = self._effective_adme_factor(
                             admet, adme_gate, use_adme_gates, active_state
                         )
                         organ_mult = float(active_state.organ_risk_multipliers.get((symbol, organ_id), 1.0))
-                        ivive_scale = exposure_by_idx[idx].scale_for_organ(organ_id)
-                        score = (
-                            hit["affinity_score"]
-                            * action_weight
-                            * float(tissue_weight)
-                            * adme_factor
-                            * organ_mult
-                            * ivive_scale
-                            * ad_conf_weight
+                        ivive_scale = exp_obj.scale_for_organ(organ_id)
+
+                        organ_c_u = (
+                            compute_organ_unbound_uM(exp_obj, admet.access_factors, organ_id)
+                            if (pic50_pred is not None and exp_obj.dose_mg is not None)
+                            else None
                         )
-                        organ_contributions[organ_id].append(
-                            {
-                                "rule": "single_compound_enzyme_perturbation",
-                                "compounds": [cmpd.name],
-                                "canonical_smiles": [cmpd.canonical_smiles],
-                                "enzyme": symbol,
-                                "uniprot_id": uniprot_id,
-                                "enzyme_role": role,
-                                "mechanism": action,
-                                "matched_ligand": hit["matched_ligand"],
-                                "affinity_score": round(hit["affinity_score"], 4),
-                                "action_weight": round(action_weight, 4),
-                                "tissue_weight": round(float(tissue_weight), 4),
-                                "adme_gate": adme_gate,
-                                "adme_factor": round(adme_factor, 4),
-                                "ivive_scale": round(ivive_scale, 4),
-                                "ad_confidence_tier": hit.get("ad_confidence_tier", "reference_similarity"),
-                                "ad_confidence_weight": round(ad_conf_weight, 4),
-                                "contribution": round(min(1.0, score), 4),
-                                "source_method": hit["source_method"],
-                                "data_status": hit["data_status"],
-                            }
-                        )
+                        theta_val: float | None = None
+                        if pic50_pred is not None and organ_c_u is not None:
+                            theta_val = compute_fractional_occupancy(organ_c_u, pic50_pred["ic50_uM"], symbol)
+                            score = (
+                                theta_val
+                                * action_weight
+                                * float(tissue_weight)
+                                * organ_mult
+                                * ad_conf_weight
+                            )
+                            if symbol == "COX-1":
+                                score = min(MONOTHERAPY_COX1_CAUTION_CAP, score)
+                        else:
+                            score = (
+                                hit["affinity_score"]
+                                * action_weight
+                                * float(tissue_weight)
+                                * adme_factor
+                                * organ_mult
+                                * ivive_scale
+                                * ad_conf_weight
+                            )
+                            if symbol == "COX-1" and exp_obj.dose_mg is not None:
+                                score = min(MONOTHERAPY_COX1_CAUTION_CAP, score)
+
+                        contrib_entry: dict[str, Any] = {
+                            "rule": "single_compound_enzyme_perturbation",
+                            "compounds": [cmpd.name],
+                            "canonical_smiles": [cmpd.canonical_smiles],
+                            "enzyme": symbol,
+                            "uniprot_id": uniprot_id,
+                            "enzyme_role": role,
+                            "mechanism": action,
+                            "matched_ligand": hit["matched_ligand"],
+                            "affinity_score": round(hit["affinity_score"], 4),
+                            "action_weight": round(action_weight, 4),
+                            "tissue_weight": round(float(tissue_weight), 4),
+                            "adme_gate": adme_gate,
+                            "adme_factor": round(adme_factor, 4),
+                            "ivive_scale": round(ivive_scale, 4),
+                            "ad_confidence_tier": hit.get("ad_confidence_tier", "reference_similarity"),
+                            "ad_confidence_weight": round(ad_conf_weight, 4),
+                            "contribution": round(min(1.0, score), 4),
+                            "source_method": hit["source_method"],
+                            "data_status": hit["data_status"],
+                        }
+                        if pic50_pred is not None:
+                            contrib_entry["predicted_pic50"] = pic50_pred["pic50"]
+                            contrib_entry["predicted_ic50_uM"] = pic50_pred["ic50_uM"]
+                        if organ_c_u is not None and theta_val is not None:
+                            contrib_entry["organ_unbound_uM"] = round(organ_c_u, 4)
+                            contrib_entry["fractional_occupancy"] = round(theta_val, 4)
+                        organ_contributions[organ_id].append(contrib_entry)
 
             if len(in_domain_compounds) >= 2 and len(per_enzyme_hits) >= 2:
                 self._apply_mixture_rules(
@@ -910,6 +989,17 @@ class MixtureEngine:
                                     * METABOLITE_ENZYME_WEIGHT
                                 )
                                 ad_conf_weight = float(hit.get("ad_confidence_weight", 1.0))
+                                met_pic50_pred = (
+                                    self.pic50_registry.predict_pic50(symbol, met.compound)
+                                    if (
+                                        effective_use_qsar
+                                        and self.pic50_registry is not None
+                                        and action == "inhibitor"
+                                        and "qsar_classifier" in str(hit.get("source_method", ""))
+                                        and parent_exp.dose_mg is not None
+                                    )
+                                    else None
+                                )
                                 for organ_id, tissue_weight in enz_organs.items():
                                     adme_gate = organs_meta[organ_id]["adme_gate"]
                                     adme_factor = self._effective_adme_factor(
@@ -919,38 +1009,60 @@ class MixtureEngine:
                                         active_state.organ_risk_multipliers.get((symbol, organ_id), 1.0)
                                     )
                                     ivive_scale = parent_exp.scale_for_organ(organ_id)
-                                    score = (
-                                        hit["affinity_score"]
-                                        * eff_met_weight
-                                        * float(tissue_weight)
-                                        * adme_factor
-                                        * organ_mult
-                                        * ivive_scale
-                                        * ad_conf_weight
+                                    met_c_u = (
+                                        compute_organ_unbound_uM(parent_exp, met_admet.access_factors, organ_id)
+                                        if met_pic50_pred is not None
+                                        else None
                                     )
-                                    organ_contributions[organ_id].append(
-                                        {
-                                            "rule": "phase1_metabolite_enzyme_perturbation",
-                                            "compounds": [f"{met.parent_name} -> {met.rule_id}"],
-                                            "canonical_smiles": [met.canonical_smiles],
-                                            "enzyme": symbol,
-                                            "uniprot_id": uniprot_id,
-                                            "enzyme_role": role,
-                                            "mechanism": f"metabolite_{action}",
-                                            "matched_ligand": hit["matched_ligand"],
-                                            "affinity_score": round(hit["affinity_score"], 4),
-                                            "action_weight": round(eff_met_weight, 4),
-                                            "tissue_weight": round(float(tissue_weight), 4),
-                                            "adme_gate": adme_gate,
-                                            "adme_factor": round(adme_factor, 4),
-                                            "ivive_scale": round(ivive_scale, 4),
-                                            "ad_confidence_tier": hit.get("ad_confidence_tier", "reference_similarity"),
-                                            "ad_confidence_weight": round(ad_conf_weight, 4),
-                                            "contribution": round(min(1.0, score), 4),
-                                            "source_method": f"phase1_metabolite+{hit['source_method']}",
-                                            "data_status": hit["data_status"],
-                                        }
-                                    )
+                                    met_theta: float | None = None
+                                    if met_pic50_pred is not None and met_c_u is not None:
+                                        met_theta = compute_fractional_occupancy(
+                                            met_c_u, met_pic50_pred["ic50_uM"], symbol
+                                        )
+                                        score = (
+                                            met_theta
+                                            * eff_met_weight
+                                            * float(tissue_weight)
+                                            * organ_mult
+                                            * ad_conf_weight
+                                        )
+                                    else:
+                                        score = (
+                                            hit["affinity_score"]
+                                            * eff_met_weight
+                                            * float(tissue_weight)
+                                            * adme_factor
+                                            * organ_mult
+                                            * ivive_scale
+                                            * ad_conf_weight
+                                        )
+                                    met_contrib: dict[str, Any] = {
+                                        "rule": "phase1_metabolite_enzyme_perturbation",
+                                        "compounds": [f"{met.parent_name} -> {met.rule_id}"],
+                                        "canonical_smiles": [met.canonical_smiles],
+                                        "enzyme": symbol,
+                                        "uniprot_id": uniprot_id,
+                                        "enzyme_role": role,
+                                        "mechanism": f"metabolite_{action}",
+                                        "matched_ligand": hit["matched_ligand"],
+                                        "affinity_score": round(hit["affinity_score"], 4),
+                                        "action_weight": round(eff_met_weight, 4),
+                                        "tissue_weight": round(float(tissue_weight), 4),
+                                        "adme_gate": adme_gate,
+                                        "adme_factor": round(adme_factor, 4),
+                                        "ivive_scale": round(ivive_scale, 4),
+                                        "ad_confidence_tier": hit.get("ad_confidence_tier", "reference_similarity"),
+                                        "ad_confidence_weight": round(ad_conf_weight, 4),
+                                        "contribution": round(min(1.0, score), 4),
+                                        "source_method": f"phase1_metabolite+{hit['source_method']}",
+                                        "data_status": hit["data_status"],
+                                    }
+                                    if met_pic50_pred is not None and met_c_u is not None and met_theta is not None:
+                                        met_contrib["predicted_pic50"] = met_pic50_pred["pic50"]
+                                        met_contrib["predicted_ic50_uM"] = met_pic50_pred["ic50_uM"]
+                                        met_contrib["organ_unbound_uM"] = round(met_c_u, 4)
+                                        met_contrib["fractional_occupancy"] = round(met_theta, 4)
+                                    organ_contributions[organ_id].append(met_contrib)
 
                     simulated_records_by_parent[parent_idx].append(
                         {
@@ -998,7 +1110,10 @@ class MixtureEngine:
                     ",".join(item["canonical_smiles"]),
                 ),
             )
-            organ_score = combine_risks([c["contribution"] for c in contribs])
+            organ_score = combine_risks_with_floor(
+                [c["contribution"] for c in contribs],
+                floor=NOISE_FLOOR_CONTRIBUTION,
+            )
             organs_output[organ_id] = {
                 "organ_id": organ_id,
                 "label": meta["label"],
@@ -1103,6 +1218,13 @@ class MixtureEngine:
                 "out_of_domain_targets": ood_targets,
             }
 
+        broad_tox_by_idx: dict[int, dict[str, Any]] = {}
+        for idx, cmpd in enumerate(in_domain_compounds):
+            if self.broad_toxicity_registry is not None:
+                broad_tox_by_idx[idx] = self.broad_toxicity_registry.predict_compound(cmpd)
+            else:
+                broad_tox_by_idx[idx] = {"has_broad_toxicity_flag": False, "flags": []}
+
         compounds_output = [
             {
                 **cmpd.to_dict(),
@@ -1113,6 +1235,7 @@ class MixtureEngine:
                 "medicinal_chemistry_alerts": [a.to_dict() for a in medchem_alerts_by_idx[idx]],
                 "model_ad_summary": model_ad_summaries[idx],
                 "phase2_conjugation": phase2_by_idx[idx].to_dict(),
+                "broad_toxicity": broad_tox_by_idx[idx],
             }
             for idx, cmpd in enumerate(in_domain_compounds)
         ]
@@ -1152,6 +1275,24 @@ class MixtureEngine:
             len(p2.matched_rules) for p2 in phase2_by_idx.values()
         )
         bioactivation_count = sum(len(alerts) for alerts in bioactivation_by_idx.values())
+        broad_tox_alert_count = sum(
+            1 for bt in broad_tox_by_idx.values() if bt.get("has_broad_toxicity_flag")
+        )
+        ames_pos_count = sum(
+            1 for bt in broad_tox_by_idx.values() if bt.get("ames", {}).get("positive")
+        )
+        ghs_toxic_count = sum(
+            1 for bt in broad_tox_by_idx.values() if bt.get("ld50", {}).get("acute_toxic_flag")
+        )
+        clintox_pos_count = sum(
+            1 for bt in broad_tox_by_idx.values() if bt.get("clintox", {}).get("positive")
+        )
+        if max_organ_score >= 0.50 or broad_tox_alert_count > 0:
+            epistemic_status = "high_concern_alert"
+        elif max_organ_score >= 0.25 or (bioactivation_count + metabolite_bioactivation_count) > 0:
+            epistemic_status = "moderate_panel_signal"
+        else:
+            epistemic_status = "no_panel_signal_unverified"
 
         return {
             "engine_version": ENGINE_VERSION,
@@ -1165,6 +1306,8 @@ class MixtureEngine:
             "dosing_applied": any(exp.dose_mg is not None for exp in exposure_by_idx.values()),
             "default_route": default_route_norm,
             "qsar_models_loaded": len(self.qsar_registry.models) if self.qsar_registry else 0,
+            "pic50_models_loaded": len(self.pic50_registry.models) if self.pic50_registry else 0,
+            "layer_b_endpoints_loaded": len(self.broad_toxicity_registry.models) if self.broad_toxicity_registry else 0,
             "similarity_threshold": self.similarity_threshold,
             "compound_count": len(valid_compounds),
             "in_domain_count": len(in_domain_compounds),
@@ -1182,10 +1325,16 @@ class MixtureEngine:
             "organs": organs_output,
             "summary": {
                 "physiological_state_id": active_state.state_id,
+                "panel_target_count": len(enzymes),
                 "highest_risk_organ": highest_organ_id,
                 "highest_risk_organ_label": organs_output[highest_organ_id]["label"],
                 "max_organ_score": max_organ_score,
                 "overall_alert_level": classify_alert(max_organ_score),
+                "epistemic_status": epistemic_status,
+                "broad_toxicity_alert_count": broad_tox_alert_count,
+                "ames_positive_count": ames_pos_count,
+                "ghs_acute_toxic_count": ghs_toxic_count,
+                "clintox_positive_count": clintox_pos_count,
                 "conflict_count": conflict_count,
                 "shared_pathway_count": shared_count,
                 "induction_interaction_count": induction_count,

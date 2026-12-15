@@ -189,15 +189,28 @@ BIOACTIVATION_RULES: tuple[BioactivationRule, ...] = (
     _compile_rule(
         alert_id="michael_acceptor_enone",
         name="Alpha,beta-unsaturated carbonyl (Michael acceptor)",
-        smarts="[#6]=[#6]-[CX3]=O",
+        smarts="[#6;!$([#6]([OX2H1])=[#6]([OX2H1]))]=[#6;!$([#6]([OX2H1])=[#6]([OX2H1]))]-[CX3]=O",
         reactive_metabolite="Direct soft electrophile (GSH / cysteine thiol adduct)",
         primary_enzymes=(),
         target_organs={"organ-liver": 0.35, "organ-gi": 0.25},
         mechanism_note=(
             "Conjugated enone undergoes 1,4-addition with cellular thiols, depleting "
-            "glutathione and modifying cysteine residues directly."
+            "glutathione and modifying cysteine residues directly (excluding enediol reductones such as ascorbate)."
         ),
         literature_reference="Aptula & Roberts (2006) Chem. Res. Toxicol.; Kalgutkar et al. (2005)",
+    ),
+    _compile_rule(
+        alert_id="dihydrofuran_vinyl_ether",
+        name="Fused dihydrofuran vinyl ether (aflatoxin-class epoxide precursor)",
+        smarts="[#6;r5;H1]=[#6;r5;H1]-[OX2;r5]-[#6;r5]-[OX2]",
+        reactive_metabolite="Exo-8,9-epoxide DNA-alkylating electrophile",
+        primary_enzymes=("CYP3A4", "CYP1A2"),
+        target_organs={"organ-liver": 0.45},
+        mechanism_note=(
+            "CYP3A4/CYP1A2 epoxidation of fused 2,3-dihydrofuran vinyl ethers (e.g., aflatoxin B1, "
+            "sterigmatocystin) yields potent mutagenic/carcinogenic exo-epoxides that form guanine DNA adducts."
+        ),
+        literature_reference="Guengerich et al. (1998) Chem. Res. Toxicol.; Kalgutkar et al. (2005)",
     ),
     _compile_rule(
         alert_id="reactive_aldehyde",

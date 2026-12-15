@@ -21,7 +21,7 @@
       </div>
       <div class="header-brand">
         <h1 class="wordmark">ADMET<span>.ify</span></h1>
-        <p class="subtitle">Multi-Organ ADMET, Bioactivation &amp; DDI Screener (Client-Side WASM)</p>
+        <p class="subtitle">Multi-Organ Target Interaction, DDI &amp; Systemic Toxicity Screener (Client-Side WASM)</p>
       </div>
       <div class="header-right">
         <label class="preset-label" for="preset-select">Preset</label>
@@ -119,12 +119,20 @@
 
           <div class="summary-kpis" id="summary-kpis"></div>
 
-          <section class="chart-panel" aria-label="Organ risk overview chart">
+          <section class="chart-panel" aria-label="Organ target-perturbation profile">
             <div class="subpanel-head">
-              <h3>Organ Hazard Profile (0.00 – 1.00)</h3>
-              <span class="muted-note">Click an organ bar or body badge to inspect drivers</span>
+              <h3>Organ Target-Perturbation Profile (15-Target Panel · 0.00 – 1.00)</h3>
+              <span class="muted-note">Measures target occupancy &amp; DDI perturbation — not global safety</span>
             </div>
             <div id="organ-bar-chart" class="organ-bar-chart"></div>
+          </section>
+
+          <section class="chart-panel" aria-label="Broad systemic and genotoxicity screening (Layer B)">
+            <div class="subpanel-head">
+              <h3>Systemic &amp; Genotoxicity Screening (Layer B · TDC Models)</h3>
+              <span class="muted-note">Ames mutagenicity, acute oral LD50/GHS &amp; ClinTox with Applicability Domain</span>
+            </div>
+            <div id="layer-b-panel" class="layer-b-grid"></div>
           </section>
 
           <div class="split-insights">
@@ -193,8 +201,9 @@
         </header>
         <div class="vina-dialog-body">
           <p class="vina-honest-note">
-            <strong>Honest technical scope:</strong> ADMETify <code>v1.0.0</code> Web runs
-            2D ECFP4 QSAR, mechanistic SMARTS bioactivation, Phase I/II metabolism, and static IVIVE
+            <strong>Honest technical scope:</strong> ADMETify Web runs
+            2D ECFP4 QSAR (classification + quantitative pIC50), Layer B systemic/genotoxicity models
+            (Ames, LD50/GHS, ClinTox), mechanistic SMARTS bioactivation, Phase I/II metabolism, and static IVIVE
             directly in WebAssembly. Browser-side 3D AutoDock Vina receptor docking is scheduled for
             <strong>Phase P2</strong> (PoliScreen / receptor PDBQT panel integration, e.g. CYP3A4,
             COX-1/2, hERG, AChE) and is not simulated artificially here.

@@ -37,7 +37,9 @@ from core.ify_format import (  # noqa: E402
 from core.ivive import (  # noqa: E402
     DEFAULT_GI_FLUID_VOL_L,
     DEFAULT_KA_PER_H,
+    GUT_ENTEROCYTE_BLOOD_FLOW_L_PER_H,
     HEPATIC_BLOOD_FLOW_L_PER_H,
+    HERG_SAFETY_MARGIN_MULTIPLIER,
     REFERENCE_DOSE_MG,
     REFERENCE_GUT_LUMEN_UM,
     REFERENCE_UNBOUND_UM,
@@ -63,18 +65,22 @@ from core.mixture_engine import (  # noqa: E402
     METABOLITE_ENZYME_WEIGHT,
     METABOLITE_MIXTURE_WEIGHT,
     MIN_MIXTURE_AD_CONFIDENCE_WEIGHT,
+    MONOTHERAPY_COX1_CAUTION_CAP,
+    NOISE_FLOOR_CONTRIBUTION,
     PHASE2_IMPAIRMENT_WEIGHT,
     SUBSTRATE_BASELINE_WEIGHT,
     load_subgraph,
 )
 from core.physiology import PHYSIOLOGICAL_STATES, TARGET_CLINICAL_HAZARD_WEIGHTS  # noqa: E402
 from core.qsar import (  # noqa: E402
+    DEFAULT_PIC50_MODEL_PATH,
     DEFAULT_QSAR_AD_TANIMOTO,
     DEFAULT_QSAR_HIGH_CONFIDENCE_TANIMOTO,
     DEFAULT_QSAR_MODEL_PATH,
     DEFAULT_QSAR_THRESHOLD,
     DESCRIPTOR_KEYS,
 )
+from core.toxicity_layer import DEFAULT_LAYER_B_MODEL_PATH  # noqa: E402
 
 DEFAULT_WEB_DATA_DIR = ROOT / "web" / "public" / "data"
 
@@ -186,6 +192,155 @@ def _export_qsar_models(weights_buf: bytearray) -> dict[str, Any]:
     return exported
 
 
+def _export_regressor_pipeline(pipe: Any, model_type: str, weights_buf: bytearray, label: str) -> dict[str, Any]:
+    prep = pipe.steps[0][1]
+    scaler = prep.named_transformers_["desc"]
+    reg = pipe.steps[1][1]
+    rec: dict[str, Any] = {
+        "model_type": model_type,
+        "scaler_mean": [float(v) for v in scaler.mean_],
+        "scaler_scale": [float(v) for v in scaler.scale_],
+    }
+    if model_type == "ridge":
+        coef = np.asarray(reg.coef_, dtype=np.float32).reshape(-1)
+        intercept = float(np.asarray(reg.intercept_).reshape(-1)[0])
+        if np.isnan(coef).any() or np.isnan(intercept):
+            raise ValueError(f"NaN detected in ridge weights for {label}")
+        coef_off, coef_len = _append_aligned(weights_buf, coef.tobytes())
+        rec["coef_offset"] = coef_off
+        rec["coef_length"] = len(coef)
+        rec["coef_bytes"] = coef_len
+        rec["intercept"] = intercept
+    elif model_type == "rf_regressor":
+        tree_blob = bytearray()
+        for est in reg.estimators_:
+            t = est.tree_
+            n_nodes = int(t.node_count)
+            left = np.asarray(t.children_left, dtype=np.int32)
+            right = np.asarray(t.children_right, dtype=np.int32)
+            feat = np.asarray(t.feature, dtype=np.int32)
+            thresh = np.asarray(t.threshold, dtype=np.float32)
+            leaf_val = np.asarray(t.value[:, 0, 0], dtype=np.float32)
+            if np.isnan(thresh).any() or np.isnan(leaf_val).any():
+                raise ValueError(f"NaN detected in RF regressor tree for {label}")
+            tree_blob.extend(struct.pack("<I", n_nodes))
+            tree_blob.extend(left.tobytes())
+            tree_blob.extend(right.tobytes())
+            tree_blob.extend(feat.tobytes())
+            tree_blob.extend(thresh.tobytes())
+            tree_blob.extend(leaf_val.tobytes())
+        forest_off, forest_len = _append_aligned(weights_buf, bytes(tree_blob))
+        rec["n_trees"] = len(reg.estimators_)
+        rec["forest_offset"] = forest_off
+        rec["forest_bytes"] = forest_len
+    else:
+        raise ValueError(f"Unsupported regressor model type {model_type!r} for {label}")
+    return rec
+
+
+def _export_pic50_models(weights_buf: bytearray) -> dict[str, Any]:
+    if not DEFAULT_PIC50_MODEL_PATH.exists():
+        return {}
+    bundle = joblib.load(DEFAULT_PIC50_MODEL_PATH)
+    exported: dict[str, Any] = {}
+    for symbol, entry in bundle["models"].items():
+        rec = _export_regressor_pipeline(entry["pipeline"], entry["model_type"], weights_buf, f"pIC50:{symbol}")
+        cv = entry.get("scaffold_cv_metrics", {})
+        rec["scaffold_cv_r2"] = float(cv.get("r2", 0.0))
+        rec["scaffold_cv_rmse"] = float(cv.get("rmse", 0.0))
+        exported[symbol] = rec
+    return exported
+
+
+def _export_layer_b_models(weights_buf: bytearray) -> dict[str, Any]:
+    if not DEFAULT_LAYER_B_MODEL_PATH.exists():
+        return {}
+    bundle = joblib.load(DEFAULT_LAYER_B_MODEL_PATH)
+    exported: dict[str, Any] = {}
+    for key, entry in bundle["models"].items():
+        task_type = entry["task_type"]
+        model_type = entry["model_type"]
+
+        fp_rows: list[int] = []
+        for raw_bin in entry.get("train_fps_bin", []):
+            bv = DataStructs.ExplicitBitVect(raw_bin)
+            fp_rows.extend(_fp_to_u32_words(bv))
+        fp_arr = np.asarray(fp_rows, dtype=np.uint32)
+        fps_off, fps_len = _append_aligned(weights_buf, fp_arr.tobytes())
+
+        cv = entry.get("scaffold_cv_metrics", {})
+        common = {
+            "task_type": task_type,
+            "model_type": model_type,
+            "descriptor_bounds": {
+                k: [float(v[0]), float(v[1])]
+                for k, v in entry.get("descriptor_bounds", {}).items()
+            },
+            "n_train_fps": len(entry.get("train_fps_bin", [])),
+            "fps_offset": fps_off,
+            "fps_bytes": fps_len,
+            "scaffold_cv_metrics": dict(cv),
+        }
+
+        if task_type == "regression":
+            reg_rec = _export_regressor_pipeline(entry["pipeline"], model_type, weights_buf, f"layerB:{key}")
+            exported[key] = {**common, **reg_rec}
+        else:
+            cal_cv = entry["pipeline"]
+            folds_meta: list[dict[str, Any]] = []
+            for cc in cal_cv.calibrated_classifiers_:
+                pipe = cc.estimator
+                prep = pipe.steps[0][1]
+                scaler = prep.named_transformers_["desc"]
+                clf = pipe.steps[1][1]
+                cal = cc.calibrators[0]
+                fold_record: dict[str, Any] = {
+                    "a": float(cal.a_),
+                    "b": float(cal.b_),
+                    "scaler_mean": [float(v) for v in scaler.mean_],
+                    "scaler_scale": [float(v) for v in scaler.scale_],
+                }
+                if model_type == "logistic_l2":
+                    coef = np.asarray(clf.coef_[0], dtype=np.float32)
+                    intercept = float(clf.intercept_[0])
+                    coef_off, coef_len = _append_aligned(weights_buf, coef.tobytes())
+                    fold_record["coef_offset"] = coef_off
+                    fold_record["coef_length"] = len(coef)
+                    fold_record["coef_bytes"] = coef_len
+                    fold_record["intercept"] = intercept
+                elif model_type == "random_forest":
+                    tree_blob = bytearray()
+                    for est in clf.estimators_:
+                        t = est.tree_
+                        n_nodes = int(t.node_count)
+                        left = np.asarray(t.children_left, dtype=np.int32)
+                        right = np.asarray(t.children_right, dtype=np.int32)
+                        feat = np.asarray(t.feature, dtype=np.int32)
+                        thresh = np.asarray(t.threshold, dtype=np.float32)
+                        vals = t.value[:, 0, :]
+                        denom = np.where(vals.sum(axis=1) > 0.0, vals.sum(axis=1), 1.0)
+                        leaf_prob = np.asarray(vals[:, 1] / denom, dtype=np.float32)
+                        tree_blob.extend(struct.pack("<I", n_nodes))
+                        tree_blob.extend(left.tobytes())
+                        tree_blob.extend(right.tobytes())
+                        tree_blob.extend(feat.tobytes())
+                        tree_blob.extend(thresh.tobytes())
+                        tree_blob.extend(leaf_prob.tobytes())
+                    forest_off, forest_len = _append_aligned(weights_buf, bytes(tree_blob))
+                    fold_record["n_trees"] = len(clf.estimators_)
+                    fold_record["forest_offset"] = forest_off
+                    fold_record["forest_bytes"] = forest_len
+                else:
+                    raise ValueError(f"Unsupported Layer B classifier {model_type!r} for {key}")
+                folds_meta.append(fold_record)
+            exported[key] = {
+                **common,
+                "threshold": float(entry.get("threshold", 0.50)),
+                "folds": folds_meta,
+            }
+    return exported
+
+
 def _export_subgraph() -> dict[str, Any]:
     subgraph = load_subgraph()
     enriched_enzymes: list[dict[str, Any]] = []
@@ -214,6 +369,8 @@ def export_web_bundle(out_dir: Path | str = DEFAULT_WEB_DATA_DIR) -> tuple[Path,
 
     weights_buf = bytearray()
     qsar_models = _export_qsar_models(weights_buf)
+    pic50_models = _export_pic50_models(weights_buf)
+    layer_b_models = _export_layer_b_models(weights_buf)
 
     bundle_payload: dict[str, Any] = {
         "engine_version": ENGINE_VERSION,
@@ -247,6 +404,8 @@ def export_web_bundle(out_dir: Path | str = DEFAULT_WEB_DATA_DIR) -> tuple[Path,
             "metabolite_mixture_weight": METABOLITE_MIXTURE_WEIGHT,
             "phase2_impairment_weight": PHASE2_IMPAIRMENT_WEIGHT,
             "min_mixture_ad_confidence_weight": MIN_MIXTURE_AD_CONFIDENCE_WEIGHT,
+            "noise_floor_contribution": NOISE_FLOOR_CONTRIBUTION,
+            "monotherapy_cox1_caution_cap": MONOTHERAPY_COX1_CAUTION_CAP,
             "max_phase2_attenuation": MAX_PHASE2_ATTENUATION,
             "phase2_saturation_km_mg": PHASE2_SATURATION_KM_MG,
             "alert_thresholds": [[float(thr), label] for thr, label in ALERT_THRESHOLDS],
@@ -254,6 +413,8 @@ def export_web_bundle(out_dir: Path | str = DEFAULT_WEB_DATA_DIR) -> tuple[Path,
             "ivive": {
                 "standard_body_weight_kg": STANDARD_BODY_WEIGHT_KG,
                 "hepatic_blood_flow_l_per_h": HEPATIC_BLOOD_FLOW_L_PER_H,
+                "gut_enterocyte_blood_flow_l_per_h": GUT_ENTEROCYTE_BLOOD_FLOW_L_PER_H,
+                "herg_safety_margin_multiplier": HERG_SAFETY_MARGIN_MULTIPLIER,
                 "default_ka_per_h": DEFAULT_KA_PER_H,
                 "default_gi_fluid_vol_l": DEFAULT_GI_FLUID_VOL_L,
                 "reference_unbound_um": REFERENCE_UNBOUND_UM,
@@ -334,6 +495,8 @@ def export_web_bundle(out_dir: Path | str = DEFAULT_WEB_DATA_DIR) -> tuple[Path,
         ],
         "presets": {k: dict(v) for k, v in PRESET_EXAMPLES.items()},
         "qsar_models": qsar_models,
+        "pic50_models": pic50_models,
+        "layer_b_models": layer_b_models,
     }
 
     bundle_path = target_dir / "admetify_bundle.json"

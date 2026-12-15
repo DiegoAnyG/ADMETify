@@ -1,0 +1,74 @@
+{
+  "data_source": "Therapeutics Data Commons (TDC): LD50_Zhu (acute rat oral -log10 mol/kg), AMES (Hansen mutagenicity), ClinTox (FDA clinical toxicity)",
+  "validation_method": "Bemis-Murcko scaffold GroupKFold (5-fold, zero scaffold overlap)",
+  "zero_benchmark_leakage_enforced": true,
+  "forbidden_smiles_count": 58,
+  "endpoints": {
+    "ld50_zhu": {
+      "task_type": "regression",
+      "n_total": 7216,
+      "n_unique_scaffolds": 3503,
+      "winning_model": "ridge",
+      "candidates": {
+        "ridge": {
+          "r2": 0.3846,
+          "rmse": 0.75,
+          "mae": 0.5598,
+          "spearman": 0.6037
+        },
+        "rf_regressor": {
+          "r2": 0.3245,
+          "rmse": 0.7858,
+          "mae": 0.593,
+          "spearman": 0.5875
+        }
+      }
+    },
+    "ames": {
+      "task_type": "classification",
+      "n_total": 7236,
+      "n_positives": 3947,
+      "n_unique_scaffolds": 2821,
+      "winning_model": "logistic_l2",
+      "candidates": {
+        "logistic_l2": {
+          "roc_auc": 0.8232,
+          "pr_auc": 0.8447,
+          "brier_score": 0.1708,
+          "optimal_threshold": 0.55,
+          "mcc": 0.4919
+        },
+        "random_forest": {
+          "roc_auc": 0.8166,
+          "pr_auc": 0.8354,
+          "brier_score": 0.1753,
+          "optimal_threshold": 0.54,
+          "mcc": 0.4929
+        }
+      }
+    },
+    "clintox": {
+      "task_type": "classification",
+      "n_total": 1344,
+      "n_positives": 100,
+      "n_unique_scaffolds": 832,
+      "winning_model": "random_forest",
+      "candidates": {
+        "logistic_l2": {
+          "roc_auc": 0.7501,
+          "pr_auc": 0.2553,
+          "brier_score": 0.0631,
+          "optimal_threshold": 0.27,
+          "mcc": 0.1993
+        },
+        "random_forest": {
+          "roc_auc": 0.7705,
+          "pr_auc": 0.2642,
+          "brier_score": 0.0624,
+          "optimal_threshold": 0.25,
+          "mcc": 0.2691
+        }
+      }
+    }
+  }
+}

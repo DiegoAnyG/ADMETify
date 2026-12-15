@@ -12,6 +12,8 @@ from core.physiology import PhysiologicalStateProfile, get_physiological_state
 
 STANDARD_BODY_WEIGHT_KG = 70.0
 HEPATIC_BLOOD_FLOW_L_PER_H = 97.0  # FDA 2020 Clinical DDI Guidance standard adult Q_H
+GUT_ENTEROCYTE_BLOOD_FLOW_L_PER_H = 18.0  # FDA 2020 Clinical DDI Guidance standard adult Q_gut
+HERG_SAFETY_MARGIN_MULTIPLIER = 30.0  # ICH S7B / Redfern et al. (2003) 30x hERG safety margin
 DEFAULT_KA_PER_H = 6.0  # 0.1 min^-1 conservative static absorption rate constant
 DEFAULT_GI_FLUID_VOL_L = 0.25  # USP/FDA 250 mL standard dosing volume
 REFERENCE_UNBOUND_UM = 10.0
@@ -255,3 +257,40 @@ def estimate_ivive_exposure(
         dili_dose_burden_multiplier=dili_mult,
         notes=notes,
     )
+
+
+def compute_organ_unbound_uM(
+    exposure: IviveExposure,
+    access_factors: dict[str, float],
+    organ_id: str,
+) -> float | None:
+    """Return estimated unbound concentration (uM) at a specific organ compartment.
+
+    Uses FDA 2020 static IVIVE equations:
+    - ``organ-liver``: unbound portal inlet ``I_in,max,u``
+    - ``organ-gi``: oral enterocyte unbound concentration ``f_up * (Fa * ka * Dose / Q_gut)`` (or ``Cmax,u`` for IV)
+    - ``organ-brain``: ``Cmax,u * bbb_permeability``
+    - ``organ-kidney``: ``Cmax,u * renal_access``
+    - ``organ-heart`` / ``organ-lungs``: systemic ``Cmax,u``
+    """
+    if exposure.dose_mg is None or exposure.systemic_cmax_unbound_uM is None:
+        return None
+    if organ_id == "organ-liver":
+        return float(
+            exposure.hepatic_portal_inlet_uM
+            if exposure.hepatic_portal_inlet_uM is not None
+            else exposure.systemic_cmax_unbound_uM
+        )
+    if organ_id == "organ-gi":
+        if exposure.route == "oral":
+            dose_umol = (float(exposure.dose_mg) * 1000.0) / max(float(exposure.mw), 50.0)
+            return float(
+                exposure.fraction_unbound_plasma
+                * (exposure.fraction_absorbed_fa * DEFAULT_KA_PER_H * dose_umol / GUT_ENTEROCYTE_BLOOD_FLOW_L_PER_H)
+            )
+        return float(exposure.systemic_cmax_unbound_uM)
+    if organ_id == "organ-brain":
+        return float(exposure.systemic_cmax_unbound_uM) * float(access_factors.get("bbb_permeability", 1.0))
+    if organ_id == "organ-kidney":
+        return float(exposure.systemic_cmax_unbound_uM) * float(access_factors.get("renal_access", 1.0))
+    return float(exposure.systemic_cmax_unbound_uM)

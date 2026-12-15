@@ -37,6 +37,8 @@ from core.chemistry import (
 
 DEFAULT_QSAR_MODEL_PATH = Path(__file__).resolve().parent.parent / "models" / "qsar_inhibitors.joblib"
 DEFAULT_QSAR_METRICS_PATH = Path(__file__).resolve().parent.parent / "models" / "qsar_metrics.json"
+DEFAULT_PIC50_MODEL_PATH = Path(__file__).resolve().parent.parent / "models" / "qsar_pic50.joblib"
+DEFAULT_PIC50_METRICS_PATH = Path(__file__).resolve().parent.parent / "models" / "qsar_pic50_metrics.json"
 DEFAULT_QSAR_THRESHOLD = 0.50
 DEFAULT_QSAR_AD_TANIMOTO = 0.20
 DEFAULT_QSAR_HIGH_CONFIDENCE_TANIMOTO = 0.45
@@ -441,3 +443,69 @@ class QsarModelRegistry:
 def _load_registry_cached(resolved_path: str, _mtime_ns: int) -> QsarModelRegistry:
     payload = joblib.load(resolved_path)
     return QsarModelRegistry(models=payload["models"], metadata=payload.get("metadata", {}))
+
+
+def compute_fractional_occupancy(
+    conc_unbound_uM: float,
+    ic50_uM: float,
+    enzyme_symbol: str,
+    *,
+    herg_margin_multiplier: float = 30.0,
+) -> float:
+    """Compute Hill-Langmuir fractional target occupancy theta = C_eff / (C_eff + IC50).
+
+    Applies the ICH S7B / Redfern 30x safety margin for cardiac hERG channels.
+    """
+    effective_c = herg_margin_multiplier * float(conc_unbound_uM) if enzyme_symbol == "hERG" else float(conc_unbound_uM)
+    if effective_c <= 0.0:
+        return 0.0
+    return float(effective_c / (effective_c + max(float(ic50_uM), 1e-6)))
+
+
+@dataclass
+class QsarPic50Registry:
+    """Container for per-enzyme ChEMBL pIC50 QSAR regressors (IC50_uM = 10^(6 - pIC50))."""
+
+    models: dict[str, dict[str, Any]]
+    metadata: dict[str, Any]
+
+    def has_model(self, enzyme_symbol: str) -> bool:
+        """Return True if a trained pIC50 regressor exists for enzyme_symbol."""
+        return enzyme_symbol in self.models
+
+    def predict_pic50(
+        self,
+        enzyme_symbol: str,
+        compound: StandardizedCompound,
+    ) -> dict[str, Any] | None:
+        """Predict quantitative pIC50 and estimated IC50 (uM) from molecular structure."""
+        entry = self.models.get(enzyme_symbol)
+        if entry is None:
+            return None
+        X_query = featurize_compound(compound).reshape(1, -1).astype(np.float32)
+        pic50 = float(entry["pipeline"].predict(X_query)[0])
+        pic50_clamped = max(2.0, min(11.0, pic50))
+        ic50_uM = float(10.0 ** (6.0 - pic50_clamped))
+        cv = entry.get("scaffold_cv_metrics", {})
+        return {
+            "pic50": round(pic50_clamped, 4),
+            "ic50_uM": round(ic50_uM, 4),
+            "model_type": entry["model_type"],
+            "scaffold_cv_r2": float(cv.get("r2", 0.0)),
+            "scaffold_cv_rmse": float(cv.get("rmse", 0.0)),
+        }
+
+    @classmethod
+    def load(cls, path: Path | str | None = None) -> QsarPic50Registry | None:
+        """Load persisted pIC50 regressor bundle (cached by path and mtime) if present."""
+        target = Path(path) if path is not None else DEFAULT_PIC50_MODEL_PATH
+        if not target.exists():
+            return None
+        resolved = target.resolve()
+        return _load_pic50_registry_cached(str(resolved), resolved.stat().st_mtime_ns)
+
+
+@lru_cache(maxsize=4)
+def _load_pic50_registry_cached(resolved_path: str, _mtime_ns: int) -> QsarPic50Registry:
+    payload = joblib.load(resolved_path)
+    return QsarPic50Registry(models=payload["models"], metadata=payload.get("metadata", {}))

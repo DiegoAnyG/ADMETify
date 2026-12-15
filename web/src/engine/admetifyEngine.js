@@ -109,6 +109,60 @@ export function combineRisks(contributions) {
   return roundN(clamp(1.0 - survival, 0.0, 1.0), 4);
 }
 
+export function combineRisksWithFloor(contributions, floor = 0.10) {
+  if (!contributions || contributions.length === 0) return 0.0;
+  const eff = contributions.map((raw) => {
+    const v = clamp(Number(raw), 0.0, 1.0);
+    return v >= floor ? v : v * (v / Math.max(floor, 1e-6));
+  });
+  return combineRisks(eff);
+}
+
+export function ghsClassFromLd50(ld50MgKg) {
+  const v = Number(ld50MgKg);
+  if (v <= 5.0) return [1, "GHS I (Fatal if swallowed, <=5 mg/kg)"];
+  if (v <= 50.0) return [2, "GHS II (Fatal if swallowed, 5-50 mg/kg)"];
+  if (v <= 300.0) return [3, "GHS III (Toxic if swallowed, 50-300 mg/kg)"];
+  if (v <= 2000.0) return [4, "GHS IV (Harmful if swallowed, 300-2000 mg/kg)"];
+  if (v <= 5000.0) return [5, "GHS V (May be harmful, 2000-5000 mg/kg)"];
+  return [6, "GHS VI (Non-toxic acute oral, >5000 mg/kg)"];
+}
+
+function parseTreeForest(weightsBuffer, forestOffset, nTrees) {
+  const trees = [];
+  let cursor = forestOffset;
+  const dv = new DataView(weightsBuffer);
+  for (let tIdx = 0; tIdx < nTrees; tIdx++) {
+    const nNodes = dv.getUint32(cursor, true);
+    cursor += 4;
+    const childrenLeft = new Int32Array(weightsBuffer, cursor, nNodes);
+    cursor += nNodes * 4;
+    const childrenRight = new Int32Array(weightsBuffer, cursor, nNodes);
+    cursor += nNodes * 4;
+    const feature = new Int32Array(weightsBuffer, cursor, nNodes);
+    cursor += nNodes * 4;
+    const threshold = new Float32Array(weightsBuffer, cursor, nNodes);
+    cursor += nNodes * 4;
+    const leafProb = new Float32Array(weightsBuffer, cursor, nNodes);
+    cursor += nNodes * 4;
+    trees.push({ nNodes, childrenLeft, childrenRight, feature, threshold, leafProb });
+  }
+  return trees;
+}
+
+function compileRegressorEntry(entry, weightsBuffer) {
+  if (entry.model_type === "ridge") {
+    return {
+      ...entry,
+      coef: new Float32Array(weightsBuffer, entry.coef_offset, entry.coef_length),
+    };
+  }
+  return {
+    ...entry,
+    trees: parseTreeForest(weightsBuffer, entry.forest_offset, entry.n_trees),
+  };
+}
+
 export function classifyAlert(score, thresholds) {
   for (const [thr, label] of thresholds) {
     if (score >= thr) return label;
@@ -231,31 +285,44 @@ export class AdmetifyEngine {
             coef: new Float32Array(weightsBuffer, fold.coef_offset, fold.coef_length),
           };
         }
-        const trees = [];
-        let cursor = fold.forest_offset;
-        const dv = new DataView(weightsBuffer);
-        for (let tIdx = 0; tIdx < fold.n_trees; tIdx++) {
-          const nNodes = dv.getUint32(cursor, true);
-          cursor += 4;
-          const childrenLeft = new Int32Array(weightsBuffer, cursor, nNodes);
-          cursor += nNodes * 4;
-          const childrenRight = new Int32Array(weightsBuffer, cursor, nNodes);
-          cursor += nNodes * 4;
-          const feature = new Int32Array(weightsBuffer, cursor, nNodes);
-          cursor += nNodes * 4;
-          const threshold = new Float32Array(weightsBuffer, cursor, nNodes);
-          cursor += nNodes * 4;
-          const leafProb = new Float32Array(weightsBuffer, cursor, nNodes);
-          cursor += nNodes * 4;
-          trees.push({ nNodes, childrenLeft, childrenRight, feature, threshold, leafProb });
-        }
-        return { ...fold, trees };
+        return { ...fold, trees: parseTreeForest(weightsBuffer, fold.forest_offset, fold.n_trees) };
       });
       this._qsarCompiled[symbol] = {
         ...entry,
         fpsView,
         compiledFolds,
       };
+    }
+
+    this._pic50Compiled = {};
+    for (const [symbol, entry] of Object.entries(bundle.pic50_models || {})) {
+      this._pic50Compiled[symbol] = compileRegressorEntry(entry, weightsBuffer);
+    }
+
+    this._layerBCompiled = {};
+    for (const [key, entry] of Object.entries(bundle.layer_b_models || {})) {
+      const fpsView = new Uint32Array(weightsBuffer, entry.fps_offset, entry.n_train_fps * 64);
+      if (entry.task_type === "regression") {
+        this._layerBCompiled[key] = {
+          ...compileRegressorEntry(entry, weightsBuffer),
+          fpsView,
+        };
+      } else {
+        const compiledFolds = entry.folds.map((fold) => {
+          if (entry.model_type === "logistic_l2") {
+            return {
+              ...fold,
+              coef: new Float32Array(weightsBuffer, fold.coef_offset, fold.coef_length),
+            };
+          }
+          return { ...fold, trees: parseTreeForest(weightsBuffer, fold.forest_offset, fold.n_trees) };
+        });
+        this._layerBCompiled[key] = {
+          ...entry,
+          fpsView,
+          compiledFolds,
+        };
+      }
     }
 
     // Materialize reference ligand Uint32Array footprints cleanly.
@@ -814,6 +881,240 @@ export class AdmetifyEngine {
       ad_confidence_tier: adTier,
       ad_confidence_weight: adWeight,
     };
+  }
+
+  _evalCompiledRegressor(model, cmpd) {
+    const descKeys = this.bundle.constants.descriptor_keys;
+    const descVec = new Float32Array(descKeys.length);
+    for (let i = 0; i < descKeys.length; i++) {
+      descVec[i] = Math.fround(Number(cmpd.descriptors[descKeys[i]] ?? 0.0));
+    }
+    const onBits = [];
+    for (let w = 0; w < 64; w++) {
+      const word = cmpd.fpWords[w];
+      if (word === 0) continue;
+      for (let b = 0; b < 32; b++) {
+        if ((word & (1 << b)) !== 0) onBits.push(w * 32 + b);
+      }
+    }
+    if (model.model_type === "ridge") {
+      let dot = Number(model.intercept);
+      for (const bit of onBits) dot += Number(model.coef[bit]);
+      for (let i = 0; i < descKeys.length; i++) {
+        dot +=
+          Number(model.coef[2048 + i]) *
+          ((Number(cmpd.descriptors[descKeys[i]]) - model.scaler_mean[i]) / model.scaler_scale[i]);
+      }
+      return dot;
+    }
+    const featVec = new Float32Array(2048 + descKeys.length);
+    for (const bit of onBits) featVec[bit] = 1.0;
+    for (let i = 0; i < descKeys.length; i++) {
+      featVec[2048 + i] = Math.fround((descVec[i] - model.scaler_mean[i]) / model.scaler_scale[i]);
+    }
+    let valSum = 0.0;
+    for (const tree of model.trees) {
+      let node = 0;
+      while (tree.childrenLeft[node] !== -1) {
+        const fIdx = tree.feature[node];
+        node = featVec[fIdx] <= tree.threshold[node] ? tree.childrenLeft[node] : tree.childrenRight[node];
+      }
+      valSum += tree.leafProb[node];
+    }
+    return valSum / model.trees.length;
+  }
+
+  _evalCompiledClassifierProb(model, cmpd) {
+    const descKeys = this.bundle.constants.descriptor_keys;
+    const descVec = new Float32Array(descKeys.length);
+    for (let i = 0; i < descKeys.length; i++) {
+      descVec[i] = Math.fround(Number(cmpd.descriptors[descKeys[i]] ?? 0.0));
+    }
+    const onBits = [];
+    for (let w = 0; w < 64; w++) {
+      const word = cmpd.fpWords[w];
+      if (word === 0) continue;
+      for (let b = 0; b < 32; b++) {
+        if ((word & (1 << b)) !== 0) onBits.push(w * 32 + b);
+      }
+    }
+    const featVec = new Float32Array(2048 + descKeys.length);
+    for (const bit of onBits) featVec[bit] = 1.0;
+
+    let probSum = 0.0;
+    for (const fold of model.compiledFolds) {
+      for (let i = 0; i < descKeys.length; i++) {
+        featVec[2048 + i] = Math.fround((descVec[i] - fold.scaler_mean[i]) / fold.scaler_scale[i]);
+      }
+      let rawScore = 0.0;
+      if (model.model_type === "logistic_l2") {
+        let dot = Number(fold.intercept);
+        for (const bit of onBits) dot += Number(fold.coef[bit]);
+        for (let i = 0; i < descKeys.length; i++) {
+          dot +=
+            Number(fold.coef[2048 + i]) *
+            ((Number(cmpd.descriptors[descKeys[i]]) - fold.scaler_mean[i]) / fold.scaler_scale[i]);
+        }
+        rawScore = dot;
+      } else {
+        let treeProbSum = 0.0;
+        for (const tree of fold.trees) {
+          let node = 0;
+          while (tree.childrenLeft[node] !== -1) {
+            const fIdx = tree.feature[node];
+            node = featVec[fIdx] <= tree.threshold[node] ? tree.childrenLeft[node] : tree.childrenRight[node];
+          }
+          treeProbSum += tree.leafProb[node];
+        }
+        rawScore = treeProbSum / fold.trees.length;
+      }
+      probSum += 1.0 / (1.0 + Math.exp(fold.a * rawScore + fold.b));
+    }
+    return probSum / model.compiledFolds.length;
+  }
+
+  _computeModelAd(model, cmpd) {
+    let maxSim = 0.0;
+    for (let i = 0; i < model.n_train_fps; i++) {
+      const sim = tanimotoU32(cmpd.fpWords, model.fpsView, 0, i * 64);
+      if (sim > maxSim) maxSim = sim;
+    }
+    let inDescriptorBox = true;
+    for (const [k, [lo, hi]] of Object.entries(model.descriptor_bounds || {})) {
+      const val = Number(cmpd.descriptors[k]);
+      if (val < lo || val > hi) {
+        inDescriptorBox = false;
+        break;
+      }
+    }
+    const c = this.bundle.constants;
+    const tier = classifyAdConfidence(maxSim, inDescriptorBox, c.default_qsar_high_confidence_tanimoto);
+    return {
+      maxSim: roundN(maxSim, 4),
+      inDomain: maxSim >= c.default_qsar_ad_tanimoto && inDescriptorBox,
+      tier,
+    };
+  }
+
+  predictPic50(symbol, cmpd) {
+    const model = this._pic50Compiled[symbol];
+    if (!model) return null;
+    const raw = this._evalCompiledRegressor(model, cmpd);
+    const pic50 = clamp(raw, 2.0, 11.0);
+    const ic50 = 10.0 ** (6.0 - pic50);
+    return {
+      pic50: roundN(pic50, 4),
+      ic50_uM: roundN(ic50, 4),
+      model_type: model.model_type,
+      scaffold_cv_r2: Number(model.scaffold_cv_r2 ?? 0.0),
+      scaffold_cv_rmse: Number(model.scaffold_cv_rmse ?? 0.0),
+    };
+  }
+
+  computeOrganUnboundUM(exposure, accessFactors, organId) {
+    if (exposure.dose_mg === null || exposure.dose_mg === undefined || exposure.systemic_cmax_unbound_uM === null) {
+      return null;
+    }
+    const ivc = this.bundle.constants.ivive;
+    if (organId === "organ-liver") {
+      return Number(exposure.hepatic_portal_inlet_uM ?? exposure.systemic_cmax_unbound_uM);
+    }
+    if (organId === "organ-gi") {
+      if (exposure.route === "oral") {
+        const doseUmol = (Number(exposure.dose_mg) * 1000.0) / Math.max(Number(exposure.mw), 50.0);
+        const qGut = Number(ivc.gut_enterocyte_blood_flow_l_per_h ?? 18.0);
+        return (
+          Number(exposure.fraction_unbound_plasma) *
+          ((Number(exposure.fraction_absorbed_fa) * Number(ivc.default_ka_per_h) * doseUmol) / qGut)
+        );
+      }
+      return Number(exposure.systemic_cmax_unbound_uM);
+    }
+    if (organId === "organ-brain") {
+      return Number(exposure.systemic_cmax_unbound_uM) * Number(accessFactors.bbb_permeability ?? 1.0);
+    }
+    if (organId === "organ-kidney") {
+      return Number(exposure.systemic_cmax_unbound_uM) * Number(accessFactors.renal_access ?? 1.0);
+    }
+    return Number(exposure.systemic_cmax_unbound_uM);
+  }
+
+  computeFractionalOccupancy(concUnboundUM, ic50UM, symbol) {
+    const hergMult = Number(this.bundle.constants.ivive?.herg_safety_margin_multiplier ?? 30.0);
+    const effectiveC = symbol === "hERG" ? hergMult * Number(concUnboundUM) : Number(concUnboundUM);
+    if (effectiveC <= 0.0) return 0.0;
+    return effectiveC / (effectiveC + Math.max(Number(ic50UM), 1e-6));
+  }
+
+  predictBroadToxicity(cmpd) {
+    const result = {};
+    const flags = [];
+
+    if (this._layerBCompiled.ames) {
+      const m = this._layerBCompiled.ames;
+      const prob = this._evalCompiledClassifierProb(m, cmpd);
+      const thr = Number(m.threshold ?? 0.55);
+      const ad = this._computeModelAd(m, cmpd);
+      const positive = prob >= thr && ad.inDomain;
+      result.ames = {
+        probability: roundN(prob, 4),
+        threshold: roundN(thr, 4),
+        positive,
+        model_type: m.model_type,
+        scaffold_cv_roc_auc: Number(m.scaffold_cv_metrics?.roc_auc ?? 0.0),
+        max_train_tanimoto: ad.maxSim,
+        in_model_domain: ad.inDomain,
+        ad_confidence_tier: ad.tier,
+      };
+      if (positive) flags.push(`Ames mutagenicity alert (p=${prob.toFixed(2)}, ${ad.tier})`);
+    }
+
+    if (this._layerBCompiled.ld50_zhu) {
+      const m = this._layerBCompiled.ld50_zhu;
+      const negLog = this._evalCompiledRegressor(m, cmpd);
+      const mw = Math.max(Number(cmpd.descriptors.mw ?? 200.0), 16.0);
+      const ld50 = (10.0 ** (-negLog)) * mw * 1000.0;
+      const [ghsClass, ghsLabel] = ghsClassFromLd50(ld50);
+      const ad = this._computeModelAd(m, cmpd);
+      const severeAcute = (ghsClass <= 2 && ad.inDomain) || (ghsClass === 3 && ad.tier === "high_confidence");
+      result.ld50 = {
+        neg_log10_mol_kg: roundN(negLog, 4),
+        ld50_mg_kg: roundN(ld50, 1),
+        ghs_class: ghsClass,
+        ghs_label: ghsLabel,
+        acute_toxic_flag: severeAcute,
+        model_type: m.model_type,
+        scaffold_cv_r2: Number(m.scaffold_cv_metrics?.r2 ?? 0.0),
+        scaffold_cv_spearman: Number(m.scaffold_cv_metrics?.spearman ?? 0.0),
+        max_train_tanimoto: ad.maxSim,
+        in_model_domain: ad.inDomain,
+        ad_confidence_tier: ad.tier,
+      };
+      if (severeAcute) flags.push(`Acute oral toxicity GHS-${ghsClass} (LD50~${Math.round(ld50)} mg/kg, ${ad.tier})`);
+    }
+
+    if (this._layerBCompiled.clintox) {
+      const m = this._layerBCompiled.clintox;
+      const prob = this._evalCompiledClassifierProb(m, cmpd);
+      const thr = Math.max(0.45, Number(m.threshold ?? 0.50));
+      const ad = this._computeModelAd(m, cmpd);
+      const positive = prob >= thr && ad.inDomain;
+      result.clintox = {
+        probability: roundN(prob, 4),
+        threshold: roundN(thr, 4),
+        positive,
+        model_type: m.model_type,
+        scaffold_cv_roc_auc: Number(m.scaffold_cv_metrics?.roc_auc ?? 0.0),
+        max_train_tanimoto: ad.maxSim,
+        in_model_domain: ad.inDomain,
+        ad_confidence_tier: ad.tier,
+      };
+      if (positive) flags.push(`FDA clinical toxicity alert (ClinTox p=${prob.toFixed(2)}, ${ad.tier})`);
+    }
+
+    result.has_broad_toxicity_flag = flags.length > 0;
+    result.flags = flags;
+    return result;
   }
 
   detectBioactivationAlerts(cmpd) {
@@ -1383,7 +1684,12 @@ export class AdmetifyEngine {
         const parentExp = exposureByIdx[idx];
         for (const [action, hit] of Object.entries(bestByAction)) {
           parentAffinityLookup.set(`${idx}|${symbol}|${action}`, Number(hit.affinity_score));
-          compoundHits.push({
+          const pic50Pred =
+            use_qsar && action === "inhibitor" && String(hit.source_method || "").includes("qsar_classifier")
+              ? this.predictPic50(symbol, cmpd)
+              : null;
+
+          const hitRecord = {
             compound: cmpd.name,
             canonical_smiles: cmpd.canonical_smiles,
             enzyme: symbol,
@@ -1396,28 +1702,47 @@ export class AdmetifyEngine {
             data_status: hit.data_status,
             ad_confidence_tier: hit.ad_confidence_tier || "reference_similarity",
             ad_confidence_weight: hit.ad_confidence_weight ?? 1.0,
-          });
+          };
+          if (pic50Pred) {
+            hitRecord.predicted_pic50 = pic50Pred.pic50;
+            hitRecord.predicted_ic50_uM = pic50Pred.ic50_uM;
+          }
+          compoundHits.push(hitRecord);
 
           let actionWeight = this._actionWeight(role, action);
           if (role === "biotransformation" && action === "substrate") {
             actionWeight *= clearanceMult;
           }
           const adConfWeight = Number(hit.ad_confidence_weight ?? 1.0);
+          const cox1Cap = Number(c.monotherapy_cox1_caution_cap ?? 0.55);
           for (const [organId, tissueWeight] of Object.entries(enzOrgans)) {
             const admeGate = organsMeta[organId].adme_gate;
             const admeFactor = this._effectiveAdmeFactor(admet, admeGate, use_adme_gates, activeState);
             const organMult = Number(activeState.organ_risk_multipliers?.[`${symbol}:${organId}`] ?? 1.0);
             const iviveScale = this._scaleForOrgan(parentExp, organId);
-            const score =
-              hit.affinity_score *
-              actionWeight *
-              Number(tissueWeight) *
-              admeFactor *
-              organMult *
-              iviveScale *
-              adConfWeight;
+            const organCU =
+              pic50Pred && parentExp.dose_mg !== null
+                ? this.computeOrganUnboundUM(parentExp, admet.access_factors, organId)
+                : null;
+            let thetaVal = null;
+            let score;
+            if (pic50Pred && organCU !== null) {
+              thetaVal = this.computeFractionalOccupancy(organCU, pic50Pred.ic50_uM, symbol);
+              score = thetaVal * actionWeight * Number(tissueWeight) * organMult * adConfWeight;
+              if (symbol === "COX-1") score = Math.min(cox1Cap, score);
+            } else {
+              score =
+                hit.affinity_score *
+                actionWeight *
+                Number(tissueWeight) *
+                admeFactor *
+                organMult *
+                iviveScale *
+                adConfWeight;
+              if (symbol === "COX-1" && parentExp.dose_mg !== null) score = Math.min(cox1Cap, score);
+            }
 
-            organContributions[organId].push({
+            const contribObj = {
               rule: "single_compound_enzyme_perturbation",
               compounds: [cmpd.name],
               canonical_smiles: [cmpd.canonical_smiles],
@@ -1437,7 +1762,16 @@ export class AdmetifyEngine {
               contribution: roundN(Math.min(1.0, score), 4),
               source_method: hit.source_method,
               data_status: hit.data_status,
-            });
+            };
+            if (pic50Pred) {
+              contribObj.predicted_pic50 = pic50Pred.pic50;
+              contribObj.predicted_ic50_uM = pic50Pred.ic50_uM;
+            }
+            if (organCU !== null && thetaVal !== null) {
+              contribObj.organ_unbound_uM = roundN(organCU, 4);
+              contribObj.fractional_occupancy = roundN(thetaVal, 4);
+            }
+            organContributions[organId].push(contribObj);
           }
         }
       });
@@ -1748,21 +2082,38 @@ export class AdmetifyEngine {
                 if (role === "biotransformation" && action === "substrate") baseActionWeight *= clearanceMult;
                 const effMetWeight = baseActionWeight * met.formation_probability * c.metabolite_enzyme_weight;
                 const adConfWeight = Number(hit.ad_confidence_weight ?? 1.0);
+                const metPic50Pred =
+                  use_qsar &&
+                  action === "inhibitor" &&
+                  String(hit.source_method || "").includes("qsar_classifier") &&
+                  parentExp.dose_mg !== null
+                    ? this.predictPic50(symbol, met.compound)
+                    : null;
                 for (const [organId, tissueWeight] of Object.entries(enzOrgans)) {
                   const admeGate = organsMeta[organId].adme_gate;
                   const admeFactor = this._effectiveAdmeFactor(metAdmet, admeGate, use_adme_gates, activeState);
                   const organMult = Number(activeState.organ_risk_multipliers?.[`${symbol}:${organId}`] ?? 1.0);
                   const iviveScale = this._scaleForOrgan(parentExp, organId);
-                  const score =
-                    hit.affinity_score *
-                    effMetWeight *
-                    Number(tissueWeight) *
-                    admeFactor *
-                    organMult *
-                    iviveScale *
-                    adConfWeight;
+                  const metCU = metPic50Pred
+                    ? this.computeOrganUnboundUM(parentExp, metAdmet.access_factors, organId)
+                    : null;
+                  let metTheta = null;
+                  let score;
+                  if (metPic50Pred && metCU !== null) {
+                    metTheta = this.computeFractionalOccupancy(metCU, metPic50Pred.ic50_uM, symbol);
+                    score = metTheta * effMetWeight * Number(tissueWeight) * organMult * adConfWeight;
+                  } else {
+                    score =
+                      hit.affinity_score *
+                      effMetWeight *
+                      Number(tissueWeight) *
+                      admeFactor *
+                      organMult *
+                      iviveScale *
+                      adConfWeight;
+                  }
 
-                  organContributions[organId].push({
+                  const metContrib = {
                     rule: "phase1_metabolite_enzyme_perturbation",
                     compounds: [`${met.parent_name} -> ${met.rule_id}`],
                     canonical_smiles: [met.canonical_smiles],
@@ -1782,7 +2133,14 @@ export class AdmetifyEngine {
                     contribution: roundN(Math.min(1.0, score), 4),
                     source_method: `phase1_metabolite+${hit.source_method}`,
                     data_status: hit.data_status,
-                  });
+                  };
+                  if (metPic50Pred && metCU !== null && metTheta !== null) {
+                    metContrib.predicted_pic50 = metPic50Pred.pic50;
+                    metContrib.predicted_ic50_uM = metPic50Pred.ic50_uM;
+                    metContrib.organ_unbound_uM = roundN(metCU, 4);
+                    metContrib.fractional_occupancy = roundN(metTheta, 4);
+                  }
+                  organContributions[organId].push(metContrib);
                 }
               }
             }
@@ -1843,7 +2201,10 @@ export class AdmetifyEngine {
         if (a.rule !== b.rule) return a.rule.localeCompare(b.rule);
         return a.canonical_smiles.join(",").localeCompare(b.canonical_smiles.join(","));
       });
-      const organScore = combineRisks(contribs.map((x) => x.contribution));
+      const organScore = combineRisksWithFloor(
+        contribs.map((x) => x.contribution),
+        Number(c.noise_floor_contribution ?? 0.10)
+      );
       organsOutput[organId] = {
         organ_id: organId,
         label: meta.label,
@@ -1940,6 +2301,11 @@ export class AdmetifyEngine {
       };
     });
 
+    const broadToxByIdx = {};
+    inDomainCompounds.forEach((cmpd, idx) => {
+      broadToxByIdx[idx] = this.predictBroadToxicity(cmpd);
+    });
+
     const compoundsOutput = inDomainCompounds.map((cmpd, idx) => ({
       ...this._compoundPublicDict(cmpd),
       stereochemistry: cmpd.stereochemistry,
@@ -1949,6 +2315,7 @@ export class AdmetifyEngine {
       medicinal_chemistry_alerts: [],
       model_ad_summary: modelAdSummaries[idx],
       phase2_conjugation: phase2ByIdx[idx],
+      broad_toxicity: broadToxByIdx[idx],
     }));
 
     const conflictCount = mixtureInteractions.filter((m) =>
@@ -1980,6 +2347,16 @@ export class AdmetifyEngine {
       (sum, arr) => sum + arr.length,
       0
     );
+    const broadToxAlertCount = Object.values(broadToxByIdx).filter((bt) => bt.has_broad_toxicity_flag).length;
+    const amesPosCount = Object.values(broadToxByIdx).filter((bt) => bt.ames?.positive).length;
+    const ghsToxicCount = Object.values(broadToxByIdx).filter((bt) => bt.ld50?.acute_toxic_flag).length;
+    const clintoxPosCount = Object.values(broadToxByIdx).filter((bt) => bt.clintox?.positive).length;
+    const epistemicStatus =
+      maxOrganScore >= 0.50 || broadToxAlertCount > 0
+        ? "high_concern_alert"
+        : maxOrganScore >= 0.25 || bioactivationCount + metaboliteBioactivationCount > 0
+        ? "moderate_panel_signal"
+        : "no_panel_signal_unverified";
 
     return {
       engine_version: this.bundle.engine_version,
@@ -1993,6 +2370,8 @@ export class AdmetifyEngine {
       dosing_applied: Object.values(exposureByIdx).some((exp) => exp.dose_mg !== null),
       default_route: defaultRouteNorm,
       qsar_models_loaded: Object.keys(this._qsarCompiled).length,
+      pic50_models_loaded: Object.keys(this._pic50Compiled).length,
+      layer_b_endpoints_loaded: Object.keys(this._layerBCompiled).length,
       similarity_threshold: simThreshold,
       compound_count: validCompounds.length,
       in_domain_count: inDomainCompounds.length,
@@ -2010,10 +2389,16 @@ export class AdmetifyEngine {
       organs: organsOutput,
       summary: {
         physiological_state_id: activeState.state_id,
+        panel_target_count: this._enzymes.length,
         highest_risk_organ: highestOrganId,
         highest_risk_organ_label: organsOutput[highestOrganId].label,
         max_organ_score: maxOrganScore,
         overall_alert_level: classifyAlert(maxOrganScore, c.alert_thresholds),
+        epistemic_status: epistemicStatus,
+        broad_toxicity_alert_count: broadToxAlertCount,
+        ames_positive_count: amesPosCount,
+        ghs_acute_toxic_count: ghsToxicCount,
+        clintox_positive_count: clintoxPosCount,
         conflict_count: conflictCount,
         shared_pathway_count: sharedCount,
         induction_interaction_count: inductionCount,
