@@ -153,6 +153,19 @@ PHYSIOLOGICAL_STATES: dict[str, PhysiologicalStateProfile] = {
     ),
 }
 
+# Clinical hazard organ relevance scaling (ICH S7B 2005 / Redfern et al. 2003).
+# GTEx normal-tissue RNA places KCNH2 (hERG) at 1.0 in GI alongside 0.83 in Heart,
+# even though clinical hERG blockade manifests primarily as cardiac QT/TdP toxicity.
+TARGET_CLINICAL_HAZARD_WEIGHTS: dict[str, dict[str, float]] = {
+    "hERG": {
+        "organ-heart": 1.20,
+        "organ-brain": 0.20,
+        "organ-gi": 0.15,
+        "organ-lungs": 0.15,
+        "organ-kidney": 0.15,
+    }
+}
+
 
 def get_physiological_state(state_id: str) -> PhysiologicalStateProfile:
     """Resolve and validate a physiological state identifier."""
@@ -167,13 +180,19 @@ def effective_enzyme_organs(
     basal_organs: dict[str, float],
     state: PhysiologicalStateProfile,
 ) -> dict[str, float]:
-    """Return effective enzyme organ weights merging basal expression with state floors."""
+    """Return effective enzyme organ weights merging clinical relevance and state floors."""
+    clinical_mults = TARGET_CLINICAL_HAZARD_WEIGHTS.get(symbol)
     floors = state.organ_weight_floors.get(symbol)
-    if not floors:
+    if not clinical_mults and not floors:
         return dict(basal_organs)
 
     merged: dict[str, float] = {}
-    for oid in set(basal_organs.keys()) | set(floors.keys()):
-        val = max(float(basal_organs.get(oid, 0.0)), float(floors.get(oid, 0.0)))
-        merged[oid] = round(max(0.0, min(1.0, val)), 4)
+    all_oids = set(basal_organs.keys()) | (set(floors.keys()) if floors else set())
+    for oid in all_oids:
+        base_val = float(basal_organs.get(oid, 0.0))
+        if clinical_mults and oid in clinical_mults:
+            base_val *= float(clinical_mults[oid])
+        base_val = max(0.0, min(1.0, base_val))
+        floor_val = float(floors.get(oid, 0.0)) if floors else 0.0
+        merged[oid] = round(max(0.0, min(1.0, max(base_val, floor_val))), 4)
     return merged

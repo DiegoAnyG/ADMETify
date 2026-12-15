@@ -26,6 +26,7 @@ from core.metabolism import (
 )
 from core.physiology import (
     PHYSIOLOGICAL_STATES,
+    TARGET_CLINICAL_HAZARD_WEIGHTS,
     PhysiologicalStateProfile,
     effective_enzyme_organs,
     get_physiological_state,
@@ -94,6 +95,7 @@ __all__ = [
     "PhysiologicalStateProfile",
     "QsarModelRegistry",
     "SUPPORTED_ROUTES",
+    "TARGET_CLINICAL_HAZARD_WEIGHTS",
     "SimulatedMetabolite",
     "StandardizedCompound",
     "ad_confidence_weight",

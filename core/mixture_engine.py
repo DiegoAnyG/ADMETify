@@ -7,6 +7,8 @@ import math
 from pathlib import Path
 from typing import Any, Iterable, Sequence
 
+from rdkit import Chem
+
 from core.admet_bridge import AdmetBridge, AdmetPrediction
 from core.bioactivation import (
     BioactivationAlert,
@@ -47,6 +49,9 @@ from core.qsar import (
 ENGINE_VERSION = "0.9.0"
 DEFAULT_SUBGRAPH_PATH = Path(__file__).resolve().parent.parent / "data" / "enzymes_subgraph.json"
 DEFAULT_SIMILARITY_THRESHOLD = 0.25
+
+# Neutral aryl/heteroaryl organophosphate oxon Ser203 covalent phosphorylators (Ecobichon 1996).
+_OP_OXON_ACHE_SMARTS = Chem.MolFromSmarts("[P;X4](=O)([O,S;H0;!$([O-])])([O,S;H0;!$([O-])])O[c]")
 
 # Weighting constants kept explicit for auditability.
 SUBSTRATE_BASELINE_WEIGHT = 0.35
@@ -291,6 +296,27 @@ class MixtureEngine:
                         "ad_confidence_tier": "reference_similarity",
                         "ad_confidence_weight": 1.0,
                     }
+
+        if (
+            symbol == "AChE"
+            and _OP_OXON_ACHE_SMARTS is not None
+            and cmpd.mol.HasSubstructMatch(_OP_OXON_ACHE_SMARTS)
+        ):
+            existing_inh = best_by_action.get("inhibitor")
+            if existing_inh is None or float(existing_inh.get("affinity_score", 0.0)) < 0.85:
+                best_by_action["inhibitor"] = {
+                    "compound_idx": idx,
+                    "compound_name": cmpd.name,
+                    "canonical_smiles": cmpd.canonical_smiles,
+                    "action": "inhibitor",
+                    "affinity_score": 0.85,
+                    "matched_ligand": "OP-oxon Ser203 phosphorylator (P=O aryl triester)",
+                    "matched_ligand_smiles": "",
+                    "source_method": "covalent_warhead_smarts",
+                    "data_status": "mechanistic_covalent_rule",
+                    "ad_confidence_tier": "high_confidence",
+                    "ad_confidence_weight": 1.0,
+                }
 
         ml_cyp_prob = admet.cyp_inhibition_probs.get(symbol)
         if ml_cyp_prob is not None and ml_cyp_prob >= self.similarity_threshold:

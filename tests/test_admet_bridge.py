@@ -126,3 +126,87 @@ def test_admet_ai_subprocess_error_triggers_graceful_fallback(monkeypatch):
     pred = bridge.predict(cmpd)
     assert pred.backend == "rdkit_fallback"
     assert "admet-ai fallback triggered" in pred.notes
+
+
+def test_persistent_worker_reuses_single_popen_and_extracts_auxiliary_tdc(monkeypatch):
+    import io
+
+    monkeypatch.setattr(AdmetBridge, "_probe_external_admet_ai", staticmethod(lambda _: True))
+    monkeypatch.setattr("importlib.util.find_spec", lambda name: None)
+
+    aspirin = standardize_smiles("CC(=O)Oc1ccccc1C(=O)O", name="Aspirin")
+    caffeine = standardize_smiles("Cn1cnc2c1c(=O)n(C)c(=O)n2C", name="Caffeine")
+    spawn_count = 0
+
+    class FakeStdin:
+        def __init__(self, stdout_buf: io.StringIO) -> None:
+            self._stdout = stdout_buf
+            self.closed = False
+
+        def write(self, data: str) -> int:
+            payload = json.loads(data.strip())
+            out = {}
+            for smi in payload["smiles"]:
+                out[smi] = {
+                    "BBB_Martins": 0.90,
+                    "HIA_Hou": 0.95,
+                    "Bioavailability_Ma": 0.90,
+                    "DILI": 0.50,
+                    "PPBR_AZ": 40.0,
+                    "VDss_Lombardo": 0.70,
+                    "Solubility_AqSolDB": -2.1,
+                    "hERG": 0.12,
+                    "NR-AhR": 0.05,
+                    "Clearance_Hepatocyte_AZ": 18.4,
+                }
+            pos = self._stdout.tell()
+            self._stdout.seek(0, io.SEEK_END)
+            self._stdout.write("Worker noise line\n")
+            self._stdout.write(f"{ADMET_AI_JSON_PREFIX}{json.dumps(out)}\n")
+            self._stdout.seek(pos)
+            return len(data)
+
+        def flush(self) -> None:
+            pass
+
+        def close(self) -> None:
+            self.closed = True
+
+    class FakePopen:
+        def __init__(self, *args, **kwargs) -> None:
+            nonlocal spawn_count
+            spawn_count += 1
+            self.stdout = io.StringIO()
+            self.stdin = FakeStdin(self.stdout)
+            self.stderr = io.StringIO()
+            self.returncode = None
+
+        def poll(self):
+            return self.returncode
+
+        def wait(self, timeout=None):
+            self.returncode = 0
+            return 0
+
+        def terminate(self):
+            self.returncode = 0
+
+        def kill(self):
+            self.returncode = -9
+
+    monkeypatch.setattr(subprocess, "Popen", FakePopen)
+
+    with AdmetBridge(
+        prefer_ml=True,
+        python_executable="/fake/admet-python",
+        persistent_worker=True,
+    ) as bridge:
+        p1 = bridge.predict(aspirin)
+        p2 = bridge.predict(caffeine)
+
+    assert spawn_count == 1
+    assert p1.auxiliary_tdc_endpoints["Solubility_AqSolDB"] == -2.1
+    assert p1.auxiliary_tdc_endpoints["hERG"] == 0.12
+    assert p1.auxiliary_tdc_endpoints["NR-AhR"] == 0.05
+    assert p2.auxiliary_tdc_endpoints["Clearance_Hepatocyte_AZ"] == 18.4
+    assert bridge._worker_proc is None

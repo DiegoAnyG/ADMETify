@@ -159,3 +159,51 @@ def test_borderline_ad_weighting_prevents_cox1_gi_domination() -> None:
     bfx = engine.evaluate([("Benzofuroxan", "[O-][n+]1onc2ccccc21")])
     top_bfx = max(bfx["organs"].items(), key=lambda kv: kv[1]["score"])[0]
     assert top_bfx == "organ-liver"
+
+
+def test_ich_s7b_herg_prioritizes_heart_over_gi() -> None:
+    engine = MixtureEngine(admet_bridge=AdmetBridge(prefer_ml=False))
+    for name, smi in [
+        ("Astemizole", "COc1ccc(CCN2CCC(Nc3nc4ccccc4n3Cc3ccc(F)cc3)CC2)cc1"),
+        ("Terfenadine", "CC(C)(C)c1ccc(C(O)CCCN2CCC(C(O)(c3ccccc3)c3ccccc3)CC2)cc1"),
+    ]:
+        res = engine.evaluate([(name, smi)])
+        assert res["organs"]["organ-heart"]["alert_level"] == "critical"
+        assert res["organs"]["organ-heart"]["score"] > res["organs"]["organ-gi"]["score"], name
+        assert res["summary"]["highest_risk_organ"] == "organ-heart", name
+
+
+def test_covalent_op_oxon_ache_rule_and_specificity() -> None:
+    engine = MixtureEngine(admet_bridge=AdmetBridge(prefer_ml=False))
+
+    mpx = engine.evaluate([("Methyl_paraoxon", "COP(=O)(OC)Oc1ccc([N+](=O)[O-])cc1")])
+    ache_hits = [
+        h
+        for h in mpx["compound_hits"]
+        if h["enzyme"] == "AChE" and h["action"] == "inhibitor"
+    ]
+    assert ache_hits and ache_hits[0]["source_method"] == "covalent_warhead_smarts"
+    assert ache_hits[0]["affinity_score"] >= 0.85
+    assert mpx["summary"]["highest_risk_organ"] == "organ-brain"
+
+    neo = engine.evaluate([("Neostigmine", "CN(C)C(=O)Oc1cccc([N+](C)(C)C)c1")])
+    assert mpx["organs"]["organ-brain"]["score"] > neo["organs"]["organ-brain"]["score"]
+
+    # Parent P=S Parathion must not trigger the P=O oxon rule without Phase I metabolism.
+    par = engine.evaluate(
+        [("Parathion", "CCOP(=S)(OCC)Oc1ccc([N+](=O)[O-])cc1")],
+        simulate_metabolites=False,
+    )
+    assert not any(
+        h.get("source_method") == "covalent_warhead_smarts"
+        for h in par["compound_hits"]
+    )
+
+    # Endogenous phosphomonoester (AMP) must not trigger OP-oxon AChE rule.
+    amp = engine.evaluate(
+        [("AMP", "Nc1ncnc2c1ncn2[C@@H]1O[C@H](COP(=O)(O)O)[C@@H](O)[C@H]1O")]
+    )
+    assert not any(
+        h["enzyme"] == "AChE" and h.get("source_method") == "covalent_warhead_smarts"
+        for h in amp["compound_hits"]
+    )

@@ -743,12 +743,12 @@
         "max_score": 0.5078,
         "overall_alert_level": "high",
         "organs": {
-          "organ-brain": 0.1238,
-          "organ-lungs": 0.0876,
-          "organ-heart": 0.0876,
+          "organ-brain": 0.0891,
+          "organ-lungs": 0.0614,
+          "organ-heart": 0.1019,
           "organ-liver": 0.5078,
-          "organ-kidney": 0.0234,
-          "organ-gi": 0.2804
+          "organ-kidney": 0.0175,
+          "organ-gi": 0.2206
         },
         "stereochemistry_warnings": [],
         "applicability_domain_warnings": [],
@@ -825,12 +825,12 @@
         "max_score": 0.9653,
         "overall_alert_level": "critical",
         "organs": {
-          "organ-brain": 0.0701,
-          "organ-lungs": 0.0991,
-          "organ-heart": 0.0979,
+          "organ-brain": 0.0485,
+          "organ-lungs": 0.0702,
+          "organ-heart": 0.1139,
           "organ-liver": 0.9653,
-          "organ-kidney": 0.0234,
-          "organ-gi": 0.8616
+          "organ-kidney": 0.0175,
+          "organ-gi": 0.848
         },
         "stereochemistry_warnings": [],
         "applicability_domain_warnings": [],
@@ -1085,16 +1085,16 @@
       "admetify_rdkit": {
         "admet_backend": "rdkit_fallback",
         "in_domain": true,
-        "highest_organ": "organ-gi",
-        "max_score": 0.9682,
+        "highest_organ": "organ-heart",
+        "max_score": 0.8713,
         "overall_alert_level": "critical",
         "organs": {
-          "organ-brain": 0.8703,
-          "organ-lungs": 0.7244,
-          "organ-heart": 0.7857,
+          "organ-brain": 0.6549,
+          "organ-lungs": 0.6254,
+          "organ-heart": 0.8713,
           "organ-liver": 0.6814,
-          "organ-kidney": 0.3339,
-          "organ-gi": 0.9682
+          "organ-kidney": 0.3004,
+          "organ-gi": 0.8396
         },
         "stereochemistry_warnings": [],
         "applicability_domain_warnings": [],
@@ -1201,15 +1201,15 @@
         "admet_backend": "admet_ai",
         "in_domain": true,
         "highest_organ": "organ-gi",
-        "max_score": 0.9953,
+        "max_score": 0.9602,
         "overall_alert_level": "critical",
         "organs": {
-          "organ-brain": 0.9609,
-          "organ-lungs": 0.6034,
-          "organ-heart": 0.6376,
+          "organ-brain": 0.7666,
+          "organ-lungs": 0.5069,
+          "organ-heart": 0.7099,
           "organ-liver": 0.9479,
-          "organ-kidney": 0.3339,
-          "organ-gi": 0.9953
+          "organ-kidney": 0.3004,
+          "organ-gi": 0.9602
         },
         "stereochemistry_warnings": [],
         "applicability_domain_warnings": [],
@@ -1498,16 +1498,16 @@
       "admetify_rdkit": {
         "admet_backend": "rdkit_fallback",
         "in_domain": true,
-        "highest_organ": "organ-gi",
-        "max_score": 0.9928,
+        "highest_organ": "organ-heart",
+        "max_score": 0.9235,
         "overall_alert_level": "critical",
         "organs": {
-          "organ-brain": 0.7779,
-          "organ-lungs": 0.6686,
-          "organ-heart": 0.8198,
+          "organ-brain": 0.5093,
+          "organ-lungs": 0.5293,
+          "organ-heart": 0.9235,
           "organ-liver": 0.894,
-          "organ-kidney": 0.2449,
-          "organ-gi": 0.9928
+          "organ-kidney": 0.2159,
+          "organ-gi": 0.9228
         },
         "stereochemistry_warnings": [
           "Terfenadine has 1 unassigned chiral center(s); enantiomers can exhibit divergent efficacy or toxicity (e.g., (S)- vs. (R)-thalidomide). Provide explicit isomeric SMILES (@/@@) for stereoselective screening."
@@ -1616,15 +1616,15 @@
         "admet_backend": "admet_ai",
         "in_domain": true,
         "highest_organ": "organ-gi",
-        "max_score": 1.0,
+        "max_score": 0.9437,
         "overall_alert_level": "critical",
         "organs": {
-          "organ-brain": 0.9432,
-          "organ-lungs": 0.5062,
-          "organ-heart": 0.6024,
+          "organ-brain": 0.6558,
+          "organ-lungs": 0.3868,
+          "organ-heart": 0.6808,
           "organ-liver": 0.8595,
-          "organ-kidney": 0.2449,
-          "organ-gi": 1.0
+          "organ-kidney": 0.2159,
+          "organ-gi": 0.9437
         },
         "stereochemistry_warnings": [
           "Terfenadine has 1 unassigned chiral center(s); enantiomers can exhibit divergent efficacy or toxicity (e.g., (S)- vs. (R)-thalidomide). Provide explicit isomeric SMILES (@/@@) for stereoselective screening."
@@ -2895,22 +2895,22 @@
       "admetify_rdkit": {
         "admet_backend": "rdkit_fallback",
         "in_domain": true,
-        "highest_organ": "organ-liver",
-        "max_score": 0.4528,
-        "overall_alert_level": "moderate",
+        "highest_organ": "organ-brain",
+        "max_score": 0.8305,
+        "overall_alert_level": "critical",
         "organs": {
-          "organ-brain": 0.2225,
-          "organ-lungs": 0.332,
-          "organ-heart": 0.093,
-          "organ-liver": 0.4528,
-          "organ-kidney": 0.1435,
-          "organ-gi": 0.4169
+          "organ-brain": 0.8305,
+          "organ-lungs": 0.5503,
+          "organ-heart": 0.4032,
+          "organ-liver": 0.5239,
+          "organ-kidney": 0.3767,
+          "organ-gi": 0.6631
         },
         "stereochemistry_warnings": [],
         "applicability_domain_warnings": [],
         "model_ad_warnings": [],
         "simulated_metabolite_count": 1,
-        "metabolite_hits_count": 1,
+        "metabolite_hits_count": 2,
         "canonical_smiles": "COP(=O)(OC)Oc1ccc([N+](=O)[O-])cc1",
         "bbb_permeability": 0.92,
         "gi_access": 0.92,
@@ -2965,6 +2965,13 @@
         },
         "compound_hits": [
           {
+            "enzyme": "AChE",
+            "action": "inhibitor",
+            "affinity": 0.85,
+            "source": "covalent_warhead_smarts",
+            "ad_tier": "high_confidence"
+          },
+          {
             "enzyme": "COX-1",
             "action": "inhibitor",
             "affinity": 0.7143,
@@ -2984,15 +2991,15 @@
         "admet_backend": "admet_ai",
         "in_domain": true,
         "highest_organ": "organ-liver",
-        "max_score": 0.9064,
+        "max_score": 0.9202,
         "overall_alert_level": "critical",
         "organs": {
-          "organ-brain": 0.2168,
-          "organ-lungs": 0.3388,
-          "organ-heart": 0.0949,
-          "organ-liver": 0.9064,
-          "organ-kidney": 0.1435,
-          "organ-gi": 0.761
+          "organ-brain": 0.83,
+          "organ-lungs": 0.5609,
+          "organ-heart": 0.413,
+          "organ-liver": 0.9202,
+          "organ-kidney": 0.3767,
+          "organ-gi": 0.8707
         },
         "stereochemistry_warnings": [],
         "applicability_domain_warnings": [],
@@ -3000,7 +3007,7 @@
           "Methyl_paraoxon shows ML toxicity discordance in admet-ai: low ClinTox=0.04 / high LD50_Zhu=4.28 despite AMES=0.77, SR-ARE=0.26, and active structural alerts (reactive/cytotoxic scaffold outside clinical drug space)."
         ],
         "simulated_metabolite_count": 1,
-        "metabolite_hits_count": 4,
+        "metabolite_hits_count": 5,
         "canonical_smiles": "COP(=O)(OC)Oc1ccc([N+](=O)[O-])cc1",
         "bbb_permeability": 0.921,
         "gi_access": 1.0,
@@ -3062,6 +3069,13 @@
           ]
         },
         "compound_hits": [
+          {
+            "enzyme": "AChE",
+            "action": "inhibitor",
+            "affinity": 0.85,
+            "source": "covalent_warhead_smarts",
+            "ad_tier": "high_confidence"
+          },
           {
             "enzyme": "COX-1",
             "action": "inhibitor",
@@ -6774,8 +6788,8 @@
     "terfenadine_route_iv_vs_oral": {
       "oral_f": 0.644,
       "iv_f": 1.0,
-      "oral_heart": 0.6166,
-      "iv_heart": 0.6466,
+      "oral_heart": 0.6967,
+      "iv_heart": 0.7304,
       "oral_cmax_u": 0.077,
       "iv_cmax_u": 0.1196
     }
@@ -6835,7 +6849,7 @@
         "shared_pathway_accumulation"
       ],
       "detected_expected": true,
-      "elevated_organ_score": 0.6114,
+      "elevated_organ_score": 0.6771,
       "highest_organ": "organ-liver",
       "max_score": 0.9107
     }

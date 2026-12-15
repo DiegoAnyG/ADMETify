@@ -2,18 +2,44 @@
 
 from __future__ import annotations
 
+import atexit
 import importlib.util
 import json
+import math
 import os
 import subprocess
 from dataclasses import dataclass, field
-import math
 from typing import Any, Sequence
 
 from core.chemistry import StandardizedCompound
 
 CYP_TARGETS: tuple[str, ...] = ("CYP3A4", "CYP2D6", "CYP2C9", "CYP1A2", "CYP2C19")
 ADMET_AI_JSON_PREFIX = "__ADMETIFY_BATCH_JSON__:"
+AUXILIARY_TDC_COLS: tuple[str, ...] = (
+    "Solubility_AqSolDB",
+    "Lipophilicity_AstraZeneca",
+    "HydrationFreeEnergy_FreeSolv",
+    "Caco2_Wang",
+    "PAMPA_NCATS",
+    "Half_Life_Obach",
+    "Clearance_Hepatocyte_AZ",
+    "Clearance_Microsome_AZ",
+    "CYP2C9_Substrate_CarbonMangels",
+    "CYP2D6_Substrate_CarbonMangels",
+    "CYP3A4_Substrate_CarbonMangels",
+    "hERG",
+    "Carcinogens_Lagunin",
+    "Skin_Reaction",
+    "NR-AhR",
+    "NR-AR",
+    "NR-AR-LBD",
+    "NR-Aromatase",
+    "NR-ER",
+    "NR-ER-LBD",
+    "NR-PPAR-gamma",
+    "SR-ATAD5",
+    "SR-HSE",
+)
 ADMET_AI_KEEP_COLS: tuple[str, ...] = (
     "BBB_Martins",
     "HIA_Hou",
@@ -33,7 +59,7 @@ ADMET_AI_KEEP_COLS: tuple[str, ...] = (
     "CYP2C9_Veith",
     "CYP1A2_Veith",
     "CYP2C19_Veith",
-)
+) + AUXILIARY_TDC_COLS
 
 
 def _clamp(value: float, low: float = 0.0, high: float = 1.0) -> float:
@@ -64,6 +90,7 @@ class AdmetPrediction:
     notes: str
     pk_properties: dict[str, float] = field(default_factory=dict)
     toxicity_endpoints: dict[str, float] = field(default_factory=dict)
+    auxiliary_tdc_endpoints: dict[str, float] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-serializable dictionary representation."""
@@ -79,6 +106,9 @@ class AdmetPrediction:
             },
             "pk_properties": {k: round(v, 4) for k, v in self.pk_properties.items()},
             "toxicity_endpoints": {k: round(v, 4) for k, v in self.toxicity_endpoints.items()},
+            "auxiliary_tdc_endpoints": {
+                k: round(v, 4) for k, v in self.auxiliary_tdc_endpoints.items()
+            },
             "descriptors": dict(self.descriptors),
             "notes": self.notes,
         }
@@ -91,12 +121,47 @@ class AdmetBridge:
         self,
         prefer_ml: bool = True,
         python_executable: str | None = None,
+        persistent_worker: bool = False,
     ) -> None:
         self.prefer_ml = prefer_ml
         self.python_executable = python_executable or os.environ.get("ADMETIFY_ADMET_PYTHON")
+        self.persistent_worker = persistent_worker
         self._ml_model: Any | None = None
+        self._worker_proc: subprocess.Popen[str] | None = None
         self._cache: dict[str, AdmetPrediction] = {}
         self._backend = self._detect_backend()
+        if self.persistent_worker:
+            atexit.register(self.close)
+
+    def __enter__(self) -> AdmetBridge:
+        return self
+
+    def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
+        self.close()
+
+    def close(self) -> None:
+        """Terminate an active persistent admet-ai worker subprocess if running."""
+        proc = self._worker_proc
+        self._worker_proc = None
+        if proc is None:
+            return
+        try:
+            if proc.poll() is None:
+                if proc.stdin is not None:
+                    try:
+                        proc.stdin.close()
+                    except OSError:
+                        pass
+                try:
+                    proc.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    proc.terminate()
+                    try:
+                        proc.wait(timeout=3)
+                    except subprocess.TimeoutExpired:
+                        proc.kill()
+        except OSError:
+            pass
 
     @property
     def backend_name(self) -> str:
@@ -152,7 +217,14 @@ class AdmetBridge:
                 uncached_smiles = list(uncached_by_smiles.keys())
                 try:
                     if self.python_executable and importlib.util.find_spec("admet_ai") is None:
-                        rows = self._run_admet_ai_batch_subprocess(uncached_smiles, chunk_size=chunk_size)
+                        if self.persistent_worker:
+                            rows = self._run_admet_ai_persistent_worker(
+                                uncached_smiles, chunk_size=chunk_size
+                            )
+                        else:
+                            rows = self._run_admet_ai_batch_subprocess(
+                                uncached_smiles, chunk_size=chunk_size
+                            )
                     else:
                         rows = self._run_admet_ai_batch_inprocess(uncached_smiles, chunk_size=chunk_size)
                     for smi, cmpd in uncached_by_smiles.items():
@@ -253,6 +325,12 @@ class AdmetBridge:
                 val = float(raw_tox)
                 tox_endpoints[dst_key] = round(val if unbounded else _clamp(val), 4)
 
+        aux_endpoints: dict[str, float] = {}
+        for col in AUXILIARY_TDC_COLS:
+            raw_aux = preds.get(col)
+            if raw_aux is not None and math.isfinite(float(raw_aux)):
+                aux_endpoints[col] = round(float(raw_aux), 4)
+
         access = {
             "bbb_permeability": round(bbb, 4),
             "gi_access": round(hia, 4),
@@ -269,6 +347,7 @@ class AdmetBridge:
             cyp_inhibition_probs=cyp_probs,
             pk_properties=pk_props,
             toxicity_endpoints=tox_endpoints,
+            auxiliary_tdc_endpoints=aux_endpoints,
             descriptors=dict(compound.descriptors),
             notes=(
                 "Predictions generated via local admet-ai ML models "
@@ -367,6 +446,78 @@ class AdmetBridge:
             check=True,
         )
         return self._parse_batch_stdout(proc.stdout)
+
+    def _spawn_persistent_worker(self) -> subprocess.Popen[str]:
+        assert self.python_executable is not None
+        keep_cols_json = json.dumps(list(ADMET_AI_KEEP_COLS))
+        script = (
+            "import contextlib, json, math, sys\n"
+            f"KEEP_COLS = {keep_cols_json}\n"
+            "with contextlib.redirect_stdout(sys.stderr):\n"
+            "    from admet_ai import ADMETModel\n"
+            "    model = ADMETModel()\n"
+            "for raw_line in sys.stdin:\n"
+            "    line = raw_line.strip()\n"
+            "    if not line:\n"
+            "        continue\n"
+            "    payload = json.loads(line)\n"
+            "    smiles_list = payload['smiles']\n"
+            "    chunk_size = max(1, int(payload.get('chunk_size', 1024)))\n"
+            "    out = {}\n"
+            "    with contextlib.redirect_stdout(sys.stderr):\n"
+            "        for start in range(0, len(smiles_list), chunk_size):\n"
+            "            chunk = smiles_list[start:start + chunk_size]\n"
+            "            res = model.predict(smiles=chunk[0] if len(chunk) == 1 else chunk)\n"
+            "            if hasattr(res, 'columns') and hasattr(res, 'to_dict'):\n"
+            "                cols = [c for c in KEEP_COLS if c in res.columns]\n"
+            "                sub = res[cols]\n"
+            "                if len(sub) == len(chunk):\n"
+            "                    for smi, rec in zip(chunk, sub.to_dict(orient='records')):\n"
+            "                        out[smi] = {k: (None if v is None or not math.isfinite(float(v)) else float(v)) for k, v in rec.items()}\n"
+            "                else:\n"
+            "                    for smi in chunk:\n"
+            "                        if smi in sub.index:\n"
+            "                            rec = sub.loc[smi]\n"
+            "                            out[smi] = {k: (None if rec[k] is None or not math.isfinite(float(rec[k])) else float(rec[k])) for k in cols}\n"
+            "            elif isinstance(res, dict) and chunk:\n"
+            "                out[chunk[0]] = {k: float(res[k]) for k in KEEP_COLS if k in res and res[k] is not None and math.isfinite(float(res[k]))}\n"
+            f"    sys.stdout.write({ADMET_AI_JSON_PREFIX!r} + json.dumps(out) + '\\n')\n"
+            "    sys.stdout.flush()\n"
+        )
+        return subprocess.Popen(
+            [self.python_executable, "-u", "-c", script],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+
+    def _run_admet_ai_persistent_worker(
+        self,
+        smiles_list: list[str],
+        chunk_size: int = 1024,
+    ) -> dict[str, dict[str, float | None]]:
+        req = json.dumps({"smiles": smiles_list, "chunk_size": chunk_size}) + "\n"
+        for attempt in range(2):
+            if self._worker_proc is None or self._worker_proc.poll() is not None:
+                self.close()
+                self._worker_proc = self._spawn_persistent_worker()
+            proc = self._worker_proc
+            assert proc.stdin is not None and proc.stdout is not None
+            try:
+                proc.stdin.write(req)
+                proc.stdin.flush()
+                while True:
+                    line = proc.stdout.readline()
+                    if line == "":
+                        raise EOFError("Persistent admet-ai worker closed stdout unexpectedly.")
+                    if line.startswith(ADMET_AI_JSON_PREFIX):
+                        return dict(json.loads(line[len(ADMET_AI_JSON_PREFIX) :]))
+            except (OSError, EOFError, ValueError):
+                self.close()
+                if attempt == 1:
+                    raise
+        raise RuntimeError("Persistent admet-ai worker failed.")
 
     @staticmethod
     def _parse_batch_stdout(stdout_text: str) -> dict[str, dict[str, Any]]:
