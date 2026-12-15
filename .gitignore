@@ -20,3 +20,8 @@ Thumbs.db
 
 # Local engineering journal (kept out of version control)
 notes/
+
+# Web build artifacts
+web/node_modules/
+web/dist/
+web/public/rdkit/

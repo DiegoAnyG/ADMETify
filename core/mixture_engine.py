@@ -46,7 +46,7 @@ from core.qsar import (
     classify_ad_confidence,
 )
 
-ENGINE_VERSION = "0.9.0"
+ENGINE_VERSION = "1.0.0"
 DEFAULT_SUBGRAPH_PATH = Path(__file__).resolve().parent.parent / "data" / "enzymes_subgraph.json"
 DEFAULT_SIMILARITY_THRESHOLD = 0.25
 

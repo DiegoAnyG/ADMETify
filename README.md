@@ -19,11 +19,12 @@ An open-source, auditable prototype for holistic multi-organ hazard screening of
    - `core/bioactivation.py`: 16 literature-curated RDKit SMARTS rules detecting reactive-metabolite precursors, furoxans/benzofuroxans, heteroarene N-oxides, nitroheteroarenes, and direct electrophiles, plus an auditable RDKit `FilterCatalog` layer (`Brenk`, `PAINS`, `NIH`).
    - `core/metabolism.py`: 12 literature-curated RDKit reaction SMARTS rules for human Phase I biotransformation (ester/amide hydrolysis, oxidative desulfuration, primary alcohol oxidation, aromatic O-dealkylation, secondary/tertiary N-dealkylation, para-aminophenol quinoneimine oxidation, S-oxidation to sulfoxide/sulfone, aryl nitro reduction, and alkene epoxidation) plus 6 Phase II conjugation rules (`UGT1A1/1A9/2B7` glucuronidation, `SULT1A1` sulfation, `NAT1/2` acetylation, `GSTA1/M1/P1` GSH trapping, capped at `0.35` attenuation and modulated by physiological state capacity), with polyol/OOD guardrails and optional 2-generation cascades.
    - `core/physiology.py`: 4 auditable physiological/pathological context states (`healthy_basal`, `acute_inflammation` with inducible COX-2 and CYP phenoconversion, `hepatic_impairment` with depleted Phase II/GSH reserve and BSEP sensitivity, and `renal_impairment` with CKD cardiorenal vulnerability).
-   - `core/mixture_engine.py`: Deterministic, order-independent rule engine (`ENGINE_VERSION = "0.9.0"`) computing bounded per-organ risk scores `[0.0, 1.0]`, joint parent + Phase I/II metabolite scoring (with formation-probability weighting, Phase II detoxification balance, physiological state modifiers, static IVIVE dose/route exposure scaling, 3-tier AD confidence/discordance audits, and ADME gates), parent- and metabolite-mediated mixture DDIs (biotransformation conflicts, CYP induction/bioactivation synergy, `UGT1A1` Phase II conjugation impairment, shared-pathway accumulation), and full JSON traceability.
-   - `core/cli.py` & `pyproject.toml`: Headless standalone CLI (`admetify` / `python -m core.cli`, zero Streamlit dependency) supporting `--smiles`, `--input` (`.csv` / `.smi` / `.txt` with per-row `dose_mg`/`route`), `--mode mixture|batch`, `--state`, `--dose`, `--route`, `--json-out`, `--csv-out`, and `--svg-out`.
-3. **2D Visualization Layer (`assets/` & `app/`)**
-   - `assets/body_map.svg`: 2D human anatomical silhouette with exact group IDs (`organ-brain`, `organ-lungs`, `organ-heart`, `organ-liver`, `organ-kidney`, `organ-gi`).
-   - `app/presets.py`, `app/svg_renderer.py`, `app/streamlit_app.py`: Dynamic 2D anatomical SVG renderer and Streamlit UI with QSAR toggle, Phase I metabolism & Phase II conjugation balance toggles, physiological state selector (`healthy_basal`, `acute_inflammation`, `hepatic_impairment`, `renal_impairment`), optional IVIVE daily dose & oral/IV route controls, 3-tier AD novelty warnings, `Brenk`/`PAINS`/`NIH` medicinal-chemistry alerts, metabolite breakdown & unassigned-stereocenter warnings, on-demand 3D conformer geometry expander (`ETKDGv3+MMFF94`), presets, traceability explorer, and JSON export.
+   - `core/mixture_engine.py`: Deterministic, order-independent rule engine (`ENGINE_VERSION = "1.0.0"`) computing bounded per-organ risk scores `[0.0, 1.0]`, joint parent + Phase I/II metabolite scoring (with formation-probability weighting, Phase II detoxification balance, physiological state modifiers, static IVIVE dose/route exposure scaling, 3-tier AD confidence/discordance audits, and ADME gates), parent- and metabolite-mediated mixture DDIs (biotransformation conflicts, CYP induction/bioactivation synergy, `UGT1A1` Phase II conjugation impairment, shared-pathway accumulation), and full JSON traceability.
+   - `core/ify_format.py`: Reproducible `.ify` JSON session snapshot format (`format = "admetify.ify"`, `schema_version = "1.0.0"`, `manifest_sha256` core-rule integrity digest) enabling round-trip replay between Python CLI and client-side WebAssembly.
+   - `core/cli.py` & `pyproject.toml`: Headless standalone CLI (`admetify` / `python -m core.cli`, zero Streamlit dependency) supporting `--smiles`, `--input` (`.csv` / `.smi` / `.txt` / `.ify` replay with per-row `dose_mg`/`route`), `--mode mixture|batch`, `--state`, `--dose`, `--route`, `--json-out`, `--csv-out`, `--svg-out`, and `--ify-out`.
+3. **Client-Side Web App & 2D Visualization (`web/`, `assets/`, `app/`, `.github/workflows/`):**
+   - `web/`: **ADMETify Web (`ADMET.ify`)** — a 100% client-side MolModa-style browser app (`@rdkit/rdkit` WASM + dedicated module Web Worker + static Vite bundle in `.github/workflows/deploy-web.yml`) executing molecular standardization, 2D SVG rendering, all 14 ChEMBL QSAR classifiers (`admetify_weights.bin`), 16 SMARTS bioactivation alerts, 12 Phase I / 6 Phase II rules, IVIVE exposure scaling, and `.ify` import/export locally on the user's device without uploading SMILES to any backend server. Verified within `<= 0.005` organ-score parity against local Python `rdkit_fallback` across `15` stress compounds, mixtures, physiological states, and `.ify` round-trips (`tests/test_web_parity.py`). Note: `admet-ai` 41-endpoint TDC inference, RDKit `FilterCatalog` (`Brenk`/`PAINS`/`NIH`), and 3D `ETKDGv3` conformers run in local Python mode, while the *"Run with VINA"* modal prepares a `.smi` + `.ify` handoff bundle for P2 PoliScreen/AutoDock Vina workflows.
+   - `assets/body_map.svg` & `app/`: Python 2D anatomical SVG renderer and legacy Streamlit prototype (`app/streamlit_app.py`).
 
 ## Installation
 
@@ -49,9 +50,14 @@ export ADMETIFY_ADMET_PYTHON=/path/to/admet-env/bin/python
 ## Running the Headless CLI, Web App, Tests & Benchmarks
 
 ```bash
-# Headless CLI (single compound, mixture, or batch CSV without Streamlit)
-admetify --smiles "Benzofuroxan:[O-][n+]1onc2ccccc21" --dose 100 --route oral --json-out out.json --svg-out out.svg
+# Headless CLI & reproducible .ify snapshot
+admetify --smiles "Benzofuroxan:[O-][n+]1onc2ccccc21" --dose 100 --route oral --json-out out.json --svg-out out.svg --ify-out session.ify
+admetify --input session.ify --json-out replay.json
 python -m core.cli --input library.csv --mode batch --state acute_inflammation --csv-out summary.csv
+
+# Client-side WebAssembly UI (runs 100% in browser)
+python3 scripts/export_web_bundle.py
+cd web && npm install && npm run dev   # or npm run build -> web/dist/
 
 streamlit run app/streamlit_app.py
 pytest -q

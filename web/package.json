@@ -1,0 +1,19 @@
+{
+  "name": "admetify-web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "predev": "node scripts/copy-rdkit.mjs",
+    "dev": "vite",
+    "prebuild": "node scripts/copy-rdkit.mjs",
+    "build": "vite build",
+    "preview": "vite preview --port 4173"
+  },
+  "dependencies": {
+    "@rdkit/rdkit": "^2026.9.3"
+  },
+  "devDependencies": {
+    "vite": "^6.3.5"
+  }
+}

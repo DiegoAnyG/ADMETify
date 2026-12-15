@@ -14,6 +14,7 @@ from rdkit import Chem, RDLogger
 from app.svg_renderer import render_body_map_svg
 from core.admet_bridge import AdmetBridge
 from core.chemistry import standardize_batch
+from core.ify_format import build_ify_payload, load_ify, save_ify
 from core.ivive import SUPPORTED_ROUTES
 from core.mixture_engine import DEFAULT_SIMILARITY_THRESHOLD, ENGINE_VERSION, MixtureEngine
 from core.physiology import PHYSIOLOGICAL_STATES
@@ -62,6 +63,9 @@ def load_cli_inputs(
     if input_path is not None:
         if not input_path.exists():
             raise FileNotFoundError(f"Input file not found: {input_path}")
+        if input_path.suffix.lower() == ".ify":
+            ify_doc = load_ify(input_path)
+            return [dict(item) for item in ify_doc["inputs"]]
         if input_path.suffix.lower() == ".csv":
             with input_path.open("r", encoding="utf-8-sig", newline="") as handle:
                 reader = csv.DictReader(handle)
@@ -258,6 +262,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="ECFP4 Tanimoto similarity cutoff.",
     )
     parser.add_argument("--json-out", type=Path, default=None, help="Write full evaluation report as JSON.")
+    parser.add_argument("--ify-out", type=Path, default=None, help="Write reproducible .ify session snapshot.")
     parser.add_argument("--csv-out", type=Path, default=None, help="Write compact tabular summary as CSV.")
     parser.add_argument("--svg-out", type=Path, default=None, help="Write colored 2D anatomical SVG map (or directory for multi-item batch).")
     parser.add_argument("--quiet", action="store_true", help="Suppress stdout summary report.")
@@ -267,7 +272,29 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     """CLI entrypoint returning exit status 0 on success."""
     parser = build_parser()
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
+    passed_flags = {tok.split("=", 1)[0] for tok in raw_argv if tok.startswith("--")}
     args = parser.parse_args(argv)
+
+    if args.input is not None and args.input.exists() and args.input.suffix.lower() == ".ify":
+        ify_doc = load_ify(args.input)
+        params = ify_doc.get("parameters", {})
+        if "--mode" not in passed_flags and "mode" in ify_doc:
+            args.mode = str(ify_doc["mode"])
+        if "--state" not in passed_flags and "physiological_state" in params:
+            args.state = str(params["physiological_state"])
+        if "--dose" not in passed_flags and params.get("default_dose_mg") is not None:
+            args.dose = float(params["default_dose_mg"])
+        if "--route" not in passed_flags and "default_route" in params:
+            args.route = str(params["default_route"])
+        if "--no-qsar" not in passed_flags and "use_qsar" in params:
+            args.no_qsar = not bool(params["use_qsar"])
+        if "--no-metabolites" not in passed_flags and "simulate_metabolites" in params:
+            args.no_metabolites = not bool(params["simulate_metabolites"])
+        if "--no-phase2" not in passed_flags and "simulate_phase2" in params:
+            args.no_phase2 = not bool(params["simulate_phase2"])
+        if "--similarity-threshold" not in passed_flags and "similarity_threshold" in params:
+            args.similarity_threshold = float(params["similarity_threshold"])
 
     entries = load_cli_inputs(smiles_args=args.smiles, input_path=args.input)
     if not entries:
@@ -317,6 +344,29 @@ def main(argv: Sequence[str] | None = None) -> int:
             else {"mode": "batch", "count": len(evaluations), "results": [ev for _, _, ev in evaluations]}
         )
         args.json_out.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+
+    if args.ify_out is not None:
+        payload = (
+            evaluations[0][2]
+            if args.mode == "mixture"
+            else {"mode": "batch", "count": len(evaluations), "results": [ev for _, _, ev in evaluations]}
+        )
+        ify_payload = build_ify_payload(
+            inputs=entries,
+            evaluation=payload,
+            mode=args.mode,
+            runtime="python_local",
+            parameters={
+                "physiological_state": args.state,
+                "default_dose_mg": args.dose,
+                "default_route": args.route,
+                "use_qsar": not args.no_qsar,
+                "simulate_metabolites": not args.no_metabolites,
+                "simulate_phase2": not args.no_phase2,
+                "similarity_threshold": args.similarity_threshold,
+            },
+        )
+        save_ify(args.ify_out, ify_payload)
 
     if args.csv_out is not None:
         rows = _build_summary_rows(evaluations)
