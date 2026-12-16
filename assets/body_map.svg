@@ -1,103 +1,127 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 580" width="100%" role="img" aria-label="2D Anatomical Organ Risk Map">
   <defs>
     <style>
-      .silhouette { fill: #f1f5f9; stroke: #94a3b8; stroke-width: 2; stroke-linejoin: round; }
+      .silhouette { fill: #f1f5f9; stroke: #8a9bae; stroke-width: 1.8; stroke-linejoin: round; }
       .organ-shape { transition: fill 0.25s ease, stroke 0.25s ease; }
-      .leader-line { stroke: #94a3b8; stroke-width: 1.1; stroke-dasharray: 2.5 2.5; fill: none; }
-      .organ-label { font-family: system-ui, -apple-system, sans-serif; font-size: 10px; font-weight: 700; fill: #334155; letter-spacing: 0.4px; }
+      .leader-line { stroke: #94a3b8; stroke-width: 1.1; fill: none; }
+      .organ-label { font-family: system-ui, -apple-system, sans-serif; font-size: 10px; font-weight: 600; fill: #1e293b; letter-spacing: 0.3px; }
       .organ-score { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; font-weight: 700; fill: #0f172a; }
     </style>
   </defs>
 
   <g id="body-silhouette">
-    <!-- Head & Neck -->
-    <ellipse class="silhouette" cx="180" cy="56" rx="31" ry="37" />
-    <path class="silhouette" d="M167,89 L167,114 L193,114 L193,89 Z" />
-    <!-- Torso, Arms & Upper Legs (front anatomical view) -->
-    <path class="silhouette" d="M167,112 C148,116 112,121 101,138 C91,154 83,218 79,282 C77,312 80,336 88,342 C96,346 101,326 103,286 L109,184 L117,186 L114,352 C113,388 118,418 124,442 L130,548 L168,548 L174,438 L186,438 L192,548 L230,548 L236,442 C242,418 247,388 246,352 L243,186 L251,184 L257,286 C259,326 264,346 272,342 C280,336 283,312 281,282 C277,218 269,154 259,138 C248,121 212,116 193,112 Z" />
+    <!-- Refined anatomical translucent silhouette (head to upper thighs, neutral front pose) -->
+    <path class="silhouette" d="M180,22
+             C198,22 210,36 210,58
+             C210,75 203,88 195,95
+             L195,111
+             C216,116 246,125 259,144
+             C272,163 283,225 295,296
+             C297,308 306,318 310,331
+             C312,337 308,342 304,340
+             L296,330
+             L298,347 C298,352 293,353 291,348 L287,332
+             L285,351 C284,355 279,355 278,350 L277,331
+             L273,346 C272,350 267,349 268,344 L271,316
+             C261,263 250,218 242,188
+             L236,191
+             C235,237 237,285 243,337
+             C248,378 247,420 241,464
+             L237,548 L195,548 L186,432
+             C185,425 175,425 174,432
+             L165,548 L123,548 L119,464
+             C113,420 112,378 117,337
+             C123,285 125,237 124,191
+             L118,188
+             C110,218 99,263 89,316
+             L92,344 C93,349 88,350 87,346 L83,331
+             L82,350 C81,355 76,355 75,351 L73,332
+             L69,348 C67,353 62,352 62,347 L64,330
+             L56,340 C52,342 48,337 50,331
+             C54,318 63,308 65,296
+             C77,225 88,163 101,144
+             C114,125 144,116 165,111
+             L165,95
+             C157,88 150,75 150,58
+             C150,36 162,22 180,22 Z" />
+    <!-- Subtle clavicles & tracheal rings -->
+    <path d="M138,130 C156,135 170,137 180,137 C190,137 204,135 222,130" fill="none" stroke="#94a3b8" stroke-width="1.1" opacity="0.6" stroke-linecap="round" />
+    <path d="M175,101 L175,154 M185,101 L185,154 M176,110 L184,110 M176,118 L184,118 M176,126 L184,126 M176,134 L184,134 M176,142 L184,142" fill="none" stroke="#94a3b8" stroke-width="1.0" opacity="0.55" stroke-linecap="round" />
   </g>
 
   <g id="organ-brain" class="organ-group">
     <title>Brain &amp; CNS: 0.00 (low)</title>
-    <path class="organ-shape" fill="#cbd5e1" stroke="#64748b" stroke-width="1.6" fill-opacity="0.90"
-          d="M179,30 C166,30 156,40 156,52 C156,62 163,70 173,71 L179,71 Z" />
-    <path class="organ-shape" fill="#cbd5e1" stroke="#64748b" stroke-width="1.6" fill-opacity="0.90"
-          d="M181,30 C194,30 204,40 204,52 C204,62 197,70 187,71 L181,71 Z" />
-    <path class="organ-shape" fill="#cbd5e1" stroke="#64748b" stroke-width="1.2" fill-opacity="0.85"
-          d="M175,71 L185,71 L183,81 L177,81 Z" />
+    <path class="organ-shape" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5" fill-opacity="0.92"
+          d="M179,32 C163,32 154,43 155,58 C156,68 164,75 175,74 L179,74 Z" />
+    <path class="organ-shape" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5" fill-opacity="0.92"
+          d="M181,32 C197,32 206,43 205,58 C204,68 196,75 185,74 L181,74 Z" />
+    <path class="organ-shape" fill="#cbd5e1" stroke="#64748b" stroke-width="1.2" fill-opacity="0.88"
+          d="M176,74 L184,74 L182,84 L178,84 Z" />
   </g>
 
   <g id="organ-lungs" class="organ-group">
     <title>Lungs: 0.00 (low)</title>
-    <!-- Viewer-left (anatomical right lung) -->
-    <path class="organ-shape" fill="#cbd5e1" stroke="#64748b" stroke-width="1.6" fill-opacity="0.90"
-          d="M172,146 C158,144 137,156 130,182 C125,204 125,228 134,236 C145,241 164,236 172,226 Z" />
-    <!-- Viewer-right (anatomical left lung) -->
-    <path class="organ-shape" fill="#cbd5e1" stroke="#64748b" stroke-width="1.6" fill-opacity="0.90"
-          d="M188,146 C202,144 223,156 230,182 C235,204 235,228 226,236 C215,241 196,236 188,226 Z" />
+    <path class="organ-shape" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5" fill-opacity="0.90"
+          d="M174,148 C154,148 135,171 133,212 C133,227 146,233 163,224 C171,219 174,207 174,148 Z" />
+    <path class="organ-shape" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5" fill-opacity="0.90"
+          d="M186,148 C206,148 225,171 227,212 C227,227 214,233 197,224 C189,219 186,207 186,148 Z" />
   </g>
 
   <g id="organ-heart" class="organ-group">
     <title>Heart: 0.00 (low)</title>
-    <path class="organ-shape" fill="#cbd5e1" stroke="#64748b" stroke-width="1.6" fill-opacity="0.92"
-          d="M183,182 C177,174 166,177 166,188 C166,200 179,213 189,220 C197,212 206,198 205,186 C204,176 192,174 183,182 Z" />
+    <path class="organ-shape" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5" fill-opacity="0.94"
+          d="M180,185 C171,183 166,194 170,206 C174,216 185,222 193,222 C200,218 205,208 202,196 C200,186 189,183 180,185 Z" />
   </g>
 
   <g id="organ-liver" class="organ-group">
     <title>Liver: 0.00 (low)</title>
-    <path class="organ-shape" fill="#cbd5e1" stroke="#64748b" stroke-width="1.6" fill-opacity="0.90"
-          d="M127,252 C142,243 179,243 197,251 C201,256 196,268 183,275 C166,284 146,294 132,294 C124,293 122,265 127,252 Z" />
+    <path class="organ-shape" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5" fill-opacity="0.92"
+          d="M136,250 C135,235 148,228 168,229 C184,230 199,233 201,241 C197,249 181,255 165,262 C152,268 137,264 136,250 Z" />
   </g>
 
   <g id="organ-kidney" class="organ-group">
     <title>Kidneys: 0.00 (low)</title>
-    <!-- Viewer-left kidney -->
-    <path class="organ-shape" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5" fill-opacity="0.90"
-          d="M135,307 C124,307 121,322 124,337 C127,349 138,351 143,342 C145,336 141,331 142,324 C143,316 144,307 135,307 Z" />
-    <!-- Viewer-right kidney -->
-    <path class="organ-shape" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5" fill-opacity="0.90"
-          d="M225,307 C236,307 239,322 236,337 C233,349 222,351 217,342 C215,336 219,331 218,324 C217,316 216,307 225,307 Z" />
+    <path class="organ-shape" fill="#cbd5e1" stroke="#64748b" stroke-width="1.4" fill-opacity="0.90"
+          d="M153,276 C146,276 142,284 143,295 C144,303 150,307 155,304 C158,301 157,296 155,293 C153,290 155,286 157,283 C158,280 156,276 153,276 Z" />
+    <path class="organ-shape" fill="#cbd5e1" stroke="#64748b" stroke-width="1.4" fill-opacity="0.90"
+          d="M207,276 C214,276 218,284 217,295 C216,303 210,307 205,304 C202,301 203,296 205,293 C207,290 205,286 203,283 C202,280 204,276 207,276 Z" />
   </g>
 
   <g id="organ-gi" class="organ-group">
     <title>Gastrointestinal Tract: 0.00 (low)</title>
-    <!-- Stomach pouch -->
-    <path class="organ-shape" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5" fill-opacity="0.90"
-          d="M185,268 C198,266 214,274 214,292 C214,308 199,317 183,315 C173,314 168,303 173,294 C178,285 177,270 185,268 Z" />
-    <!-- Intestinal coils -->
-    <path class="organ-shape" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5" fill-opacity="0.90"
-          d="M148,324 C148,317 212,317 212,327 C212,336 150,336 150,347 C150,358 212,358 212,369 C212,380 150,380 150,391 C150,402 204,403 206,412 C207,418 190,423 176,423 C160,423 148,414 148,402 Z" />
+    <path class="organ-shape" fill="#cbd5e1" stroke="#64748b" stroke-width="1.4" fill-opacity="0.90"
+          d="M186,245 C199,242 213,250 212,265 C211,276 197,281 184,277 C176,275 174,268 179,263 C184,258 183,249 186,245 Z" />
+    <path class="organ-shape" fill="#cbd5e1" stroke="#64748b" stroke-width="1.4" fill-opacity="0.90"
+          d="M146,294 C140,294 140,354 151,358 L172,358 C176,358 178,365 178,376
+             C182,376 185,366 188,359 L209,358 C220,354 220,294 214,294
+             C205,289 155,289 146,294 Z" />
   </g>
 
   <g id="organ-annotations">
-    <!-- Brain callout -->
-    <line class="leader-line" x1="64" y1="52" x2="154" y2="52" />
-    <text class="organ-label" x="10" y="48">BRAIN</text>
-    <text id="score-organ-brain" class="organ-score" x="10" y="62">0.00</text>
+    <!-- Left callouts: Lungs & Liver -->
+    <line class="leader-line" x1="60" y1="186" x2="144" y2="186" />
+    <text class="organ-label" x="10" y="182">LUNGS</text>
+    <text id="score-organ-lungs" class="organ-score" x="10" y="196">0.00</text>
 
-    <!-- Lungs callout -->
-    <line class="leader-line" x1="64" y1="184" x2="128" y2="184" />
-    <text class="organ-label" x="10" y="180">LUNGS</text>
-    <text id="score-organ-lungs" class="organ-score" x="10" y="194">0.00</text>
+    <line class="leader-line" x1="60" y1="248" x2="146" y2="248" />
+    <text class="organ-label" x="10" y="244">LIVER</text>
+    <text id="score-organ-liver" class="organ-score" x="10" y="258">0.00</text>
 
-    <!-- Heart callout -->
-    <line class="leader-line" x1="205" y1="196" x2="296" y2="196" />
-    <text class="organ-label" x="350" y="192" text-anchor="end">HEART</text>
-    <text id="score-organ-heart" class="organ-score" x="350" y="206" text-anchor="end">0.00</text>
+    <!-- Right callouts: Brain, Heart, Kidney, GI Tract -->
+    <line class="leader-line" x1="194" y1="54" x2="296" y2="54" />
+    <text class="organ-label" x="350" y="50" text-anchor="end">BRAIN</text>
+    <text id="score-organ-brain" class="organ-score" x="350" y="64" text-anchor="end">0.00</text>
 
-    <!-- Liver callout -->
-    <line class="leader-line" x1="64" y1="272" x2="124" y2="272" />
-    <text class="organ-label" x="10" y="268">LIVER</text>
-    <text id="score-organ-liver" class="organ-score" x="10" y="282">0.00</text>
+    <line class="leader-line" x1="192" y1="200" x2="296" y2="200" />
+    <text class="organ-label" x="350" y="196" text-anchor="end">HEART</text>
+    <text id="score-organ-heart" class="organ-score" x="350" y="210" text-anchor="end">0.00</text>
 
-    <!-- Kidney callout -->
-    <line class="leader-line" x1="64" y1="334" x2="122" y2="334" />
-    <text class="organ-label" x="10" y="330">KIDNEY</text>
-    <text id="score-organ-kidney" class="organ-score" x="10" y="344">0.00</text>
+    <line class="leader-line" x1="210" y1="290" x2="296" y2="290" />
+    <text class="organ-label" x="350" y="286" text-anchor="end">KIDNEY</text>
+    <text id="score-organ-kidney" class="organ-score" x="350" y="300" text-anchor="end">0.00</text>
 
-    <!-- GI callout -->
-    <line class="leader-line" x1="214" y1="368" x2="296" y2="368" />
-    <text class="organ-label" x="350" y="364" text-anchor="end">GI TRACT</text>
-    <text id="score-organ-gi" class="organ-score" x="350" y="378" text-anchor="end">0.00</text>
+    <line class="leader-line" x1="202" y1="336" x2="296" y2="336" />
+    <text class="organ-label" x="350" y="332" text-anchor="end">GI TRACT</text>
+    <text id="score-organ-gi" class="organ-score" x="350" y="346" text-anchor="end">0.00</text>
   </g>
 </svg>

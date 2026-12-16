@@ -514,16 +514,23 @@ def export_ad_degradation_figure(
     out_svg.parent.mkdir(parents=True, exist_ok=True)
     fig, (ax_bins, ax_sel) = plt.subplots(1, 2, figsize=(12.2, 5.0), dpi=180)
     colors = {"hERG": "#D55E00", "P-gp": "#009E73"}
+    text_colors = {"hERG": "#A84300", "P-gp": "#006B4F"}
+    label_bbox = dict(boxstyle="round,pad=0.14", fc="white", ec="none", alpha=0.88)
 
     # Panel A: ROC-AUC across nearest-neighbor Tanimoto bins
     bins = analysis["similarity_bins"]
     x_pos = np.arange(len(bins))
-    for target_sym, target_data in analysis["targets"].items():
+    target_items = list(analysis["targets"].items())
+    series_aucs: dict[str, list[float]] = {}
+    series_ns: dict[str, list[int]] = {}
+    for target_sym, target_data in target_items:
         aucs = [
             target_data["bins"][b]["roc_auc"] if target_data["bins"][b]["roc_auc"] is not None else np.nan
             for b in bins
         ]
         ns = [target_data["bins"][b]["n"] for b in bins]
+        series_aucs[target_sym] = aucs
+        series_ns[target_sym] = ns
         ax_bins.plot(
             x_pos,
             aucs,
@@ -531,29 +538,44 @@ def export_ad_degradation_figure(
             lw=2.2,
             color=colors.get(target_sym, "#0072B2"),
             label=f"TDC {target_sym} Novel (n={target_data['n_novel']})",
+            zorder=3,
         )
-        for xi, yi, ni in zip(x_pos, aucs, ns):
-            if np.isfinite(yi):
-                ax_bins.annotate(
-                    f"{yi:.3f}\n(n={ni})",
-                    (xi, yi),
-                    textcoords="offset points",
-                    xytext=(0, 8),
-                    ha="center",
-                    fontsize=7.5,
-                )
+
+    for xi in range(len(bins)):
+        vals = [
+            (series_aucs[sym][xi], sym, series_ns[sym][xi])
+            for sym, _ in target_items
+            if np.isfinite(series_aucs[sym][xi])
+        ]
+        vals.sort(key=lambda item: item[0])
+        for rank, (yi, sym, ni) in enumerate(vals):
+            place_above = rank == len(vals) - 1
+            ax_bins.annotate(
+                f"{yi:.3f}\n(n={ni})",
+                (xi, yi),
+                textcoords="offset points",
+                xytext=(0, 10 if place_above else -12),
+                ha="center",
+                va="bottom" if place_above else "top",
+                fontsize=7.8,
+                color=text_colors.get(sym, "#111827"),
+                bbox=label_bbox,
+                zorder=4,
+            )
 
     ax_bins.set_xticks(x_pos)
     ax_bins.set_xticklabels(bins)
-    ax_bins.set_ylim(0.50, 1.04)
+    ax_bins.set_ylim(0.50, 1.05)
     ax_bins.set_xlabel("Nearest-Neighbor ChEMBL Tanimoto Similarity Bin")
     ax_bins.set_ylabel("Out-of-Sample ROC-AUC")
     ax_bins.set_title("A. Performance Degradation Under Chemical Novelty", fontsize=11, fontweight="bold")
-    ax_bins.grid(alpha=0.25)
+    ax_bins.spines["top"].set_visible(False)
+    ax_bins.spines["right"].set_visible(False)
+    ax_bins.grid(color="#E5E7EB", linewidth=0.7, alpha=0.8)
     ax_bins.legend(loc="lower right", fontsize=8.5, frameon=True)
 
     # Panel B: Selective prediction (Coverage vs ROC-AUC) across AD cutoffs
-    for target_sym, target_data in analysis["targets"].items():
+    for target_sym, target_data in target_items:
         pts = [p for p in target_data["selective_curve"] if p["roc_auc"] is not None]
         covs = [p["coverage"] * 100.0 for p in pts]
         aucs = [p["roc_auc"] for p in pts]
@@ -564,16 +586,30 @@ def export_ad_degradation_figure(
             lw=2.2,
             color=colors.get(target_sym, "#0072B2"),
             label=f"{target_sym} ROC-AUC vs. AD Coverage",
+            zorder=3,
         )
         for p in pts:
             if p["min_tanimoto"] in (0.0, 0.20, 0.45):
                 lbl = "All" if p["min_tanimoto"] == 0.0 else f"AD>={p['min_tanimoto']:.2f}"
+                if p["min_tanimoto"] == 0.0:
+                    offset, ha, va = (4, -13), "left", "top"
+                elif p["min_tanimoto"] == 0.20:
+                    offset, ha, va = (0, -14), "center", "top"
+                elif target_sym == "P-gp":
+                    offset, ha, va = (-6, 10), "right", "bottom"
+                else:
+                    offset, ha, va = (0, 10), "center", "bottom"
                 ax_sel.annotate(
                     lbl,
                     (p["coverage"] * 100.0, p["roc_auc"]),
                     textcoords="offset points",
-                    xytext=(-8, -13),
-                    fontsize=7.5,
+                    xytext=offset,
+                    ha=ha,
+                    va=va,
+                    fontsize=7.8,
+                    color=text_colors.get(target_sym, "#111827"),
+                    bbox=label_bbox,
+                    zorder=4,
                 )
 
     ax_sel.invert_xaxis()
@@ -581,17 +617,19 @@ def export_ad_degradation_figure(
     ax_sel.set_xlabel("Cohort Coverage Kept Within Applicability Domain (%)")
     ax_sel.set_ylabel("Retained In-Domain ROC-AUC")
     ax_sel.set_title("B. Selective Prediction (Abstention) Trade-Off", fontsize=11, fontweight="bold")
-    ax_sel.grid(alpha=0.25)
+    ax_sel.spines["top"].set_visible(False)
+    ax_sel.spines["right"].set_visible(False)
+    ax_sel.grid(color="#E5E7EB", linewidth=0.7, alpha=0.8)
     ax_sel.legend(loc="lower right", fontsize=8.5, frameon=True)
 
     fig.suptitle(
-        "ADMETify — Applicability Domain Stratification & Selective Prediction Analysis",
+        "ADMETify: Applicability Domain Stratification and Selective Prediction",
         fontsize=12.5,
         fontweight="bold",
     )
     fig.tight_layout()
     fig.savefig(out_svg, format="svg", bbox_inches="tight")
-    fig.savefig(out_png, format="png", dpi=200, bbox_inches="tight")
+    fig.savefig(out_png, format="png", dpi=300, bbox_inches="tight")
     plt.close(fig)
 
 

@@ -954,7 +954,7 @@ input[type="number"]:hover {
   display: block;
   border: 1px solid #d8e2ec;
   border-radius: var(--radius-panel);
-  background: radial-gradient(circle at 50% 46%, #ffffff 0%, #eef3f8 100%);
+  background: #ffffff;
   padding: 8px;
   overflow: clip;
 }
@@ -971,7 +971,7 @@ input[type="number"]:hover {
   transition: opacity 0.2s var(--ease-ui), filter 0.2s var(--ease-ui);
 }
 .mannequin-organ-layer[data-state="unaffected"] {
-  opacity: 0.65;
+  opacity: 0.58;
   filter: grayscale(100%);
 }
 .mannequin-organ-layer[data-state="low"],
@@ -984,11 +984,13 @@ input[type="number"]:hover {
 .body-organ-node {
   cursor: pointer;
 }
-.body-organ-node .body-badge-circle {
-  transition: stroke-width 0.14s var(--ease-ui), fill 0.14s var(--ease-ui);
+.body-organ-node .body-callout-bg {
+  transition: fill 0.14s var(--ease-ui), stroke 0.14s var(--ease-ui);
 }
-.body-organ-node:hover .body-badge-circle {
-  stroke-width: 3.4;
+.body-organ-node:hover .body-callout-bg {
+  fill: #f8fafc;
+  stroke: #e2e8f0;
+  stroke-width: 1;
 }
 .body-organ-node:focus-visible {
   outline: 2px solid var(--primary);
