@@ -21,7 +21,7 @@
       </div>
       <div class="header-brand">
         <h1 class="wordmark">ADMET<span>.ify</span></h1>
-        <p class="subtitle">Multi-Organ Target Interaction, DDI &amp; Systemic Toxicity Screener (Client-Side WASM)</p>
+        <p class="subtitle">Multi-organ target interaction, DDI, and systemic toxicity screening in WebAssembly</p>
       </div>
       <div class="header-right">
         <label class="preset-label" for="preset-select">Preset</label>
@@ -41,13 +41,13 @@
               <path d="M18 5v18m0-18-6 6m6-6 6 6M7 25v4a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2v-4"
                     fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
-            <p class="drop-title">Drop Here your compounds / <code>.ify</code></p>
-            <p class="drop-hint">Accepts <code>.ify</code> sessions, <code>.smi</code>, or CSV/text SMILES — runs 100% locally</p>
+            <p class="drop-title">Drop compounds or <code>.ify</code> session</p>
+            <p class="drop-hint">Accepts <code>.ify</code>, <code>.smi</code>, or CSV SMILES · 100% client-side</p>
           </div>
 
           <div class="compound-editor">
             <div class="editor-header">
-              <span class="section-mini-title">Compounds / Mixture</span>
+              <span class="section-mini-title">Compounds and mixture</span>
               <button id="add-compound-btn" type="button" class="btn-ghost-sm">+ Add compound</button>
             </div>
             <div id="compound-rows" class="compound-rows"></div>
@@ -121,16 +121,16 @@
 
           <section class="chart-panel" aria-label="Organ target-perturbation profile">
             <div class="subpanel-head">
-              <h3>Organ Target-Perturbation Profile (35-Target Bowes Panel · 0.00 – 1.00)</h3>
-              <span class="muted-note">Measures target occupancy &amp; DDI perturbation — not global safety</span>
+              <h3>Organ target perturbation (35-target Bowes panel)</h3>
+              <span class="muted-note">Occupancy and DDI perturbation · 0.00–1.00</span>
             </div>
             <div id="organ-bar-chart" class="organ-bar-chart"></div>
           </section>
 
           <section class="chart-panel" aria-label="Broad systemic and genotoxicity screening (Layer B)">
             <div class="subpanel-head">
-              <h3>Systemic &amp; Genotoxicity Screening (Layer B · TDC Models)</h3>
-              <span class="muted-note">Ames mutagenicity, acute oral LD50/GHS &amp; ClinTox with Applicability Domain</span>
+              <h3>Systemic and genotoxicity screening (Layer B)</h3>
+              <span class="muted-note">TDC Ames, acute oral LD50/GHS, and ClinTox with AD</span>
             </div>
             <div id="layer-b-panel" class="layer-b-grid"></div>
           </section>
@@ -138,14 +138,14 @@
           <div class="split-insights">
             <section class="chart-panel" aria-label="ADME gates and IVIVE exposure">
               <div class="subpanel-head">
-                <h3>ADME Access &amp; IVIVE Exposure</h3>
+                <h3>ADME access and IVIVE exposure</h3>
               </div>
               <div id="adme-profile-bars" class="adme-profile-bars"></div>
             </section>
 
             <section class="chart-panel" aria-label="Alerts, hits, and mixture interactions">
               <div class="subpanel-head">
-                <h3>Primary Mechanisms &amp; Mixture Alerts</h3>
+                <h3>Primary mechanisms and mixture alerts</h3>
               </div>
               <div id="highlights-list" class="highlights-list"></div>
             </section>
@@ -173,14 +173,19 @@
         </article>
       </section>
 
-      <!-- RIGHT COLUMN: THE HUMAN BODY / Internal Organs -->
-      <section class="panel-column right-column" aria-label="Human internal organs map">
+      <!-- RIGHT COLUMN: Clinical Translucent Mannequin, Top PDB Targets & Organ Inspector -->
+      <section class="panel-column right-column" aria-label="Organ distribution diagram and top protein targets">
         <article class="card body-card">
-          <header class="body-card-header">
-            <h2>THE HUMAN BODY</h2>
-            <p class="body-subtitle">Internal organs</p>
-          </header>
           <div id="body-map-container" class="body-map-container"></div>
+
+          <section class="pdb-targets-panel" id="pdb-targets-panel" aria-label="Top affected protein targets from RCSB PDB">
+            <header class="subpanel-head pdb-panel-head">
+              <h3>Top affected targets (RCSB PDB)</h3>
+              <span class="muted-note" id="pdb-panel-subtitle">Experimental 3D structures</span>
+            </header>
+            <div id="pdb-targets-list" class="pdb-targets-list"></div>
+          </section>
+
           <section class="organ-inspector" id="organ-inspector" aria-live="polite">
             <header class="inspector-header">
               <h3 id="inspector-title">Select an organ</h3>

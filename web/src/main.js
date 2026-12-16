@@ -1,5 +1,6 @@
 import "./styles.css";
-import { ALERT_STYLE, renderHumanBodySvg } from "./bodyMap.js";
+import { alertStyle, renderHumanBodySvg } from "./bodyMap.js";
+import { getPdbAssets } from "./pdbCatalog.js";
 
 const DEFAULT_PRESET_KEY = "CYP3A4 Mixture Conflict (Ketoconazole + Midazolam)";
 
@@ -188,6 +189,7 @@ function renderCompoundPropertiesAndDescriptors() {
         renderCompoundPropertiesAndDescriptors();
         renderLayerBSystemicToxicity();
         renderAdmeProfile();
+        renderTopPdbTargets();
         renderViewMore();
       });
     });
@@ -304,7 +306,7 @@ function renderOverviewHeaderAndWarnings() {
   ];
   if (epistemic === "no_panel_signal_unverified" && ev.in_domain_count > 0) {
     warnings.push(
-      `No target-interaction, bioactivation, or Layer B alert triggered across the ${panelCount}-target panel. Absence of signal does NOT guarantee global safety for untested targets (e.g., nAChR, GlyR, tubulin, Nav1.5).`
+      `No target-interaction, bioactivation, or Layer B alert triggered across the ${panelCount}-target Bowes panel. Absence of signal does NOT guarantee global safety for untested targets (e.g., GlyR, GABA-A, tubulin, mitochondrial Complex I).`
     );
   }
   if (warnings.length > 0) {
@@ -346,17 +348,17 @@ function renderOrganBarChart() {
 
   chartEl.innerHTML = organs
     .map((org) => {
-      const st = ALERT_STYLE[org.alert_level] || ALERT_STYLE.low;
+      const st = alertStyle(org.alert_level, org.score);
       const pct = Math.round(Math.min(1, Math.max(0, org.score)) * 100);
       const isSel = org.organ_id === state.selectedOrganId;
       return `
         <button type="button" class="organ-bar-row ${isSel ? "is-selected" : ""}" data-organ-id="${org.organ_id}">
-          <span style="font-weight:700;font-size:0.8rem">${escapeHtml(org.label)}</span>
+          <span class="organ-bar-label">${escapeHtml(org.label)}</span>
           <span class="bar-track" aria-hidden="true">
             <span class="bar-fill" style="width:${pct}%;background:${st.bar}"></span>
           </span>
-          <span style="font-weight:800;font-size:0.8rem;text-align:right">${Number(org.score).toFixed(2)}</span>
-          <span class="badge badge-${org.alert_level}">${st.label}</span>
+          <span class="organ-bar-score">${Number(org.score).toFixed(2)}</span>
+          <span class="badge badge-${st.tier}">${st.label}</span>
         </button>
       `;
     })
@@ -382,7 +384,7 @@ function renderLayerBSystemicToxicity() {
   if (bt.ames) {
     const a = bt.ames;
     const cls = a.positive ? "is-flagged" : a.probability >= 0.45 ? "is-caution" : "";
-    const statusLabel = a.positive ? "MUTAGENIC ALERT" : a.in_model_domain ? "NEGATIVE" : "OOD";
+    const statusLabel = a.positive ? "MUTAGEN" : a.in_model_domain ? "NEGATIVE" : "OOD";
     tiles.push(`
       <div class="layer-b-tile ${cls}">
         <div class="layer-b-head">
@@ -418,7 +420,7 @@ function renderLayerBSystemicToxicity() {
   if (bt.clintox) {
     const c = bt.clintox;
     const cls = c.positive ? "is-flagged" : c.probability >= 0.3 ? "is-caution" : "";
-    const statusLabel = c.positive ? "CLINICAL ALERT" : c.in_model_domain ? "NO FLAG" : "OOD";
+    const statusLabel = c.positive ? "ALERT" : c.in_model_domain ? "NO FLAG" : "OOD";
     tiles.push(`
       <div class="layer-b-tile ${cls}">
         <div class="layer-b-head">
@@ -448,22 +450,23 @@ function renderAdmeProfile() {
   }
   const af = active.admet.access_factors;
   const bars = [
-    ["GI Access", af.gi_access, "#0284c7"],
-    ["Hepatic Access", af.hepatic_access, "#0d9488"],
-    ["Systemic Access", af.systemic_access, "#2563eb"],
-    ["BBB Permeability", af.bbb_permeability, "#7c3aed"],
-    ["Renal Access", af.renal_access, "#059669"],
+    ["GI access", af.gi_access],
+    ["Hepatic access", af.hepatic_access],
+    ["Systemic access", af.systemic_access],
+    ["BBB permeability", af.bbb_permeability],
+    ["Renal access", af.renal_access],
   ];
   const iv = active.ivive_exposure;
   const pk = active.admet.pk_properties || {};
   el.innerHTML =
     bars
-      .map(([label, val, color]) => {
+      .map(([label, val]) => {
         const pct = Math.round(val * 100);
+        const barTone = val >= 0.75 ? "var(--primary)" : "var(--ink-secondary)";
         return `
           <div class="adme-bar-item">
-            <div class="adme-bar-head"><span>${label}</span><span>${Number(val).toFixed(2)}</span></div>
-            <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${color}"></div></div>
+            <div class="adme-bar-head"><span>${label}</span><span class="tabular-num">${Number(val).toFixed(2)}</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${barTone}"></div></div>
           </div>
         `;
       })
@@ -553,7 +556,7 @@ function renderViewMore() {
       .join("");
     qsarSection = `
       <div>
-        <h4>ChEMBL QSAR ${Object.keys(active.qsar_applicability_domain).length}-Target Panel (${escapeHtml(active.name)})</h4>
+        <h4>ChEMBL QSAR ${Object.keys(panel).length}-Target Panel (${escapeHtml(active.name)})</h4>
         <table class="qsar-table">
           <thead>
             <tr><th>Target</th><th>Model</th><th>Prob</th><th>Thr</th><th>Max Sim</th><th>AD Tier</th><th>Call</th></tr>
@@ -635,10 +638,11 @@ function renderBodyMapAndInspector() {
     const oid = el.getAttribute("data-organ-id");
     el.addEventListener("click", () => selectOrgan(oid));
     el.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        selectOrgan(oid);
-      }
+      if (e.key === "Enter") selectOrgan(oid);
+      if (e.key === " ") e.preventDefault();
+    });
+    el.addEventListener("keyup", (e) => {
+      if (e.key === " ") selectOrgan(oid);
     });
   });
 
@@ -651,13 +655,14 @@ function renderBodyMapAndInspector() {
     titleEl.textContent = "Select an organ";
     badgeEl.className = "badge badge-neutral";
     badgeEl.textContent = "0.00";
-    listEl.innerHTML = "";
+    listEl.innerHTML = `<p class="muted-note">Click any organ node in the diagram to inspect mechanism drivers.</p>`;
     return;
   }
 
-  titleEl.textContent = `${organ.label} (${organ.physiological_system})`;
-  badgeEl.className = `badge badge-${organ.alert_level}`;
-  badgeEl.textContent = `${Number(organ.score).toFixed(2)} · ${organ.alert_level.toUpperCase()}`;
+  const st = alertStyle(organ.alert_level, organ.score);
+  titleEl.textContent = `${organ.label} · ${organ.physiological_system}`;
+  badgeEl.className = `badge badge-${st.tier}`;
+  badgeEl.textContent = `${Number(organ.score).toFixed(2)} · ${st.label}`;
 
   if (!organ.contributions.length) {
     listEl.innerHTML = `<p class="muted-note">No mechanism contributions triggered for ${escapeHtml(organ.label)}.</p>`;
@@ -727,19 +732,158 @@ function alertBoxError(msg) {
   warnEl.innerHTML = `<p style="margin:0"><strong>Error:</strong> ${escapeHtml(msg)}</p>`;
 }
 
+function renderTopPdbTargets() {
+  const ev = state.evaluation;
+  const listEl = document.getElementById("pdb-targets-list");
+  const subEl = document.getElementById("pdb-panel-subtitle");
+  if (!listEl) return;
+
+  if (!ev) {
+    listEl.innerHTML = `<p class="muted-note">Run an analysis to preview RCSB PDB structures for the top affected targets.</p>`;
+    return;
+  }
+
+  // Merge active compound_hits + QSAR panel probabilities across the mixture so we always rank top 4-5 targets cleanly.
+  const rankedBySym = new Map();
+
+  for (const hit of ev.compound_hits || []) {
+    const prev = rankedBySym.get(hit.enzyme);
+    const score = Number(hit.affinity_score ?? 0);
+    if (!prev || score > prev.score) {
+      rankedBySym.set(hit.enzyme, {
+        symbol: hit.enzyme,
+        score,
+        isHit: true,
+        action: hit.action,
+        compound: hit.compound,
+        ic50_uM: hit.predicted_ic50_uM,
+        adTier: hit.ad_confidence_tier || "high_confidence",
+        maxSim: hit.max_train_tanimoto,
+      });
+    }
+  }
+
+  const active = ev.compounds[state.selectedCompoundIdx] || ev.compounds[0];
+  const qsarPanel = active ? state.qsarPanels[active.canonical_smiles] : null;
+  if (qsarPanel) {
+    for (const [sym, p] of Object.entries(qsarPanel)) {
+      if (!p.in_model_domain) continue;
+      const prob = Number(p.probability ?? 0);
+      const isHit = prob >= Number(p.threshold ?? 0.5);
+      const prev = rankedBySym.get(sym);
+      if (!prev) {
+        rankedBySym.set(sym, {
+          symbol: sym,
+          score: prob,
+          isHit,
+          action: "inhibitor",
+          compound: active.name,
+          ic50_uM: undefined,
+          adTier: p.ad_confidence_tier || "borderline_extrapolation",
+          maxSim: p.max_train_tanimoto,
+        });
+      } else if (prev.maxSim == null && p.max_train_tanimoto != null) {
+        prev.maxSim = p.max_train_tanimoto;
+      }
+    }
+  }
+
+  const topTargets = [...rankedBySym.values()]
+    .filter((t) => t.isHit || t.score >= 0.35)
+    .sort((a, b) => Number(b.isHit) - Number(a.isHit) || b.score - a.score)
+    .slice(0, 4);
+
+  if (!topTargets.length) {
+    if (subEl) subEl.textContent = "No targets above screening threshold";
+    listEl.innerHTML = `<p class="muted-note">No panel targets reached threshold (p &ge; 0.35) for this input.</p>`;
+    return;
+  }
+
+  const hitCount = topTargets.filter((t) => t.isHit).length;
+  if (subEl) {
+    subEl.textContent = `${hitCount > 0 ? `${hitCount} active hit${hitCount > 1 ? "s" : ""}` : "Top ranked"} · RCSB PDB`;
+  }
+
+  listEl.innerHTML = topTargets
+    .map((t) => {
+      const pdb = getPdbAssets(t.symbol);
+      const pct = Math.round(Math.min(1, Math.max(0, t.score)) * 100);
+      const barColor = t.isHit ? (t.score >= 0.75 ? "#E56B38" : "#D98A2B") : "#5B8FB9";
+      const resText = pdb?.res ? `${pdb.res.toFixed(1)} Å ${pdb.method}` : pdb?.method || "Structure";
+      const ic50Text =
+        t.ic50_uM !== undefined && t.ic50_uM !== null
+          ? `IC50 ≈ ${Number(t.ic50_uM) < 10 ? Number(t.ic50_uM).toFixed(2) : Math.round(Number(t.ic50_uM))} µM`
+          : t.maxSim !== undefined && t.maxSim !== null
+          ? `Sim ${Number(t.maxSim).toFixed(2)}`
+          : t.adTier;
+
+      const thumbHtml = pdb?.primaryImg
+        ? `<img class="pdb-thumb" src="${pdb.primaryImg}" data-fallback="${pdb.fallbackImg || ""}" alt="${escapeHtml(t.symbol)} 3D structure (${escapeHtml(pdb.pdbId)})" loading="lazy" decoding="async" />`
+        : `<div class="pdb-thumb-fallback" aria-hidden="true"><span>${escapeHtml(t.symbol)}</span></div>`;
+
+      return `
+        <a class="pdb-card" href="${pdb?.externalUrl || "https://www.rcsb.org"}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(pdb?.badgeText || "PDB")} · ${escapeHtml(resText)}">
+          <div class="pdb-thumb-box">${thumbHtml}</div>
+          <div class="pdb-meta">
+            <div class="pdb-top-row">
+              <span class="pdb-symbol">${escapeHtml(t.symbol)}</span>
+              <span class="pdb-score-val tabular-num">${pct}%</span>
+            </div>
+            <div class="pdb-protein-name">${escapeHtml(pdb?.name || t.symbol)}</div>
+            <div class="pdb-bar-track" aria-hidden="true">
+              <span class="pdb-bar-fill" style="width:${pct}%;background:${barColor}"></span>
+            </div>
+            <div class="pdb-foot-row">
+              <span class="pdb-id-tag">${escapeHtml(pdb?.badgeText || "PDB")}</span>
+              <span class="pdb-ic50 tabular-num">${escapeHtml(ic50Text)}</span>
+            </div>
+          </div>
+        </a>
+      `;
+    })
+    .join("");
+
+  // Attach graceful fallback from RCSB CDN -> PDBe EBI PNG -> clean monogram placeholder
+  listEl.querySelectorAll("img.pdb-thumb").forEach((img) => {
+    img.addEventListener("error", () => {
+      const fb = img.dataset.fallback;
+      if (fb && img.src !== fb) {
+        img.dataset.fallback = "";
+        img.src = fb;
+      } else {
+        const box = img.parentElement;
+        if (box) {
+          box.innerHTML = `<div class="pdb-thumb-fallback" aria-hidden="true"><span>3D</span></div>`;
+        }
+      }
+    });
+  });
+}
+
 function renderAll() {
-  renderCompoundPropertiesAndDescriptors();
+  const safeRun = (fn) => {
+    try {
+      fn();
+    } catch (err) {
+      console.error("[ADMETify UI render error]", err);
+    }
+  };
+  safeRun(renderCompoundPropertiesAndDescriptors);
   if (state.evaluation) {
-    renderOverviewHeaderAndWarnings();
-    renderOrganBarChart();
-    renderLayerBSystemicToxicity();
-    renderAdmeProfile();
-    renderHighlights();
-    renderViewMore();
-    renderBodyMapAndInspector();
+    safeRun(renderOverviewHeaderAndWarnings);
+    safeRun(renderOrganBarChart);
+    safeRun(renderLayerBSystemicToxicity);
+    safeRun(renderAdmeProfile);
+    safeRun(renderHighlights);
+    safeRun(renderViewMore);
+    safeRun(renderBodyMapAndInspector);
+    safeRun(renderTopPdbTargets);
     document.getElementById("export-csv-btn").disabled = false;
     document.getElementById("export-ify-btn").disabled = false;
     document.getElementById("run-vina-btn").disabled = false;
+  } else {
+    safeRun(renderBodyMapAndInspector);
+    safeRun(renderTopPdbTargets);
   }
 }
 
@@ -1028,4 +1172,7 @@ document.getElementById("download-vina-smi-btn").addEventListener("click", async
   downloadTextFile(`${slug}.ify`, JSON.stringify(payload, null, 2), "application/json");
 });
 
+// Render neutral clinical mannequin immediately on initial paint (before WASM resolves)
+renderBodyMapAndInspector();
+renderTopPdbTargets();
 initApp();
