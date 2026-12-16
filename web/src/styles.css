@@ -968,17 +968,15 @@ input[type="number"]:hover {
 /* Single-source organ layer state transitions via data-state */
 .mannequin-organ-layer {
   cursor: pointer;
-  transition: opacity 0.2s var(--ease-ui), filter 0.2s var(--ease-ui);
+  transition: opacity 0.2s var(--ease-ui);
 }
 .mannequin-organ-layer[data-state="unaffected"] {
-  opacity: 0.58;
-  filter: grayscale(100%);
+  opacity: 0.65;
 }
 .mannequin-organ-layer[data-state="low"],
 .mannequin-organ-layer[data-state="moderate"],
 .mannequin-organ-layer[data-state="high"] {
   opacity: 1;
-  filter: none;
 }
 
 .body-organ-node {
