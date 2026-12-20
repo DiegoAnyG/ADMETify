@@ -64,6 +64,50 @@
 | **hERG** (n=554) | AUC `0.8498`, PR-AUC `0.9214`, sens `0.427` | AUC `0.8585`, PR-AUC `0.9499`, cov `33.9%` (n=188) | Bin `0.50-0.70`: AUC `0.916` (n=87); `>=0.70`: AUC `0.827` (n=80, n_neg=22). |
 | **P-gp** (n=1153) | AUC `0.8938`, PR-AUC `0.9119`, sens `0.491` | AUC `0.8963`, PR-AUC `0.9820`, cov `37.0%` (n=426) | Bin `0.50-0.70`: AUC `0.897` (n=210); `>=0.70`: AUC `0.912` (n=178, n_neg=17). |
 
+## Phase 2 Statistical Validation (Nested CV, Temporal Split, Calibration & Tobit)
+
+### Full Nested 5×3 Scaffold CV vs. Legacy OOF & Temporal Split (`document_year`)
+
+| Validation Protocol | Targets | Mean ROC-AUC | Mean MCC | Mean Brier | Mean ECE | Note |
+|---|---:|---:|---:|---:|---:|---|
+| **Nested 5×3 Scaffold CV** (outer untouched) | 33 | `0.9101` | `0.6590` | `0.1198` | `0.1085` | Optimism delta vs. legacy OOF: AUC `+0.0019`, MCC `+0.0129` |
+| **Chronological Temporal Split** (`document_year`) | 24/33 | `0.7434` | `0.2965` | — | — | Mean novel future scaffolds: `90.5%` (caveat below) |
+
+> **Temporal split caveat:** Paginated ChEMBL API dumps truncate active and inactive records at different publication years on several targets (`DAT`: actives `1993–2010` vs. inactives `1991–2025`; `5-HT2A`: actives `1994–2009` vs. inactives `1995–2025`; `MAO-A`: class-prior flip `37% → 67%` positive, `TempAUC=0.197`; `CYP2E1`: only `8` future test actives, `TempAUC=0.222`). Untruncated year-windowed ChEMBL pulls are planned for Phase 3. Per-target reliability diagrams are saved in [`benchmarks/results/per_target_calibration_curves.png`](benchmarks/results/per_target_calibration_curves.png).
+
+### Worst & Best Temporal Generalization (Illustrative Classifiers)
+
+| Target | Nested AUC [95% CI] | Nested ECE | Temporal AUC [95% CI] | Temporal n | Novel Scaf. |
+|---|---|---|---|---:|---:|
+| **MAO-A** | `0.793` [0.765, 0.820] | `0.098` | `0.197` [0.147, 0.252] | 325 | `74.2%` |
+| **CYP2E1** | `0.775` [0.681, 0.858] | `0.094` | `0.222` [0.060, 0.417] | 35 | `82.9%` |
+| **DAT** | `0.939` [0.928, 0.950] | `0.172` | `0.548` [0.459, 0.644] | 296 | `87.2%` |
+| **hERG** | `0.933` [0.918, 0.948] | `0.127` | `0.639` [0.536, 0.730] | 271 | `95.2%` |
+| **NET** | `0.920` [0.905, 0.935] | `0.077` | `0.896` [0.863, 0.925] | 378 | `92.3%` |
+| **MAO-B** | `0.916` [0.902, 0.928] | `0.111` | `0.915` [0.871, 0.953] | 571 | `93.2%` |
+| **ADRB2** | `0.941` [0.926, 0.954] | `0.077` | `0.962` [0.935, 0.982] | 211 | `86.7%` |
+| **ADRA1A** | `0.953` [0.925, 0.977] | `0.098` | `0.963` [0.920, 0.993] | 76 | `98.7%` |
+
+### Left-Censored Tobit L2 vs. Anchored Baselines (`pIC50 = 4.3`, All 34 Targets)
+
+| Model | Mean Exact RMSE | Mean Exact R² | Mean Exact ρ | Mean Harrell C-index | Mean Bound Viol. Rate | Temporal C-index (n=27) |
+|---|---:|---:|---:|---:|---:|---:|
+| **Anchored Ridge (`4.3`)** | `0.7888` | `0.3969` | `0.6271` | `0.7639` | `88.2%` | `0.6602` |
+| **Anchored RF (`4.3`)** | `0.8305` | `0.3314` | `0.6090` | `0.7556` | `99.0%` | `0.6543` |
+| **Left-Censored Tobit L2** | `0.8836` | `0.0118` | `0.6093` | `0.7688` | `65.7%` | `0.6726` |
+
+- **Tobit L2 wins Harrell C-index over both Ridge & RF on `17/34` targets** (including 14/14 targets with ≥25% censoring): e.g. `MRP2` (`89.7%` cens., C-index `0.822 → 0.898`, violations `100% → 0%`), `BSEP` (`68.1%` cens., `0.761 → 0.827`, violations `100% → 12%`).
+- **Production adoption decision (pre-specified A/B test on 22 clinical combinations):** Neither Policy B (`BSEP`, `MRP2`) nor Policy A (14 heavy-censored targets) preserved baseline 22-combo ROC-AUC (`0.9444` vs. baseline `0.9583`; both `0/8` safe `CRITICAL`). Therefore `models/qsar_pic50.joblib` remains anchored for quantitative `IC50` calibration while `core/tobit.py` and WASM `tobit_l2` support are shipped for Phase 3 post-calibrated regression. See [`benchmarks/results/phase2_validation_comparison.png`](benchmarks/results/phase2_validation_comparison.png).
+
+### Heuristic Constant Sensitivity Analysis (`benchmarks/results/sensitivity_analysis.json`)
+
+| Engine Constant | Sweep Range | Default | 22-Combo AUC Range | Safe `CRITICAL` | Key Observation |
+|---|---|---|---|---|---|
+| Phase II saturation `Km` | `250–4000 mg` | `1000 mg` | `0.9583–0.9861` | `0/8` | APAP 10g−500mg liver Δ: `+0.104` to `+0.132` |
+| Union noise floor `τ` | `0.00–0.20` | `0.10` | `0.9583–0.9722` | `0/8` | Unlikely organs ≥0.50 drops `2 → 1` at `τ = 0.10` |
+| DDI convergence floor `θ` | `0.00–0.20` | `0.10` | `0.9583–0.9583` | `0/8` | FDA 60-pair DDI AUC: `0.9500–0.9500` |
+| Phys. multiplier scale | `0.0×–2.0×` | `1.0×` | — | — | Ibuprofen kidney Δ `+0.009` → `+0.215`; APAP liver Δ `+0.044` → `+0.084` |
+
 ## Scope & Epistemic Boundaries
 
 1. **Chemical domain:** Organic small molecules (`H, B, C, N, O, F, P, S, Cl, Br, I`, `>= 3` heavy atoms, `MW <= 1200 Da`). Inorganic/organometallic complexes (e.g., cisplatin, dimethylmercury) are rejected as OOD.

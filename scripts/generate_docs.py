@@ -72,6 +72,10 @@ def build_model_cards() -> str:
     reg_m = _load_json("models/qsar_pic50_metrics.json")
     lb_m = _load_json("models/layer_b_metrics.json")
     ad = _load_json("benchmarks/results/ad_degradation_analysis.json")
+    p2_path = REPO_ROOT / "models" / "phase2_validation_report.json"
+    sens_path = REPO_ROOT / "benchmarks" / "results" / "sensitivity_analysis.json"
+    p2 = json.loads(p2_path.read_text(encoding="utf-8")) if p2_path.exists() else None
+    sens = json.loads(sens_path.read_text(encoding="utf-8")) if sens_path.exists() else None
 
     cls_summary = cls_m["summary"]
     cls_targets = cls_m["enzymes"]
@@ -188,6 +192,91 @@ def build_model_cards() -> str:
 
     lines.extend([
         "",
+        "## Phase 2 Statistical Validation (Nested CV, Temporal Split, Calibration & Tobit)",
+        "",
+    ])
+    if p2 is not None:
+        p2c = p2["summary"]["classifiers"]
+        p2r = p2["summary"]["pic50_regressors"]
+        cls_nested = p2["classifiers"]["nested_scaffold_cv"]
+        cls_temp = p2["classifiers"]["temporal_split"]
+        reg_targets_p2 = p2["pic50_regressors"]["targets"]
+        lines.extend([
+            "### Full Nested 5×3 Scaffold CV vs. Legacy OOF & Temporal Split (`document_year`)",
+            "",
+            "| Validation Protocol | Targets | Mean ROC-AUC | Mean MCC | Mean Brier | Mean ECE | Note |",
+            "|---|---:|---:|---:|---:|---:|---|",
+            f"| **Nested 5×3 Scaffold CV** (outer untouched) | {p2c['n_targets']} | `{p2c['mean_nested_roc_auc']:.4f}` | `{p2c['mean_nested_mcc']:.4f}` | `{p2c['mean_nested_brier']:.4f}` | `{p2c['mean_nested_ece']:.4f}` | Optimism delta vs. legacy OOF: AUC `{p2c['mean_roc_auc_optimism_delta']:+.4f}`, MCC `{p2c['mean_mcc_optimism_delta']:+.4f}` |",
+            f"| **Chronological Temporal Split** (`document_year`) | {p2c['n_temporal_evaluated']}/{p2c['n_targets']} | `{p2c['mean_temporal_roc_auc']:.4f}` | `{p2c['mean_temporal_mcc']:.4f}` | — | — | Mean novel future scaffolds: `{p2c['mean_temporal_novel_scaffold_fraction']*100:.1f}%` (caveat below) |",
+            "",
+            "> **Temporal split caveat:** Paginated ChEMBL API dumps truncate active and inactive records at different publication years on several targets (`DAT`: actives `1993–2010` vs. inactives `1991–2025`; `5-HT2A`: actives `1994–2009` vs. inactives `1995–2025`; `MAO-A`: class-prior flip `37% → 67%` positive, `TempAUC=0.197`; `CYP2E1`: only `8` future test actives, `TempAUC=0.222`). Untruncated year-windowed ChEMBL pulls are planned for Phase 3. Per-target reliability diagrams are saved in [`benchmarks/results/per_target_calibration_curves.png`](benchmarks/results/per_target_calibration_curves.png).",
+            "",
+            "### Worst & Best Temporal Generalization (Illustrative Classifiers)",
+            "",
+            "| Target | Nested AUC [95% CI] | Nested ECE | Temporal AUC [95% CI] | Temporal n | Novel Scaf. |",
+            "|---|---|---|---|---:|---:|",
+        ])
+        eval_temp_syms = sorted(
+            [s for s, d in cls_temp.items() if d.get("status") == "evaluated"],
+            key=lambda s: cls_temp[s]["roc_auc"],
+        )
+        show_syms = eval_temp_syms[:4] + eval_temp_syms[-4:]
+        for s in show_syms:
+            ns = cls_nested[s]
+            tp = cls_temp[s]
+            nci = ns["roc_auc_ci95"]
+            tci = tp["roc_auc_ci95"]
+            lines.append(
+                f"| **{s}** | `{ns['roc_auc']:.3f}` [{nci[0]:.3f}, {nci[1]:.3f}] | `{ns['ece']:.3f}` | "
+                f"`{tp['roc_auc']:.3f}` [{tci[0]:.3f}, {tci[1]:.3f}] | {tp['n_test']} | `{tp['novel_scaffold_fraction']*100:.1f}%` |"
+            )
+
+        lines.extend([
+            "",
+            "### Left-Censored Tobit L2 vs. Anchored Baselines (`pIC50 = 4.3`, All 34 Targets)",
+            "",
+            "| Model | Mean Exact RMSE | Mean Exact R² | Mean Exact ρ | Mean Harrell C-index | Mean Bound Viol. Rate | Temporal C-index (n=27) |",
+            "|---|---:|---:|---:|---:|---:|---:|",
+        ])
+        for m_key, m_lbl in (
+            ("ridge", "Anchored Ridge (`4.3`)"),
+            ("rf_regressor", "Anchored RF (`4.3`)"),
+            ("tobit_l2", "Left-Censored Tobit L2"),
+        ):
+            t_cidx = p2r["temporal_mean_harrell_c_index"][m_key] if p2r.get("temporal_mean_harrell_c_index") else None
+            lines.append(
+                f"| **{m_lbl}** | `{p2r['mean_exact_rmse'][m_key]:.4f}` | `{p2r['mean_exact_r2'][m_key]:.4f}` | "
+                f"`{p2r['mean_exact_spearman'][m_key]:.4f}` | `{p2r['mean_harrell_c_index'][m_key]:.4f}` | "
+                f"`{p2r['mean_censored_violation_rate'][m_key]*100:.1f}%` | `{_fmt_num(t_cidx, 4)}` |"
+            )
+
+        mrp2 = reg_targets_p2["MRP2"]["scaffold_cv"]
+        bsep = reg_targets_p2["BSEP"]["scaffold_cv"]
+        lines.extend([
+            "",
+            f"- **Tobit L2 wins Harrell C-index over both Ridge & RF on `{p2r['tobit_beats_both_c_index_count']}/{p2r['n_targets']}` targets** (including 14/14 targets with ≥25% censoring): e.g. `MRP2` (`89.7%` cens., C-index `{mrp2['ridge']['harrell_c_index']:.3f} → {mrp2['tobit_l2']['harrell_c_index']:.3f}`, violations `{mrp2['ridge']['censoring_violations']['violation_rate']*100:.0f}% → {mrp2['tobit_l2']['censoring_violations']['violation_rate']*100:.0f}%`), `BSEP` (`68.1%` cens., `{bsep['ridge']['harrell_c_index']:.3f} → {bsep['tobit_l2']['harrell_c_index']:.3f}`, violations `{bsep['ridge']['censoring_violations']['violation_rate']*100:.0f}% → {bsep['tobit_l2']['censoring_violations']['violation_rate']*100:.0f}%`).",
+            "- **Production adoption decision (pre-specified A/B test on 22 clinical combinations):** Neither Policy B (`BSEP`, `MRP2`) nor Policy A (14 heavy-censored targets) preserved baseline 22-combo ROC-AUC (`0.9444` vs. baseline `0.9583`; both `0/8` safe `CRITICAL`). Therefore `models/qsar_pic50.joblib` remains anchored for quantitative `IC50` calibration while `core/tobit.py` and WASM `tobit_l2` support are shipped for Phase 3 post-calibrated regression. See [`benchmarks/results/phase2_validation_comparison.png`](benchmarks/results/phase2_validation_comparison.png).",
+            "",
+        ])
+
+    if sens is not None:
+        km_rows = sens["phase2_km"]["results"]
+        tau_rows = sens["noise_floor_tau"]["results"]
+        th_rows = sens["ddi_theta"]["results"]
+        ph_rows = sens["physiological_multiplier_scale"]["results"]
+        lines.extend([
+            "### Heuristic Constant Sensitivity Analysis (`benchmarks/results/sensitivity_analysis.json`)",
+            "",
+            "| Engine Constant | Sweep Range | Default | 22-Combo AUC Range | Safe `CRITICAL` | Key Observation |",
+            "|---|---|---|---|---|---|",
+            f"| Phase II saturation `Km` | `{km_rows[0]['km_mg']:.0f}–{km_rows[-1]['km_mg']:.0f} mg` | `1000 mg` | `{min(r['roc_auc'] for r in km_rows):.4f}–{max(r['roc_auc'] for r in km_rows):.4f}` | `{max(r['safe_false_critical_count'] for r in km_rows)}/8` | APAP 10g−500mg liver Δ: `{min(r['apap_dose_delta'] for r in km_rows):+.3f}` to `{max(r['apap_dose_delta'] for r in km_rows):+.3f}` |",
+            f"| Union noise floor `τ` | `{tau_rows[0]['tau']:.2f}–{tau_rows[-1]['tau']:.2f}` | `0.10` | `{min(r['roc_auc'] for r in tau_rows):.4f}–{max(r['roc_auc'] for r in tau_rows):.4f}` | `{max(r['safe_false_critical_count'] for r in tau_rows)}/8` | Unlikely organs ≥0.50 drops `2 → 1` at `τ = 0.10` |",
+            f"| DDI convergence floor `θ` | `{th_rows[0]['theta']:.2f}–{th_rows[-1]['theta']:.2f}` | `0.10` | `{min(r['roc_auc'] for r in th_rows):.4f}–{max(r['roc_auc'] for r in th_rows):.4f}` | `{max(r['safe_false_critical_count'] for r in th_rows)}/8` | FDA 60-pair DDI AUC: `{min(r['fda_ddi']['roc_auc'] for r in th_rows):.4f}–{max(r['fda_ddi']['roc_auc'] for r in th_rows):.4f}` |",
+            f"| Phys. multiplier scale | `{ph_rows[0]['scale']:.1f}×–{ph_rows[-1]['scale']:.1f}×` | `1.0×` | — | — | Ibuprofen kidney Δ `{ph_rows[0]['ibuprofen_800_kidney_delta']:+.3f}` → `{ph_rows[-1]['ibuprofen_800_kidney_delta']:+.3f}`; APAP liver Δ `{ph_rows[0]['apap_4g_liver_delta']:+.3f}` → `{ph_rows[-1]['apap_4g_liver_delta']:+.3f}` |",
+            "",
+        ])
+
+    lines.extend([
         "## Scope & Epistemic Boundaries",
         "",
         "1. **Chemical domain:** Organic small molecules (`H, B, C, N, O, F, P, S, Cl, Br, I`, `>= 3` heavy atoms, `MW <= 1200 Da`). Inorganic/organometallic complexes (e.g., cisplatin, dimethylmercury) are rejected as OOD.",
@@ -208,6 +297,10 @@ def build_readme() -> str:
     combos = _load_json("benchmarks/results/clinical_combinations_audit.json")
     ext = _load_json("benchmarks/results/external_benchmark_summary.json")
     ad = _load_json("benchmarks/results/ad_degradation_analysis.json")
+    p2_path = REPO_ROOT / "models" / "phase2_validation_report.json"
+    sens_path = REPO_ROOT / "benchmarks" / "results" / "sensitivity_analysis.json"
+    p2 = json.loads(p2_path.read_text(encoding="utf-8")) if p2_path.exists() else None
+    sens = json.loads(sens_path.read_text(encoding="utf-8")) if sens_path.exists() else None
 
     cls_s = cls_m["summary"]
     n_reg = sum(1 for v in reg_m["targets"].values() if v.get("status") == "trained")
@@ -252,19 +345,52 @@ def build_readme() -> str:
         "",
         "See [`MODEL_CARDS.md`](MODEL_CARDS.md) for per-target metrics, data counts, weak-target warnings (`UGT1A1`, `MRP2`, `CYP2E1`, `5-HT2B`, `CYP2C19`, `MAO-A`, `BSEP`, `COX-1`), and applicability-domain boundaries.",
         "",
-        "## Benchmark Summary (from `benchmarks/results/`)",
+    ]
+
+    combos_ci = cs.get("roc_auc_safe_vs_contraindicated_ci95", {}).get("dosed_max_organ_score")
+    combos_ci_str = f" `[{combos_ci[0]:.3f}, {combos_ci[1]:.3f}]`" if combos_ci else ""
+    fda_ci = fda.get("roc_auc_ci95")
+    fda_ci_str = f" `[{fda_ci[0]:.3f}, {fda_ci[1]:.3f}]`" if fda_ci else ""
+    b3db_ci = b3db.get("roc_auc_ci95")
+    b3db_ci_str = f" `[{b3db_ci[0]:.3f}, {b3db_ci[1]:.3f}]`" if b3db_ci else ""
+    dili = ext["tdc_dili"]["organ_liver_full"]
+    dili_ci = dili.get("roc_auc_ci95")
+    dili_ci_str = f" `[{dili_ci[0]:.3f}, {dili_ci[1]:.3f}]`" if dili_ci else ""
+    herg_ci = herg_hc.get("roc_auc_ci95")
+    herg_ci_str = f" `[{herg_ci[0]:.3f}, {herg_ci[1]:.3f}]`" if herg_ci else ""
+    pgp_ci = pgp_hc.get("roc_auc_ci95")
+    pgp_ci_str = f" `[{pgp_ci[0]:.3f}, {pgp_ci[1]:.3f}]`" if pgp_ci else ""
+
+    lines.extend([
+        "## Benchmark Summary (Pre-Specified Thresholds & 95% Bootstrap CIs)",
         "",
-        "| Benchmark | Metric | Value | Source JSON |",
-        "|---|---|---:|---|",
-        f"| 22 Clinical Drug Combinations (Safe vs. Contraindicated) | Dosed ROC-AUC | **`{cs['roc_auc_safe_vs_contraindicated']['dosed_max_organ_score']:.4f}`** (no-dose `{cs['roc_auc_safe_vs_contraindicated']['nodose_max_organ_score']:.4f}`) | `clinical_combinations_audit.json` |",
-        f"| 22 Clinical Drug Combinations | Safe `CRITICAL` rate / Top-1 / Top-2 organ acc | **`{cs['safe_false_critical_count']}/8`** · `{cs['expected_top1_rate']*100:.1f}%` / `{cs['expected_top2_rate']*100:.1f}%` | `clinical_combinations_audit.json` |",
-        f"| External FDA DDI Cohort (`n={fda['n']}`) | ROC-AUC / PR-AUC / MCC | **`{fda['roc_auc']:.4f}`** / `{fda['pr_auc']:.4f}` / `{fda['mcc']:.4f}` (`sens={fda['sensitivity']:.3f}`, `spec={fda['specificity']:.3f}`) | `external_benchmark_summary.json` |",
-        f"| B3DB BBB Cohort (`n={b3db['n']:,}`, `{b3db['admet_backend']}`) | ROC-AUC / MCC | **`{b3db['roc_auc']:.4f}`** / `{b3db['mcc']:.4f}` | `external_benchmark_summary.json` |",
-        f"| TDC Novel hERG (`n={ad['targets']['hERG']['n_novel']}`) | ROC-AUC (`s_max >= 0.45`) | **`{herg_hc['roc_auc']:.4f}`** (PR-AUC `{herg_hc['pr_auc']:.4f}`, cov `{herg_hc['coverage']*100:.1f}%`) | `ad_degradation_analysis.json` |",
-        f"| TDC Novel P-gp (`n={ad['targets']['P-gp']['n_novel']}`) | ROC-AUC (`s_max >= 0.45`) | **`{pgp_hc['roc_auc']:.4f}`** (PR-AUC `{pgp_hc['pr_auc']:.4f}`, cov `{pgp_hc['coverage']*100:.1f}%`) | `ad_degradation_analysis.json` |",
+        "| Benchmark | Threshold Policy | Value [95% CI] | Source JSON |",
+        "|---|---|---|---|",
+        f"| 22 Clinical Drug Combinations (Safe vs. Contraindicated) | Dosed score rank | AUC **`{cs['roc_auc_safe_vs_contraindicated']['dosed_max_organ_score']:.4f}`**{combos_ci_str} · `0/8` safe `CRITICAL` · Top-1 `{cs['expected_top1_rate']*100:.1f}%` / Top-2 `{cs['expected_top2_rate']*100:.1f}%` | `clinical_combinations_audit.json` |",
+        f"| External FDA DDI Cohort (`n={fda['n']}`) | A priori `≥ {fda['threshold']:.2f}` | AUC **`{fda['roc_auc']:.4f}`**{fda_ci_str} · PR `{fda['pr_auc']:.4f}` · MCC `{fda['mcc']:.4f}` (`sens={fda['sensitivity']:.3f}`, `spec={fda['specificity']:.3f}`) | `external_benchmark_summary.json` |",
+        f"| B3DB BBB Cohort (`n={b3db['n']:,}`, `{b3db['admet_backend']}`) | A priori `≥ {b3db['threshold']:.2f}` | AUC **`{b3db['roc_auc']:.4f}`**{b3db_ci_str} · PR `{b3db['pr_auc']:.4f}` · MCC `{b3db['mcc']:.4f}` | `external_benchmark_summary.json` |",
+        f"| TDC DILI Liver (`n={dili['n']}`, `{ext['tdc_dili']['admet_backend']}`) | A priori `≥ {dili['threshold']:.2f}` | AUC **`{dili['roc_auc']:.4f}`**{dili_ci_str} (Pfizer 3/75 `{ext['tdc_dili']['pfizer_3_75_heuristic']['roc_auc']:.4f}`) | `external_benchmark_summary.json` |",
+        f"| TDC Novel hERG (`n={ad['targets']['hERG']['n_novel']}`) | Train-CV (`s_max ≥ 0.45`) | AUC **`{herg_hc['roc_auc']:.4f}`**{herg_ci_str} · PR `{herg_hc['pr_auc']:.4f}` · cov `{herg_hc['coverage']*100:.1f}%` | `ad_degradation_analysis.json` |",
+        f"| TDC Novel P-gp (`n={ad['targets']['P-gp']['n_novel']}`) | Train-CV (`s_max ≥ 0.45`) | AUC **`{pgp_hc['roc_auc']:.4f}`**{pgp_ci_str} · PR `{pgp_hc['pr_auc']:.4f}` · cov `{pgp_hc['coverage']*100:.1f}%` | `ad_degradation_analysis.json` |",
         "",
-        f"> **Note on stored external JSON:** `external_benchmark_summary.json` records the snapshot saved by the last external benchmark run (`{b3db['admet_backend']}` B3DB backend). Re-running `python3 benchmarks/run_external_benchmarks.py` refreshes those numbers against the current model bundle.",
-        "",
+    ])
+    if p2 is not None and sens is not None:
+        p2c = p2["summary"]["classifiers"]
+        p2r = p2["summary"]["pic50_regressors"]
+        km_rows = sens["phase2_km"]["results"]
+        tau_rows = sens["noise_floor_tau"]["results"]
+        th_rows = sens["ddi_theta"]["results"]
+        lines.extend([
+            "## Phase 2 Validation Highlights",
+            "",
+            f"- **Full nested 5×3 Bemis–Murcko scaffold CV ({p2c['n_targets']} classifiers):** mean AUC **`{p2c['mean_nested_roc_auc']:.4f}`** (optimism delta vs. legacy OOF: `{p2c['mean_roc_auc_optimism_delta']:+.4f}`), MCC **`{p2c['mean_nested_mcc']:.4f}`**, Brier `{p2c['mean_nested_brier']:.4f}`, ECE `{p2c['mean_nested_ece']:.4f}`.",
+            f"- **Chronological temporal split ({p2c['n_temporal_evaluated']}/{p2c['n_targets']} evaluable targets, `{p2c['mean_temporal_novel_scaffold_fraction']*100:.1f}%` novel future scaffolds):** mean AUC **`{p2c['mean_temporal_roc_auc']:.4f}`** (see [`MODEL_CARDS.md`](MODEL_CARDS.md) for asymmetric ChEMBL pagination caveat on `DAT`, `5-HT2A`, `MAO-A`, and low-N `CYP2E1`).",
+            f"- **Left-censored Tobit L2 vs. anchored Ridge/RF (`pIC50 = 4.3`, 34 targets):** mean Harrell C-index **`{p2r['mean_harrell_c_index']['tobit_l2']:.4f}`** (vs. Ridge `{p2r['mean_harrell_c_index']['ridge']:.4f}`, RF `{p2r['mean_harrell_c_index']['rf_regressor']:.4f}`), temporal C-index **`{p2r['temporal_mean_harrell_c_index']['tobit_l2']:.4f}`** (`n={p2r['n_temporal_evaluated']}`), and censoring bound violations cut `{p2r['mean_censored_violation_rate']['ridge']*100:.1f}% → {p2r['mean_censored_violation_rate']['tobit_l2']*100:.1f}%`. Retained anchored `qsar_pic50.joblib` in production after A/B test (`0.9583` vs. `0.9444` 22-combo AUC).",
+            f"- **Heuristic constant sensitivity:** 22-combo AUC remains `{min(r['roc_auc'] for r in km_rows):.4f}–{max(r['roc_auc'] for r in km_rows):.4f}` across `Km ∈ [250, 4000] mg`, `{min(r['roc_auc'] for r in tau_rows):.4f}–{max(r['roc_auc'] for r in tau_rows):.4f}` across `τ ∈ [0.00, 0.20]`, and `{min(r['roc_auc'] for r in th_rows):.4f}–{max(r['roc_auc'] for r in th_rows):.4f}` across `θ ∈ [0.00, 0.20]` (all `0/8` safe `CRITICAL`).",
+            "- **Artifacts:** [`models/phase2_validation_report.json`](models/phase2_validation_report.json) · [`benchmarks/results/sensitivity_analysis.json`](benchmarks/results/sensitivity_analysis.json) · [`benchmarks/results/per_target_calibration_curves.png`](benchmarks/results/per_target_calibration_curves.png) · [`benchmarks/results/phase2_validation_comparison.png`](benchmarks/results/phase2_validation_comparison.png) · [`benchmarks/results/sensitivity_analysis.png`](benchmarks/results/sensitivity_analysis.png).",
+            "",
+        ])
+    lines.extend([
         "## Quickstart (Python CLI)",
         "",
         "```bash",
@@ -298,6 +424,8 @@ def build_readme() -> str:
         "python3 benchmarks/run_benchmarks.py",
         "python3 benchmarks/run_combinations_benchmark.py",
         "python3 benchmarks/run_external_benchmarks.py --ad-degradation",
+        "python3 scripts/run_phase2_validation.py",
+        "python3 benchmarks/run_sensitivity_analysis.py",
         "python3 scripts/generate_docs.py --check",
         "pytest -q",
         "```",
@@ -309,7 +437,7 @@ def build_readme() -> str:
         "- **Citation metadata:** [`CITATION.cff`](CITATION.cff)",
         "- **Software license:** [MIT License](LICENSE) (third-party data attributions in [`.licenses/`](.licenses/))",
         "",
-    ]
+    ])
     return "\n".join(lines)
 
 

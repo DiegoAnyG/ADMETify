@@ -19,6 +19,7 @@ if str(ROOT) not in sys.path:
 
 from core.admet_bridge import AdmetBridge  # noqa: E402
 from core.mixture_engine import MixtureEngine  # noqa: E402
+from core.qsar import bootstrap_roc_auc_ci  # noqa: E402
 
 PANEL_PATH = ROOT / "benchmarks" / "clinical_combinations_panel.json"
 OUT_PATH = ROOT / "benchmarks" / "results" / "clinical_combinations_audit.json"
@@ -123,12 +124,18 @@ def main() -> int:
 
     safe_vs_contra = [r for r in records if r["clinical_tier"] in ("safe_standard_of_care", "high_risk_contraindicated")]
     y_true = [1 if r["clinical_tier"] == "high_risk_contraindicated" else 0 for r in safe_vs_contra]
-    auc_max_dosed = float(roc_auc_score(y_true, [r["dosed_max_score"] for r in safe_vs_contra]))
-    auc_max_nodose = float(roc_auc_score(y_true, [r["nodose_max_score"] for r in safe_vs_contra]))
-    auc_ddi_count = float(roc_auc_score(y_true, [r["ddi_count"] for r in safe_vs_contra]))
-    auc_conflict_ind = float(
-        roc_auc_score(y_true, [r["conflict_count"] + r["induction_count"] for r in safe_vs_contra])
-    )
+    s_max_dosed = [r["dosed_max_score"] for r in safe_vs_contra]
+    s_max_nodose = [r["nodose_max_score"] for r in safe_vs_contra]
+    s_ddi_count = [r["ddi_count"] for r in safe_vs_contra]
+    s_conflict_ind = [r["conflict_count"] + r["induction_count"] for r in safe_vs_contra]
+    auc_max_dosed = float(roc_auc_score(y_true, s_max_dosed))
+    auc_max_nodose = float(roc_auc_score(y_true, s_max_nodose))
+    auc_ddi_count = float(roc_auc_score(y_true, s_ddi_count))
+    auc_conflict_ind = float(roc_auc_score(y_true, s_conflict_ind))
+    ci_max_dosed = bootstrap_roc_auc_ci(y_true, s_max_dosed, n_bootstrap=2000, seed=42)
+    ci_max_nodose = bootstrap_roc_auc_ci(y_true, s_max_nodose, n_bootstrap=2000, seed=42)
+    ci_ddi_count = bootstrap_roc_auc_ci(y_true, s_ddi_count, n_bootstrap=2000, seed=42)
+    ci_conflict_ind = bootstrap_roc_auc_ci(y_true, s_conflict_ind, n_bootstrap=2000, seed=42)
 
     summary = {
         "total_regimens": len(records),
@@ -151,6 +158,13 @@ def main() -> int:
             "total_ddi_count": round(auc_ddi_count, 4),
             "conflict_plus_induction_ddi_count": round(auc_conflict_ind, 4),
         },
+        "roc_auc_safe_vs_contraindicated_ci95": {
+            "dosed_max_organ_score": ci_max_dosed,
+            "nodose_max_organ_score": ci_max_nodose,
+            "total_ddi_count": ci_ddi_count,
+            "conflict_plus_induction_ddi_count": ci_conflict_ind,
+        },
+        "n_bootstrap": 2000,
         "expected_top1_rate": round(sum(r["expected_in_top1"] for r in records) / len(records), 4),
         "expected_top2_rate": round(sum(r["expected_in_top2"] for r in records) / len(records), 4),
         "unlikely_organ_ge_050_counts": dict(inflated_by_organ),

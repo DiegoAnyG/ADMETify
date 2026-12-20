@@ -247,6 +247,336 @@ def bootstrap_roc_auc_ci(
     return [round(float(lo), 4), round(float(hi), 4)]
 
 
+def compute_calibration_curve(
+    y_true: np.ndarray,
+    probs: np.ndarray,
+    n_bins: int = 10,
+) -> list[dict[str, Any]]:
+    """Compute uniform-bin reliability diagram statistics across [0, 1]."""
+    y_arr = np.asarray(y_true, dtype=np.float64)
+    p_arr = np.asarray(probs, dtype=np.float64)
+    edges = np.linspace(0.0, 1.0, n_bins + 1)
+    bins: list[dict[str, Any]] = []
+    for idx in range(n_bins):
+        lo, hi = float(edges[idx]), float(edges[idx + 1])
+        if idx == n_bins - 1:
+            mask = (p_arr >= lo) & (p_arr <= hi)
+        else:
+            mask = (p_arr >= lo) & (p_arr < hi)
+        count = int(np.sum(mask))
+        bins.append(
+            {
+                "bin_lower": round(lo, 4),
+                "bin_upper": round(hi, 4),
+                "count": count,
+                "mean_predicted": round(float(np.mean(p_arr[mask])), 4) if count else None,
+                "empirical_positive_rate": round(float(np.mean(y_arr[mask])), 4) if count else None,
+            }
+        )
+    return bins
+
+
+def bootstrap_binary_metrics_ci(
+    y_true: np.ndarray,
+    probs: np.ndarray,
+    threshold: float,
+    *,
+    preds: np.ndarray | None = None,
+    n_bootstrap: int = 1000,
+    seed: int = 42,
+    include_calibration: bool = True,
+) -> dict[str, list[float]]:
+    """Compute deterministic stratified 95% bootstrap CIs for binary classification metrics."""
+    y_arr = np.asarray(y_true, dtype=np.int32)
+    p_arr = np.asarray(probs, dtype=np.float64)
+    pos_idx = np.where(y_arr == 1)[0]
+    neg_idx = np.where(y_arr == 0)[0]
+    if len(pos_idx) == 0 or len(neg_idx) == 0:
+        out: dict[str, list[float]] = {
+            "roc_auc_ci95": [0.5, 0.5],
+            "pr_auc_ci95": [0.0, 0.0],
+            "mcc_ci95": [0.0, 0.0],
+            "sensitivity_ci95": [0.0, 0.0],
+            "specificity_ci95": [0.0, 0.0],
+        }
+        if include_calibration:
+            out["brier_score_ci95"] = [0.0, 0.0]
+            out["ece_ci95"] = [0.0, 0.0]
+        return out
+
+    rng = np.random.default_rng(seed)
+    preds_arr = (
+        np.asarray(preds, dtype=np.int32)
+        if preds is not None
+        else (p_arr >= float(threshold)).astype(np.int32)
+    )
+    rocs: list[float] = []
+    prs: list[float] = []
+    mccs: list[float] = []
+    senss: list[float] = []
+    specs: list[float] = []
+    briers: list[float] = []
+    eces: list[float] = []
+
+    for _ in range(n_bootstrap):
+        b_pos = rng.choice(pos_idx, size=len(pos_idx), replace=True)
+        b_neg = rng.choice(neg_idx, size=len(neg_idx), replace=True)
+        b_idx = np.concatenate([b_pos, b_neg])
+        yb = y_arr[b_idx]
+        pb = p_arr[b_idx]
+        prb = preds_arr[b_idx]
+        rocs.append(float(roc_auc_score(yb, pb)))
+        prs.append(float(average_precision_score(yb, pb)))
+        mccs.append(float(matthews_corrcoef(yb, prb)) if len(np.unique(prb)) > 1 else 0.0)
+        senss.append(float(np.mean(prb[: len(b_pos)] == 1)))
+        specs.append(float(np.mean(prb[len(b_pos) :] == 0)))
+        if include_calibration:
+            briers.append(float(np.mean((pb - yb) ** 2)))
+            eces.append(expected_calibration_error(yb, pb))
+
+    def _ci(vals: list[float]) -> list[float]:
+        lo, hi = np.percentile(vals, [2.5, 97.5])
+        return [round(float(lo), 4), round(float(hi), 4)]
+
+    result: dict[str, list[float]] = {
+        "roc_auc_ci95": _ci(rocs),
+        "pr_auc_ci95": _ci(prs),
+        "mcc_ci95": _ci(mccs),
+        "sensitivity_ci95": _ci(senss),
+        "specificity_ci95": _ci(specs),
+    }
+    if include_calibration:
+        result["brier_score_ci95"] = _ci(briers)
+        result["ece_ci95"] = _ci(eces)
+    return result
+
+
+def bootstrap_regression_metrics_ci(
+    y_true: np.ndarray,
+    y_pred: np.ndarray,
+    *,
+    n_bootstrap: int = 1000,
+    seed: int = 42,
+) -> dict[str, list[float]]:
+    """Compute deterministic 95% bootstrap CIs for R2, RMSE, MAE, and Spearman rho."""
+    from scipy.stats import spearmanr
+    from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_error
+
+    y_arr = np.asarray(y_true, dtype=np.float64)
+    p_arr = np.asarray(y_pred, dtype=np.float64)
+    n = len(y_arr)
+    if n < 3:
+        return {
+            "r2_ci95": [0.0, 0.0],
+            "rmse_ci95": [0.0, 0.0],
+            "mae_ci95": [0.0, 0.0],
+            "spearman_ci95": [0.0, 0.0],
+        }
+
+    rng = np.random.default_rng(seed)
+    r2s: list[float] = []
+    rmses: list[float] = []
+    maes: list[float] = []
+    rhos: list[float] = []
+    for _ in range(n_bootstrap):
+        idx = rng.choice(n, size=n, replace=True)
+        yb = y_arr[idx]
+        pb = p_arr[idx]
+        if np.std(yb) < 1e-12:
+            continue
+        r2s.append(float(r2_score(yb, pb)))
+        rmses.append(float(root_mean_squared_error(yb, pb)))
+        maes.append(float(mean_absolute_error(yb, pb)))
+        rho = float(spearmanr(yb, pb).statistic)
+        rhos.append(0.0 if np.isnan(rho) else rho)
+
+    def _ci(vals: list[float]) -> list[float]:
+        if not vals:
+            return [0.0, 0.0]
+        lo, hi = np.percentile(vals, [2.5, 97.5])
+        return [round(float(lo), 4), round(float(hi), 4)]
+
+    return {
+        "r2_ci95": _ci(r2s),
+        "rmse_ci95": _ci(rmses),
+        "mae_ci95": _ci(maes),
+        "spearman_ci95": _ci(rhos),
+    }
+
+
+def _build_nested_calibrated_pipeline(model_name: str, cv_folds: int = 3, n_jobs: int = 1) -> CalibratedClassifierCV:
+    base_pipe = build_candidate_pipelines()[model_name]
+    if model_name == "random_forest" and n_jobs != 1:
+        base_pipe.named_steps["clf"].set_params(n_jobs=n_jobs)
+    return CalibratedClassifierCV(estimator=base_pipe, method="sigmoid", cv=cv_folds)
+
+
+def nested_scaffold_cv_evaluate(
+    X: np.ndarray,
+    y: np.ndarray,
+    scaffolds: Sequence[str],
+    *,
+    outer_splits: int = 5,
+    inner_splits: int = 3,
+    rf_advantage_margin: float = 0.0,
+    n_jobs: int = 1,
+    n_bootstrap: int = 1000,
+    threshold: float = DEFAULT_QSAR_THRESHOLD,
+    seed: int = 42,
+) -> dict[str, Any]:
+    """Run full nested Bemis-Murcko scaffold CV with inner model-family & threshold selection.
+
+    Outer folds are strictly untouched during model selection, Platt calibration, and
+    threshold optimization. Both outer and inner loops use scaffold ``GroupKFold``.
+    """
+    unique_scaffolds = sorted(set(scaffolds))
+    k_outer = min(outer_splits, len(unique_scaffolds))
+    if k_outer < 2:
+        raise ValueError("At least 2 unique scaffolds are required for nested scaffold CV.")
+
+    groups = np.asarray(scaffolds)
+    outer_gkf = GroupKFold(n_splits=k_outer)
+    candidate_names = ("logistic_l2", "random_forest")
+
+    oof_probs = np.full((len(y),), np.nan, dtype=np.float64)
+    oof_preds = np.full((len(y),), -1, dtype=np.int32)
+    oof_preds_fixed = np.full((len(y),), -1, dtype=np.int32)
+    outer_fold_selections: list[dict[str, Any]] = []
+
+    for fold_idx, (tr_idx, te_idx) in enumerate(outer_gkf.split(X, y, groups=groups)):
+        X_tr, y_tr, g_tr = X[tr_idx], y[tr_idx], groups[tr_idx]
+        X_te = X[te_idx]
+        min_class = min(int(np.sum(y_tr == 0)), int(np.sum(y_tr == 1)))
+        if min_class < 1:
+            continue
+
+        # Inner scaffold GroupKFold for joint model-family + MCC-threshold selection
+        unique_tr_scaf = sorted(set(g_tr.tolist()))
+        k_inner = min(inner_splits, len(unique_tr_scaf))
+        inner_scores: dict[str, dict[str, Any]] = {}
+
+        if k_inner >= 2 and min_class >= 4:
+            inner_gkf = GroupKFold(n_splits=k_inner)
+            for model_name in candidate_names:
+                inner_oof = np.full((len(y_tr),), np.nan, dtype=np.float64)
+                for itr, iva in inner_gkf.split(X_tr, y_tr, groups=g_tr):
+                    y_itr = y_tr[itr]
+                    imin = min(int(np.sum(y_itr == 0)), int(np.sum(y_itr == 1)))
+                    if imin < 1:
+                        continue
+                    clf_in = (
+                        _build_nested_calibrated_pipeline(model_name, cv_folds=min(3, imin), n_jobs=n_jobs)
+                        if imin >= 3
+                        else clone(build_candidate_pipelines()[model_name])
+                    )
+                    clf_in.fit(X_tr[itr], y_itr)
+                    inner_oof[iva] = clf_in.predict_proba(X_tr[iva])[:, 1]
+                valid_in = ~np.isnan(inner_oof)
+                if np.any(valid_in) and len(np.unique(y_tr[valid_in])) >= 2:
+                    in_auc = float(roc_auc_score(y_tr[valid_in], inner_oof[valid_in]))
+                    in_brier = float(brier_score_loss(y_tr[valid_in], inner_oof[valid_in]))
+                    in_thr = select_optimal_threshold(y_tr[valid_in], inner_oof[valid_in])
+                else:
+                    in_auc, in_brier, in_thr = 0.5, 0.25, threshold
+                inner_scores[model_name] = {
+                    "inner_roc_auc": round(in_auc, 4),
+                    "inner_brier": round(in_brier, 4),
+                    "inner_threshold": round(float(in_thr), 3),
+                }
+
+            log_auc = inner_scores["logistic_l2"]["inner_roc_auc"]
+            rf_auc = inner_scores["random_forest"]["inner_roc_auc"]
+            if rf_auc >= log_auc + rf_advantage_margin and (
+                rf_advantage_margin > 0.0
+                or rf_auc > log_auc
+                or (
+                    rf_auc == log_auc
+                    and inner_scores["random_forest"]["inner_brier"] < inner_scores["logistic_l2"]["inner_brier"]
+                )
+            ):
+                selected_model = "random_forest"
+            else:
+                selected_model = "logistic_l2"
+            selected_thr = float(inner_scores[selected_model]["inner_threshold"])
+        else:
+            selected_model = "logistic_l2"
+            selected_thr = float(threshold)
+
+        outer_clf = (
+            _build_nested_calibrated_pipeline(selected_model, cv_folds=min(3, min_class), n_jobs=n_jobs)
+            if min_class >= 3
+            else clone(build_candidate_pipelines()[selected_model])
+        )
+        outer_clf.fit(X_tr, y_tr)
+        val_probs = outer_clf.predict_proba(X_te)[:, 1]
+        oof_probs[te_idx] = val_probs
+        oof_preds[te_idx] = (val_probs >= selected_thr).astype(np.int32)
+        oof_preds_fixed[te_idx] = (val_probs >= threshold).astype(np.int32)
+        outer_fold_selections.append(
+            {
+                "outer_fold": fold_idx,
+                "n_train": int(len(tr_idx)),
+                "n_test": int(len(te_idx)),
+                "selected_model": selected_model,
+                "selected_threshold": round(selected_thr, 3),
+                "inner_scores": inner_scores,
+            }
+        )
+
+    valid_mask = ~np.isnan(oof_probs)
+    y_eval = y[valid_mask]
+    p_eval = oof_probs[valid_mask]
+    pred_eval = oof_preds[valid_mask]
+    pred_fixed = oof_preds_fixed[valid_mask]
+
+    if len(np.unique(y_eval)) < 2:
+        roc_auc = 0.5
+        pr_auc = float(np.mean(y_eval)) if len(y_eval) else 0.0
+    else:
+        roc_auc = float(roc_auc_score(y_eval, p_eval))
+        pr_auc = float(average_precision_score(y_eval, p_eval))
+
+    mcc = float(matthews_corrcoef(y_eval, pred_eval)) if len(np.unique(pred_eval)) > 1 and len(np.unique(y_eval)) > 1 else 0.0
+    fixed_mcc = float(matthews_corrcoef(y_eval, pred_fixed)) if len(np.unique(pred_fixed)) > 1 and len(np.unique(y_eval)) > 1 else 0.0
+    sens = float(recall_score(y_eval, pred_eval, pos_label=1, zero_division=0))
+    spec = float(recall_score(y_eval, pred_eval, pos_label=0, zero_division=0))
+    f1 = float(f1_score(y_eval, pred_eval, zero_division=0))
+    bal_acc = float(balanced_accuracy_score(y_eval, pred_eval)) if len(np.unique(y_eval)) > 1 else 0.5
+    brier = float(brier_score_loss(y_eval, p_eval))
+    ece = expected_calibration_error(y_eval, p_eval)
+    mean_thr = float(np.mean([s["selected_threshold"] for s in outer_fold_selections])) if outer_fold_selections else threshold
+    cis = bootstrap_binary_metrics_ci(
+        y_eval,
+        p_eval,
+        threshold=mean_thr,
+        preds=pred_eval,
+        n_bootstrap=n_bootstrap,
+        seed=seed,
+        include_calibration=True,
+    )
+
+    return {
+        "n_oof_evaluated": int(np.sum(valid_mask)),
+        "outer_splits": int(k_outer),
+        "inner_splits": int(inner_splits),
+        "rf_advantage_margin": float(rf_advantage_margin),
+        "roc_auc": round(roc_auc, 4),
+        "pr_auc": round(pr_auc, 4),
+        "mcc": round(mcc, 4),
+        "fixed_050_mcc": round(fixed_mcc, 4),
+        "sensitivity": round(sens, 4),
+        "specificity": round(spec, 4),
+        "f1": round(f1, 4),
+        "balanced_accuracy": round(bal_acc, 4),
+        "brier_score": round(brier, 4),
+        "ece": round(ece, 4),
+        "mean_selected_threshold": round(mean_thr, 3),
+        **cis,
+        "calibration_bins": compute_calibration_curve(y_eval, p_eval, n_bins=10),
+        "outer_fold_selections": outer_fold_selections,
+    }
+
+
 def scaffold_group_cv_evaluate(
     X: np.ndarray,
     y: np.ndarray,

@@ -151,7 +151,7 @@ function parseTreeForest(weightsBuffer, forestOffset, nTrees) {
 }
 
 function compileRegressorEntry(entry, weightsBuffer) {
-  if (entry.model_type === "ridge") {
+  if (entry.model_type === "ridge" || entry.model_type === "tobit_l2") {
     return {
       ...entry,
       coef: new Float32Array(weightsBuffer, entry.coef_offset, entry.coef_length),
@@ -897,7 +897,7 @@ export class AdmetifyEngine {
         if ((word & (1 << b)) !== 0) onBits.push(w * 32 + b);
       }
     }
-    if (model.model_type === "ridge") {
+    if (model.model_type === "ridge" || model.model_type === "tobit_l2") {
       let dot = Number(model.intercept);
       for (const bit of onBits) dot += Number(model.coef[bit]);
       for (let i = 0; i < descKeys.length; i++) {

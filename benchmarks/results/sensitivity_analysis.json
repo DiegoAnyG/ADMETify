@@ -1,0 +1,547 @@
+{
+  "runtime_seconds": 802.92,
+  "phase2_km": {
+    "default": 1000.0,
+    "grid": [
+      250.0,
+      500.0,
+      1000.0,
+      2000.0,
+      4000.0
+    ],
+    "results": [
+      {
+        "km_mg": 250.0,
+        "is_default": false,
+        "roc_auc": 0.9583,
+        "safe_false_critical_count": 0,
+        "safe_total": 8,
+        "expected_top1_rate": 0.8636,
+        "expected_top2_rate": 0.9091,
+        "unlikely_organ_ge_050_count": 1,
+        "mean_ddi_safe": 0.62,
+        "mean_ddi_contra": 1.67,
+        "apap_500mg_liver": 0.5868,
+        "apap_10g_liver": 0.6906,
+        "apap_dose_delta": 0.1038
+      },
+      {
+        "km_mg": 500.0,
+        "is_default": false,
+        "roc_auc": 0.9583,
+        "safe_false_critical_count": 0,
+        "safe_total": 8,
+        "expected_top1_rate": 0.8636,
+        "expected_top2_rate": 0.9091,
+        "unlikely_organ_ge_050_count": 1,
+        "mean_ddi_safe": 0.62,
+        "mean_ddi_contra": 1.67,
+        "apap_500mg_liver": 0.5684,
+        "apap_10g_liver": 0.687,
+        "apap_dose_delta": 0.1186
+      },
+      {
+        "km_mg": 1000.0,
+        "is_default": true,
+        "roc_auc": 0.9583,
+        "safe_false_critical_count": 0,
+        "safe_total": 8,
+        "expected_top1_rate": 0.8636,
+        "expected_top2_rate": 0.9091,
+        "unlikely_organ_ge_050_count": 1,
+        "mean_ddi_safe": 0.62,
+        "mean_ddi_contra": 1.67,
+        "apap_500mg_liver": 0.5509,
+        "apap_10g_liver": 0.6806,
+        "apap_dose_delta": 0.1297
+      },
+      {
+        "km_mg": 2000.0,
+        "is_default": false,
+        "roc_auc": 0.9722,
+        "safe_false_critical_count": 0,
+        "safe_total": 8,
+        "expected_top1_rate": 0.8636,
+        "expected_top2_rate": 0.9091,
+        "unlikely_organ_ge_050_count": 1,
+        "mean_ddi_safe": 0.62,
+        "mean_ddi_contra": 1.67,
+        "apap_500mg_liver": 0.5375,
+        "apap_10g_liver": 0.6694,
+        "apap_dose_delta": 0.1319
+      },
+      {
+        "km_mg": 4000.0,
+        "is_default": false,
+        "roc_auc": 0.9861,
+        "safe_false_critical_count": 0,
+        "safe_total": 8,
+        "expected_top1_rate": 0.8636,
+        "expected_top2_rate": 0.9091,
+        "unlikely_organ_ge_050_count": 1,
+        "mean_ddi_safe": 0.62,
+        "mean_ddi_contra": 1.67,
+        "apap_500mg_liver": 0.529,
+        "apap_10g_liver": 0.6522,
+        "apap_dose_delta": 0.1232
+      }
+    ]
+  },
+  "noise_floor_tau": {
+    "default": 0.1,
+    "grid": [
+      0.0,
+      0.05,
+      0.1,
+      0.15,
+      0.2
+    ],
+    "results": [
+      {
+        "tau": 0.0,
+        "is_default": false,
+        "roc_auc": 0.9722,
+        "safe_false_critical_count": 0,
+        "safe_total": 8,
+        "expected_top1_rate": 0.8636,
+        "expected_top2_rate": 0.9091,
+        "unlikely_organ_ge_050_count": 2,
+        "mean_ddi_safe": 0.62,
+        "mean_ddi_contra": 1.67
+      },
+      {
+        "tau": 0.05,
+        "is_default": false,
+        "roc_auc": 0.9722,
+        "safe_false_critical_count": 0,
+        "safe_total": 8,
+        "expected_top1_rate": 0.8636,
+        "expected_top2_rate": 0.9091,
+        "unlikely_organ_ge_050_count": 2,
+        "mean_ddi_safe": 0.62,
+        "mean_ddi_contra": 1.67
+      },
+      {
+        "tau": 0.1,
+        "is_default": true,
+        "roc_auc": 0.9583,
+        "safe_false_critical_count": 0,
+        "safe_total": 8,
+        "expected_top1_rate": 0.8636,
+        "expected_top2_rate": 0.9091,
+        "unlikely_organ_ge_050_count": 1,
+        "mean_ddi_safe": 0.62,
+        "mean_ddi_contra": 1.67
+      },
+      {
+        "tau": 0.15,
+        "is_default": false,
+        "roc_auc": 0.9583,
+        "safe_false_critical_count": 0,
+        "safe_total": 8,
+        "expected_top1_rate": 0.9091,
+        "expected_top2_rate": 0.9091,
+        "unlikely_organ_ge_050_count": 1,
+        "mean_ddi_safe": 0.62,
+        "mean_ddi_contra": 1.67
+      },
+      {
+        "tau": 0.2,
+        "is_default": false,
+        "roc_auc": 0.9583,
+        "safe_false_critical_count": 0,
+        "safe_total": 8,
+        "expected_top1_rate": 0.9091,
+        "expected_top2_rate": 0.9091,
+        "unlikely_organ_ge_050_count": 1,
+        "mean_ddi_safe": 0.62,
+        "mean_ddi_contra": 1.67
+      }
+    ]
+  },
+  "ddi_theta": {
+    "default": 0.1,
+    "grid": [
+      0.0,
+      0.05,
+      0.1,
+      0.15,
+      0.2
+    ],
+    "results": [
+      {
+        "theta": 0.0,
+        "is_default": false,
+        "roc_auc": 0.9583,
+        "safe_false_critical_count": 0,
+        "safe_total": 8,
+        "expected_top1_rate": 0.8636,
+        "expected_top2_rate": 0.9091,
+        "unlikely_organ_ge_050_count": 1,
+        "mean_ddi_safe": 0.62,
+        "mean_ddi_contra": 1.78,
+        "fda_ddi": {
+          "roc_auc": 0.95,
+          "mcc": 0.9045
+        }
+      },
+      {
+        "theta": 0.05,
+        "is_default": false,
+        "roc_auc": 0.9583,
+        "safe_false_critical_count": 0,
+        "safe_total": 8,
+        "expected_top1_rate": 0.8636,
+        "expected_top2_rate": 0.9091,
+        "unlikely_organ_ge_050_count": 1,
+        "mean_ddi_safe": 0.62,
+        "mean_ddi_contra": 1.67,
+        "fda_ddi": {
+          "roc_auc": 0.95,
+          "mcc": 0.9045
+        }
+      },
+      {
+        "theta": 0.1,
+        "is_default": true,
+        "roc_auc": 0.9583,
+        "safe_false_critical_count": 0,
+        "safe_total": 8,
+        "expected_top1_rate": 0.8636,
+        "expected_top2_rate": 0.9091,
+        "unlikely_organ_ge_050_count": 1,
+        "mean_ddi_safe": 0.62,
+        "mean_ddi_contra": 1.67,
+        "fda_ddi": {
+          "roc_auc": 0.95,
+          "mcc": 0.9045
+        }
+      },
+      {
+        "theta": 0.15,
+        "is_default": false,
+        "roc_auc": 0.9583,
+        "safe_false_critical_count": 0,
+        "safe_total": 8,
+        "expected_top1_rate": 0.8636,
+        "expected_top2_rate": 0.9091,
+        "unlikely_organ_ge_050_count": 1,
+        "mean_ddi_safe": 0.62,
+        "mean_ddi_contra": 1.67,
+        "fda_ddi": {
+          "roc_auc": 0.95,
+          "mcc": 0.9045
+        }
+      },
+      {
+        "theta": 0.2,
+        "is_default": false,
+        "roc_auc": 0.9583,
+        "safe_false_critical_count": 0,
+        "safe_total": 8,
+        "expected_top1_rate": 0.8636,
+        "expected_top2_rate": 0.9091,
+        "unlikely_organ_ge_050_count": 1,
+        "mean_ddi_safe": 0.62,
+        "mean_ddi_contra": 1.67,
+        "fda_ddi": {
+          "roc_auc": 0.95,
+          "mcc": 0.9045
+        }
+      }
+    ]
+  },
+  "physiological_multiplier_scale": {
+    "default": 1.0,
+    "grid": [
+      0.0,
+      0.5,
+      1.0,
+      1.5,
+      2.0
+    ],
+    "results": [
+      {
+        "scale": 0.0,
+        "is_default": false,
+        "valdecoxib_heart_delta": 0.0701,
+        "valdecoxib_kidney_delta": 0.0371,
+        "apap_4g_liver_delta": 0.0445,
+        "ibuprofen_800_kidney_delta": 0.0095
+      },
+      {
+        "scale": 0.5,
+        "is_default": false,
+        "valdecoxib_heart_delta": 0.0701,
+        "valdecoxib_kidney_delta": 0.0371,
+        "apap_4g_liver_delta": 0.0544,
+        "ibuprofen_800_kidney_delta": 0.0609
+      },
+      {
+        "scale": 1.0,
+        "is_default": true,
+        "valdecoxib_heart_delta": 0.0701,
+        "valdecoxib_kidney_delta": 0.0371,
+        "apap_4g_liver_delta": 0.0643,
+        "ibuprofen_800_kidney_delta": 0.1124
+      },
+      {
+        "scale": 1.5,
+        "is_default": false,
+        "valdecoxib_heart_delta": 0.0701,
+        "valdecoxib_kidney_delta": 0.0371,
+        "apap_4g_liver_delta": 0.0742,
+        "ibuprofen_800_kidney_delta": 0.1638
+      },
+      {
+        "scale": 2.0,
+        "is_default": false,
+        "valdecoxib_heart_delta": 0.0701,
+        "valdecoxib_kidney_delta": 0.0371,
+        "apap_4g_liver_delta": 0.0842,
+        "ibuprofen_800_kidney_delta": 0.2153
+      }
+    ]
+  },
+  "pic50_anchor": {
+    "targets": [
+      "BSEP",
+      "MRP2",
+      "CYP2E1",
+      "COX-1",
+      "CYP2C19",
+      "CYP3A4"
+    ],
+    "anchors": [
+      3.8,
+      4.0,
+      4.3,
+      4.5
+    ],
+    "default_anchor": 4.3,
+    "per_target": {
+      "BSEP": {
+        "anchor_3.8": {
+          "exact_rmse": 0.5001,
+          "exact_r2": -0.3737,
+          "exact_spearman": 0.404,
+          "harrell_c_index": 0.8046,
+          "violation_rate": 0.8013
+        },
+        "anchor_4.0": {
+          "exact_rmse": 0.441,
+          "exact_r2": -0.0685,
+          "exact_spearman": 0.3978,
+          "harrell_c_index": 0.7976,
+          "violation_rate": 0.9739
+        },
+        "anchor_4.3": {
+          "exact_rmse": 0.3893,
+          "exact_r2": 0.1674,
+          "exact_spearman": 0.3703,
+          "harrell_c_index": 0.7614,
+          "violation_rate": 1.0
+        },
+        "anchor_4.5": {
+          "exact_rmse": 0.3872,
+          "exact_r2": 0.1765,
+          "exact_spearman": 0.3148,
+          "harrell_c_index": 0.6865,
+          "violation_rate": 1.0
+        },
+        "tobit_l2": {
+          "exact_rmse": 0.9929,
+          "exact_r2": -4.4157,
+          "exact_spearman": 0.4268,
+          "harrell_c_index": 0.8269,
+          "violation_rate": 0.1173
+        }
+      },
+      "MRP2": {
+        "anchor_3.8": {
+          "exact_rmse": 0.6188,
+          "exact_r2": -0.3553,
+          "exact_spearman": 0.4734,
+          "harrell_c_index": 0.8656,
+          "violation_rate": 0.3442
+        },
+        "anchor_4.0": {
+          "exact_rmse": 0.5291,
+          "exact_r2": 0.0092,
+          "exact_spearman": 0.4608,
+          "harrell_c_index": 0.8566,
+          "violation_rate": 0.9503
+        },
+        "anchor_4.3": {
+          "exact_rmse": 0.4286,
+          "exact_r2": 0.3499,
+          "exact_spearman": 0.5078,
+          "harrell_c_index": 0.8224,
+          "violation_rate": 0.9962
+        },
+        "anchor_4.5": {
+          "exact_rmse": 0.3979,
+          "exact_r2": 0.4396,
+          "exact_spearman": 0.5255,
+          "harrell_c_index": 0.7597,
+          "violation_rate": 0.9981
+        },
+        "tobit_l2": {
+          "exact_rmse": 1.2662,
+          "exact_r2": -4.675,
+          "exact_spearman": 0.5027,
+          "harrell_c_index": 0.8977,
+          "violation_rate": 0.0019
+        }
+      },
+      "CYP2E1": {
+        "anchor_3.8": {
+          "exact_rmse": 0.8034,
+          "exact_r2": -0.1952,
+          "exact_spearman": 0.4228,
+          "harrell_c_index": 0.6645,
+          "violation_rate": 0.5306
+        },
+        "anchor_4.0": {
+          "exact_rmse": 0.7647,
+          "exact_r2": -0.083,
+          "exact_spearman": 0.4592,
+          "harrell_c_index": 0.6638,
+          "violation_rate": 0.7143
+        },
+        "anchor_4.3": {
+          "exact_rmse": 0.7154,
+          "exact_r2": 0.0522,
+          "exact_spearman": 0.4844,
+          "harrell_c_index": 0.6512,
+          "violation_rate": 0.898
+        },
+        "anchor_4.5": {
+          "exact_rmse": 0.6893,
+          "exact_r2": 0.1201,
+          "exact_spearman": 0.4997,
+          "harrell_c_index": 0.6331,
+          "violation_rate": 0.9592
+        },
+        "tobit_l2": {
+          "exact_rmse": 1.0059,
+          "exact_r2": -0.8738,
+          "exact_spearman": 0.3793,
+          "harrell_c_index": 0.6727,
+          "violation_rate": 0.4082
+        }
+      },
+      "COX-1": {
+        "anchor_3.8": {
+          "exact_rmse": 0.9244,
+          "exact_r2": -0.0219,
+          "exact_spearman": 0.4156,
+          "harrell_c_index": 0.6988,
+          "violation_rate": 0.7322
+        },
+        "anchor_4.0": {
+          "exact_rmse": 0.8914,
+          "exact_r2": 0.0497,
+          "exact_spearman": 0.4269,
+          "harrell_c_index": 0.6971,
+          "violation_rate": 0.8157
+        },
+        "anchor_4.3": {
+          "exact_rmse": 0.8516,
+          "exact_r2": 0.1328,
+          "exact_spearman": 0.4435,
+          "harrell_c_index": 0.6922,
+          "violation_rate": 0.9337
+        },
+        "anchor_4.5": {
+          "exact_rmse": 0.8321,
+          "exact_r2": 0.172,
+          "exact_spearman": 0.4529,
+          "harrell_c_index": 0.6863,
+          "violation_rate": 0.9668
+        },
+        "tobit_l2": {
+          "exact_rmse": 1.0347,
+          "exact_r2": -0.2802,
+          "exact_spearman": 0.3777,
+          "harrell_c_index": 0.6929,
+          "violation_rate": 0.5565
+        }
+      },
+      "CYP2C19": {
+        "anchor_3.8": {
+          "exact_rmse": 0.7335,
+          "exact_r2": -0.0577,
+          "exact_spearman": 0.4385,
+          "harrell_c_index": 0.7166,
+          "violation_rate": 0.4981
+        },
+        "anchor_4.0": {
+          "exact_rmse": 0.7007,
+          "exact_r2": 0.0347,
+          "exact_spearman": 0.4488,
+          "harrell_c_index": 0.7152,
+          "violation_rate": 0.5933
+        },
+        "anchor_4.3": {
+          "exact_rmse": 0.6619,
+          "exact_r2": 0.1386,
+          "exact_spearman": 0.4611,
+          "harrell_c_index": 0.709,
+          "violation_rate": 0.7503
+        },
+        "anchor_4.5": {
+          "exact_rmse": 0.6439,
+          "exact_r2": 0.1849,
+          "exact_spearman": 0.4665,
+          "harrell_c_index": 0.7009,
+          "violation_rate": 0.8504
+        },
+        "tobit_l2": {
+          "exact_rmse": 0.7532,
+          "exact_r2": -0.1152,
+          "exact_spearman": 0.4306,
+          "harrell_c_index": 0.7232,
+          "violation_rate": 0.4648
+        }
+      },
+      "CYP3A4": {
+        "anchor_3.8": {
+          "exact_rmse": 0.7946,
+          "exact_r2": 0.269,
+          "exact_spearman": 0.5436,
+          "harrell_c_index": 0.7569,
+          "violation_rate": 0.4882
+        },
+        "anchor_4.0": {
+          "exact_rmse": 0.7727,
+          "exact_r2": 0.3088,
+          "exact_spearman": 0.5451,
+          "harrell_c_index": 0.7553,
+          "violation_rate": 0.5472
+        },
+        "anchor_4.3": {
+          "exact_rmse": 0.7477,
+          "exact_r2": 0.3528,
+          "exact_spearman": 0.5455,
+          "harrell_c_index": 0.7507,
+          "violation_rate": 0.7017
+        },
+        "anchor_4.5": {
+          "exact_rmse": 0.7366,
+          "exact_r2": 0.3719,
+          "exact_spearman": 0.5433,
+          "harrell_c_index": 0.7455,
+          "violation_rate": 0.7995
+        },
+        "tobit_l2": {
+          "exact_rmse": 0.7949,
+          "exact_r2": 0.2685,
+          "exact_spearman": 0.5401,
+          "harrell_c_index": 0.7573,
+          "violation_rate": 0.4917
+        }
+      }
+    }
+  }
+}

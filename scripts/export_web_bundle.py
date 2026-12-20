@@ -202,7 +202,7 @@ def _export_regressor_pipeline(pipe: Any, model_type: str, weights_buf: bytearra
         "scaler_mean": [float(v) for v in scaler.mean_],
         "scaler_scale": [float(v) for v in scaler.scale_],
     }
-    if model_type == "ridge":
+    if model_type in ("ridge", "tobit_l2"):
         coef = np.asarray(reg.coef_, dtype=np.float32).reshape(-1)
         intercept = float(np.asarray(reg.intercept_).reshape(-1)[0])
         if np.isnan(coef).any() or np.isnan(intercept):

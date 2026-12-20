@@ -27,18 +27,24 @@ Open-source, deterministic, zero-upload multi-organ safety pharmacology, drug-dr
 
 See [`MODEL_CARDS.md`](MODEL_CARDS.md) for per-target metrics, data counts, weak-target warnings (`UGT1A1`, `MRP2`, `CYP2E1`, `5-HT2B`, `CYP2C19`, `MAO-A`, `BSEP`, `COX-1`), and applicability-domain boundaries.
 
-## Benchmark Summary (from `benchmarks/results/`)
+## Benchmark Summary (Pre-Specified Thresholds & 95% Bootstrap CIs)
 
-| Benchmark | Metric | Value | Source JSON |
-|---|---|---:|---|
-| 22 Clinical Drug Combinations (Safe vs. Contraindicated) | Dosed ROC-AUC | **`0.9583`** (no-dose `0.8472`) | `clinical_combinations_audit.json` |
-| 22 Clinical Drug Combinations | Safe `CRITICAL` rate / Top-1 / Top-2 organ acc | **`0/8`** · `86.4%` / `90.9%` | `clinical_combinations_audit.json` |
-| External FDA DDI Cohort (`n=60`) | ROC-AUC / PR-AUC / MCC | **`0.9656`** / `0.9673` / `0.8375` (`sens=0.967`, `spec=0.867`) | `external_benchmark_summary.json` |
-| B3DB BBB Cohort (`n=7,752`, `rdkit_fallback`) | ROC-AUC / MCC | **`0.8247`** / `0.5977` | `external_benchmark_summary.json` |
-| TDC Novel hERG (`n=554`) | ROC-AUC (`s_max >= 0.45`) | **`0.8585`** (PR-AUC `0.9499`, cov `33.9%`) | `ad_degradation_analysis.json` |
-| TDC Novel P-gp (`n=1153`) | ROC-AUC (`s_max >= 0.45`) | **`0.8963`** (PR-AUC `0.9820`, cov `37.0%`) | `ad_degradation_analysis.json` |
+| Benchmark | Threshold Policy | Value [95% CI] | Source JSON |
+|---|---|---|---|
+| 22 Clinical Drug Combinations (Safe vs. Contraindicated) | Dosed score rank | AUC **`0.9583`** `[0.833, 1.000]` · `0/8` safe `CRITICAL` · Top-1 `86.4%` / Top-2 `90.9%` | `clinical_combinations_audit.json` |
+| External FDA DDI Cohort (`n=60`) | A priori `≥ 0.01` | AUC **`0.9500`** `[0.883, 1.000]` · PR `0.9500` · MCC `0.9045` (`sens=0.900`, `spec=1.000`) | `external_benchmark_summary.json` |
+| B3DB BBB Cohort (`n=7,752`, `rdkit_fallback`) | A priori `≥ 0.50` | AUC **`0.8247`** `[0.814, 0.835]` · PR `0.8454` · MCC `0.5733` | `external_benchmark_summary.json` |
+| TDC DILI Liver (`n=467`, `rdkit_fallback`) | A priori `≥ 0.25` | AUC **`0.5667`** `[0.518, 0.619]` (Pfizer 3/75 `0.4286`) | `external_benchmark_summary.json` |
+| TDC Novel hERG (`n=554`) | Train-CV (`s_max ≥ 0.45`) | AUC **`0.8585`** `[0.790, 0.921]` · PR `0.9499` · cov `33.9%` | `ad_degradation_analysis.json` |
+| TDC Novel P-gp (`n=1153`) | Train-CV (`s_max ≥ 0.45`) | AUC **`0.8963`** `[0.854, 0.933]` · PR `0.9820` · cov `37.0%` | `ad_degradation_analysis.json` |
 
-> **Note on stored external JSON:** `external_benchmark_summary.json` records the snapshot saved by the last external benchmark run (`rdkit_fallback` B3DB backend). Re-running `python3 benchmarks/run_external_benchmarks.py` refreshes those numbers against the current model bundle.
+## Phase 2 Validation Highlights
+
+- **Full nested 5×3 Bemis–Murcko scaffold CV (33 classifiers):** mean AUC **`0.9101`** (optimism delta vs. legacy OOF: `+0.0019`), MCC **`0.6590`**, Brier `0.1198`, ECE `0.1085`.
+- **Chronological temporal split (24/33 evaluable targets, `90.5%` novel future scaffolds):** mean AUC **`0.7434`** (see [`MODEL_CARDS.md`](MODEL_CARDS.md) for asymmetric ChEMBL pagination caveat on `DAT`, `5-HT2A`, `MAO-A`, and low-N `CYP2E1`).
+- **Left-censored Tobit L2 vs. anchored Ridge/RF (`pIC50 = 4.3`, 34 targets):** mean Harrell C-index **`0.7688`** (vs. Ridge `0.7639`, RF `0.7556`), temporal C-index **`0.6726`** (`n=27`), and censoring bound violations cut `88.2% → 65.7%`. Retained anchored `qsar_pic50.joblib` in production after A/B test (`0.9583` vs. `0.9444` 22-combo AUC).
+- **Heuristic constant sensitivity:** 22-combo AUC remains `0.9583–0.9861` across `Km ∈ [250, 4000] mg`, `0.9583–0.9722` across `τ ∈ [0.00, 0.20]`, and `0.9583–0.9583` across `θ ∈ [0.00, 0.20]` (all `0/8` safe `CRITICAL`).
+- **Artifacts:** [`models/phase2_validation_report.json`](models/phase2_validation_report.json) · [`benchmarks/results/sensitivity_analysis.json`](benchmarks/results/sensitivity_analysis.json) · [`benchmarks/results/per_target_calibration_curves.png`](benchmarks/results/per_target_calibration_curves.png) · [`benchmarks/results/phase2_validation_comparison.png`](benchmarks/results/phase2_validation_comparison.png) · [`benchmarks/results/sensitivity_analysis.png`](benchmarks/results/sensitivity_analysis.png).
 
 ## Quickstart (Python CLI)
 
@@ -73,6 +79,8 @@ cd web && npm ci && npm run build && cd ..
 python3 benchmarks/run_benchmarks.py
 python3 benchmarks/run_combinations_benchmark.py
 python3 benchmarks/run_external_benchmarks.py --ad-degradation
+python3 scripts/run_phase2_validation.py
+python3 benchmarks/run_sensitivity_analysis.py
 python3 scripts/generate_docs.py --check
 pytest -q
 ```

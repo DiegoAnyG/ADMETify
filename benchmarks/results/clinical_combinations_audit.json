@@ -30,6 +30,25 @@
       "total_ddi_count": 0.75,
       "conflict_plus_induction_ddi_count": 0.8333
     },
+    "roc_auc_safe_vs_contraindicated_ci95": {
+      "dosed_max_organ_score": [
+        0.8333,
+        1.0
+      ],
+      "nodose_max_organ_score": [
+        0.5972,
+        1.0
+      ],
+      "total_ddi_count": [
+        0.5,
+        0.9444
+      ],
+      "conflict_plus_induction_ddi_count": [
+        0.6528,
+        1.0
+      ]
+    },
+    "n_bootstrap": 2000,
     "expected_top1_rate": 0.8636,
     "expected_top2_rate": 0.9091,
     "unlikely_organ_ge_050_counts": {

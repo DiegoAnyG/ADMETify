@@ -36,7 +36,8 @@ from core.metabolism import simulate_phase1_metabolites  # noqa: E402
 from core.mixture_engine import MixtureEngine  # noqa: E402
 from core.qsar import (  # noqa: E402
     QsarModelRegistry,
-    bootstrap_roc_auc_ci,
+    bootstrap_binary_metrics_ci,
+    compute_calibration_curve,
     expected_calibration_error,
     select_optimal_threshold,
 )
@@ -45,6 +46,12 @@ DEFAULT_CACHE_DIR = Path("/tmp/admetify_external_benchmarks")
 DEFAULT_PROBE_DIR = Path("/tmp/admetify_ext_probe")
 DEFAULT_FDA_DDI_PATH = ROOT / "benchmarks" / "external_fda_ddi.json"
 DEFAULT_RESULTS_DIR = ROOT / "benchmarks" / "results"
+
+# Pre-specified a priori decision thresholds (never tuned on external test sets).
+PRE_SPECIFIED_B3DB_THRESHOLD = 0.50
+PRE_SPECIFIED_DILI_ORGAN_THRESHOLD = 0.25  # Matches ALERT_THRESHOLDS "moderate" cutoff
+PRE_SPECIFIED_HEP_PROXY_THRESHOLD = 0.50
+PRE_SPECIFIED_FDA_DDI_THRESHOLD = 0.01
 
 EXTERNAL_DATASET_URLS: dict[str, str] = {
     "b3db.tsv": "https://raw.githubusercontent.com/theochem/B3DB/main/B3DB/B3DB_classification.tsv",
@@ -84,18 +91,34 @@ def _compute_binary_metrics(
     scores: np.ndarray,
     *,
     decision_threshold: float | None = None,
-    n_bootstrap: int = 500,
+    threshold_policy: str = "pre_specified_a_priori",
+    n_bootstrap: int = 1000,
     include_calibration: bool = False,
 ) -> dict[str, Any]:
     roc_auc = float(roc_auc_score(y_true, scores))
-    roc_ci95 = bootstrap_roc_auc_ci(y_true, scores, n_bootstrap=n_bootstrap, seed=42)
     pr_auc = float(average_precision_score(y_true, scores))
 
-    thr = select_optimal_threshold(y_true, scores) if decision_threshold is None else float(decision_threshold)
+    if decision_threshold is None:
+        thr = select_optimal_threshold(y_true, scores)
+        effective_policy = "exploratory_in_sample"
+    else:
+        thr = float(decision_threshold)
+        effective_policy = threshold_policy
+
     preds = (scores >= thr).astype(int)
     mcc = float(matthews_corrcoef(y_true, preds)) if len(np.unique(preds)) > 1 else 0.0
     sens = float(recall_score(y_true, preds, pos_label=1, zero_division=0))
     spec = float(recall_score(y_true, preds, pos_label=0, zero_division=0))
+
+    cis = bootstrap_binary_metrics_ci(
+        y_true,
+        scores,
+        threshold=thr,
+        preds=preds,
+        n_bootstrap=n_bootstrap,
+        seed=42,
+        include_calibration=include_calibration,
+    )
 
     fpr, tpr, _ = roc_curve(y_true, scores)
     prec, rec, _ = precision_recall_curve(y_true, scores)
@@ -107,18 +130,21 @@ def _compute_binary_metrics(
         "n_pos": int(np.sum(y_true == 1)),
         "n_neg": int(np.sum(y_true == 0)),
         "roc_auc": round(roc_auc, 4),
-        "roc_auc_ci95": roc_ci95,
         "pr_auc": round(pr_auc, 4),
         "threshold": round(thr, 4),
+        "threshold_policy": effective_policy,
         "mcc": round(mcc, 4),
         "sensitivity": round(sens, 4),
         "specificity": round(spec, 4),
+        **cis,
+        "n_bootstrap": int(n_bootstrap),
         "roc_curve": {"fpr": fpr_s, "tpr": tpr_s},
         "pr_curve": {"recall": rec_s, "precision": prec_s},
     }
     if include_calibration:
         payload["brier_score"] = round(float(brier_score_loss(y_true, scores)), 4)
         payload["ece"] = expected_calibration_error(y_true, scores)
+        payload["calibration_bins"] = compute_calibration_curve(y_true, scores, n_bins=10)
     return payload
 
 
@@ -148,7 +174,12 @@ def evaluate_b3db(path: Path, bridge: AdmetBridge | None = None) -> dict[str, An
     preds = active_bridge.predict_batch(valid_cmpds)
     scores = [float(p.access_factors["bbb_permeability"]) for p in preds]
 
-    metrics = _compute_binary_metrics(np.array(ys), np.array(scores))
+    metrics = _compute_binary_metrics(
+        np.array(ys),
+        np.array(scores),
+        decision_threshold=PRE_SPECIFIED_B3DB_THRESHOLD,
+        threshold_policy="pre_specified_a_priori",
+    )
     metrics["skipped_invalid_or_ood"] = skipped
     metrics["admet_backend"] = active_bridge.backend_name
     metrics["source"] = "B3DB (Meng et al., Sci. Data 2021)"
@@ -208,7 +239,11 @@ def evaluate_tdc_target(
         ps = np.array([r[1] for r in sub], dtype=np.float64)
         thr = float(sub[0][2]) if sub else 0.50
         cohorts[cohort_name] = _compute_binary_metrics(
-            ys, ps, decision_threshold=thr, include_calibration=True
+            ys,
+            ps,
+            decision_threshold=thr,
+            threshold_policy="from_training_scaffold_cv",
+            include_calibration=True,
         )
 
     return {
@@ -258,9 +293,24 @@ def evaluate_tdc_dili(path: Path, bridge: AdmetBridge | None = None) -> dict[str
         hep_proxy.append(float(res_on["compounds"][0]["admet"]["hepatotoxicity_risk"]))
 
     y_arr = np.array(ys, dtype=np.int32)
-    full_metrics = _compute_binary_metrics(y_arr, np.array(liver_on))
-    no_met_metrics = _compute_binary_metrics(y_arr, np.array(liver_no_met))
-    proxy_metrics = _compute_binary_metrics(y_arr, np.array(hep_proxy))
+    full_metrics = _compute_binary_metrics(
+        y_arr,
+        np.array(liver_on),
+        decision_threshold=PRE_SPECIFIED_DILI_ORGAN_THRESHOLD,
+        threshold_policy="pre_specified_a_priori",
+    )
+    no_met_metrics = _compute_binary_metrics(
+        y_arr,
+        np.array(liver_no_met),
+        decision_threshold=PRE_SPECIFIED_DILI_ORGAN_THRESHOLD,
+        threshold_policy="pre_specified_a_priori",
+    )
+    proxy_metrics = _compute_binary_metrics(
+        y_arr,
+        np.array(hep_proxy),
+        decision_threshold=PRE_SPECIFIED_HEP_PROXY_THRESHOLD,
+        threshold_policy="pre_specified_a_priori",
+    )
     proxy_key = "admet_ai_dili_model" if active_bridge.backend_name == "admet_ai" else "pfizer_3_75_heuristic"
     return {
         "admet_backend": active_bridge.backend_name,
@@ -311,7 +361,12 @@ def evaluate_fda_ddi_cohort(path: Path = DEFAULT_FDA_DDI_PATH) -> dict[str, Any]
 
     y_arr = np.array(ys, dtype=np.int32)
     s_arr = np.array(scores, dtype=np.float64)
-    metrics = _compute_binary_metrics(y_arr, s_arr, decision_threshold=0.01)
+    metrics = _compute_binary_metrics(
+        y_arr,
+        s_arr,
+        decision_threshold=PRE_SPECIFIED_FDA_DDI_THRESHOLD,
+        threshold_policy="pre_specified_a_priori",
+    )
     metrics["details"] = pair_details
     return metrics
 
@@ -479,7 +534,7 @@ def run_admet_ai_ablation(
 
 def _summarize_subset(
     sub: list[tuple[int, float, float, bool, float, bool]],
-    n_bootstrap: int = 300,
+    n_bootstrap: int = 1000,
 ) -> dict[str, Any]:
     n = len(sub)
     if n == 0:
@@ -491,7 +546,13 @@ def _summarize_subset(
     if n_pos == 0 or n_neg == 0:
         return {"n": n, "n_pos": n_pos, "n_neg": n_neg, "roc_auc": None, "pr_auc": None, "mcc": None}
     thr = float(sub[0][2])
-    m = _compute_binary_metrics(ys, ps, decision_threshold=thr, n_bootstrap=n_bootstrap)
+    m = _compute_binary_metrics(
+        ys,
+        ps,
+        decision_threshold=thr,
+        threshold_policy="from_training_scaffold_cv",
+        n_bootstrap=n_bootstrap,
+    )
     return {
         "n": m["n"],
         "n_pos": m["n_pos"],
@@ -499,9 +560,13 @@ def _summarize_subset(
         "roc_auc": m["roc_auc"],
         "roc_auc_ci95": m["roc_auc_ci95"],
         "pr_auc": m["pr_auc"],
+        "pr_auc_ci95": m["pr_auc_ci95"],
         "mcc": m["mcc"],
+        "mcc_ci95": m["mcc_ci95"],
         "sensitivity": m["sensitivity"],
+        "sensitivity_ci95": m["sensitivity_ci95"],
         "specificity": m["specificity"],
+        "specificity_ci95": m["specificity_ci95"],
     }
 
 
