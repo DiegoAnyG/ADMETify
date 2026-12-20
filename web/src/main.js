@@ -429,7 +429,7 @@ function renderLayerBSystemicToxicity() {
         </div>
         <div class="layer-b-val">p = ${Number(c.probability).toFixed(2)}</div>
         <div class="layer-b-sub">
-          Thr ${Number(c.threshold).toFixed(2)} · AD: ${escapeHtml(c.ad_confidence_tier)} (sim=${Number(c.max_train_tanimoto).toFixed(2)})
+          Thr ${Number(c.threshold).toFixed(2)} · AD: ${escapeHtml(c.ad_confidence_tier)} (sim=${Number(c.max_train_tanimoto).toFixed(2)}) · low positive prevalence (100/1,344, MCC=0.27); triage flag only
         </div>
       </div>
     `);
@@ -528,6 +528,14 @@ function renderViewMore() {
   }
 
   const active = ev.compounds[state.selectedCompoundIdx] || ev.compounds[0];
+  const WEAK_MODEL_NOTES = {
+    CYP2E1: { tag: "sparse", tip: "Low ChEMBL sample size (n=125 cls / 150 reg; AUC=0.77, rho=0.51)." },
+    "5-HT2B": { tag: "caution", tip: "Moderate reliability (AUC=0.82, MCC=0.46, rho=0.50)." },
+    CYP2C19: { tag: "caution", tip: "Lower discrimination/rank accuracy (AUC=0.81, MCC=0.47, rho=0.52)." },
+    "MAO-A": { tag: "caution", tip: "Lower discrimination/rank accuracy (AUC=0.80, MCC=0.43, rho=0.53)." },
+    BSEP: { tag: "weak pIC50", tip: "Strong classifier (AUC=0.94) but weak quantitative pIC50 ranking (rho=0.34)." },
+    "COX-1": { tag: "weak pIC50", tip: "Strong classifier (AUC=0.91) but weak quantitative pIC50 ranking (rho=0.50)." },
+  };
   let qsarSection = `<p class="muted-note">No in-domain compound selected for QSAR table.</p>`;
   if (active && state.qsarPanels[active.canonical_smiles]) {
     const panel = state.qsarPanels[active.canonical_smiles];
@@ -535,9 +543,13 @@ function renderViewMore() {
       .sort((a, b) => b[1].probability - a[1].probability)
       .map(([sym, p]) => {
         const isHit = p.in_model_domain && p.probability >= p.threshold;
+        const weak = WEAK_MODEL_NOTES[sym];
+        const weakBadge = weak
+          ? ` <span class="badge badge-moderate" title="${escapeHtml(weak.tip)}">${escapeHtml(weak.tag)}</span>`
+          : "";
         return `
           <tr>
-            <td><strong>${escapeHtml(sym)}</strong></td>
+            <td><strong>${escapeHtml(sym)}</strong>${weakBadge}</td>
             <td>${escapeHtml(p.model_type)}</td>
             <td><strong>${Number(p.probability).toFixed(3)}</strong></td>
             <td>${Number(p.threshold).toFixed(2)}</td>
@@ -563,6 +575,9 @@ function renderViewMore() {
           </thead>
           <tbody>${rows}</tbody>
         </table>
+        <p class="muted-note" style="margin-top:6px">
+          <strong>Not shown above:</strong> <code>UGT1A1</code> is rule-based only (sparse ChEMBL data, n=33). <code>MRP2</code> (ABCC2) has no binary classifier and uses continuous pIC50 regression only (&rho;=0.25, low rank reliability) plus efflux rules. See <code>MODEL_CARDS.md</code> for per-target metrics.
+        </p>
       </div>
     `;
   }

@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+title: "ADMETify: Client-Side WebAssembly Multi-Organ Safety Pharmacology Screening"
+message: "If you use ADMETify in your research, please cite it using the metadata below."
+type: software
+authors:
+  - family-names: Anaya
+    given-names: Diego
+    orcid: "https://orcid.org/0009-0001-7549-9673"
+    affiliation: "Facultad de Ciencias Químicas, Universidad Juárez del Estado de Durango, Gómez Palacio 35019, Mexico"
+    email: "1173610@alumnos.ujed.mx"
+version: "2.1.0"
+date-released: "2026-12-15"
+license: MIT
+repository-code: "https://github.com/DiegoAnyG/ADMETify"
+url: "https://diegoanyg.github.io/ADMETify/"
+keywords:
+  - ADMET
+  - safety pharmacology
+  - QSAR
+  - drug-drug interactions
+  - IVIVE
+  - Phase I bioactivation
+  - WebAssembly
+  - applicability domain
