@@ -81,6 +81,7 @@ from core.qsar import (  # noqa: E402
     DEFAULT_QSAR_THRESHOLD,
     DESCRIPTOR_KEYS,
 )
+from core.adme_layer import DEFAULT_LAYER_C_MODEL_PATH  # noqa: E402
 from core.toxicity_layer import DEFAULT_LAYER_B_MODEL_PATH  # noqa: E402
 
 DEFAULT_WEB_DATA_DIR = ROOT / "web" / "public" / "data"
@@ -103,6 +104,58 @@ def _append_aligned(buf: bytearray, raw: bytes) -> tuple[int, int]:
     while len(buf) % 4 != 0:
         buf.append(0)
     return offset, len(raw)
+
+
+def _pack_tree_forest_blob(estimators: list[Any], *, is_classifier_prob: bool, label: str) -> bytes:
+    tree_blob = bytearray()
+    for est in estimators:
+        t = est.tree_
+        n_nodes = int(t.node_count)
+        left = np.asarray(t.children_left, dtype=np.int32)
+        right = np.asarray(t.children_right, dtype=np.int32)
+        feat = np.asarray(t.feature, dtype=np.int32)
+        thresh = np.asarray(t.threshold, dtype=np.float32)
+        if is_classifier_prob:
+            vals = t.value[:, 0, :]
+            denom = np.where(vals.sum(axis=1) > 0.0, vals.sum(axis=1), 1.0)
+            leaf_val = np.asarray(vals[:, 1] / denom, dtype=np.float32)
+        else:
+            leaf_val = np.asarray(t.value[:, 0, 0], dtype=np.float32)
+        if np.isnan(thresh).any() or np.isnan(leaf_val).any():
+            raise ValueError(f"NaN detected in tree forest for {label}")
+        tree_blob.extend(struct.pack("<I", n_nodes))
+        tree_blob.extend(left.tobytes())
+        tree_blob.extend(right.tobytes())
+        tree_blob.extend(feat.tobytes())
+        tree_blob.extend(thresh.tobytes())
+        tree_blob.extend(leaf_val.tobytes())
+    return bytes(tree_blob)
+
+
+def _pack_mlp_layers(mlp: Any, weights_buf: bytearray, label: str) -> dict[str, Any]:
+    layer_dims = [int(mlp.coefs_[0].shape[0])] + [int(w.shape[1]) for w in mlp.coefs_]
+    w_offsets: list[int] = []
+    w_counts: list[int] = []
+    b_offsets: list[int] = []
+    b_counts: list[int] = []
+    for w_mat, b_vec in zip(mlp.coefs_, mlp.intercepts_):
+        w_f32 = np.ascontiguousarray(w_mat, dtype=np.float32)
+        b_f32 = np.ascontiguousarray(b_vec, dtype=np.float32)
+        if np.isnan(w_f32).any() or np.isnan(b_f32).any():
+            raise ValueError(f"NaN detected in MLP weights for {label}")
+        wo, _ = _append_aligned(weights_buf, w_f32.tobytes())
+        bo, _ = _append_aligned(weights_buf, b_f32.tobytes())
+        w_offsets.append(wo)
+        w_counts.append(int(w_f32.size))
+        b_offsets.append(bo)
+        b_counts.append(int(b_f32.size))
+    return {
+        "layer_dims": layer_dims,
+        "weights_offsets": w_offsets,
+        "weights_counts": w_counts,
+        "biases_offsets": b_offsets,
+        "biases_counts": b_counts,
+    }
 
 
 def _export_qsar_models(weights_buf: bytearray) -> dict[str, Any]:
@@ -139,31 +192,24 @@ def _export_qsar_models(weights_buf: bytearray) -> dict[str, Any]:
                 fold_record["coef_bytes"] = coef_len
                 fold_record["intercept"] = float(intercept[0])
             elif model_type == "random_forest":
-                trees_meta: list[dict[str, int]] = []
-                tree_blob = bytearray()
-                for est in clf.estimators_:
-                    t = est.tree_
-                    n_nodes = int(t.node_count)
-                    left = np.asarray(t.children_left, dtype=np.int32)
-                    right = np.asarray(t.children_right, dtype=np.int32)
-                    feat = np.asarray(t.feature, dtype=np.int32)
-                    thresh = np.asarray(t.threshold, dtype=np.float32)
-                    vals = t.value[:, 0, :]
-                    denom = np.where(vals.sum(axis=1) > 0.0, vals.sum(axis=1), 1.0)
-                    leaf_prob = np.asarray(vals[:, 1] / denom, dtype=np.float32)
-                    if np.isnan(thresh).any() or np.isnan(leaf_prob).any():
-                        raise ValueError(f"NaN detected in RF tree for {symbol}")
-                    trees_meta.append({"n_nodes": n_nodes})
-                    tree_blob.extend(struct.pack("<I", n_nodes))
-                    tree_blob.extend(left.tobytes())
-                    tree_blob.extend(right.tobytes())
-                    tree_blob.extend(feat.tobytes())
-                    tree_blob.extend(thresh.tobytes())
-                    tree_blob.extend(leaf_prob.tobytes())
-                forest_off, forest_len = _append_aligned(weights_buf, bytes(tree_blob))
-                fold_record["n_trees"] = len(trees_meta)
+                blob = _pack_tree_forest_blob(clf.estimators_, is_classifier_prob=True, label=f"cls:{symbol}")
+                forest_off, forest_len = _append_aligned(weights_buf, blob)
+                fold_record["n_trees"] = len(clf.estimators_)
                 fold_record["forest_offset"] = forest_off
                 fold_record["forest_bytes"] = forest_len
+            elif model_type == "grad_boost":
+                init_p = float(clf.init_.class_prior_[1])
+                init_score = float(np.log(np.clip(init_p, 1e-12, 1.0 - 1e-12) / np.clip(1.0 - init_p, 1e-12, 1.0 - 1e-12)))
+                ests = list(clf.estimators_.ravel())
+                blob = _pack_tree_forest_blob(ests, is_classifier_prob=False, label=f"gb_cls:{symbol}")
+                forest_off, forest_len = _append_aligned(weights_buf, blob)
+                fold_record["init_score"] = init_score
+                fold_record["learning_rate"] = float(clf.learning_rate)
+                fold_record["n_trees"] = len(ests)
+                fold_record["forest_offset"] = forest_off
+                fold_record["forest_bytes"] = forest_len
+            elif model_type == "mlp_relu":
+                fold_record.update(_pack_mlp_layers(clf, weights_buf, f"mlp_cls:{symbol}"))
             else:
                 raise ValueError(f"Unsupported QSAR model type {model_type!r} for {symbol}")
 
@@ -181,6 +227,7 @@ def _export_qsar_models(weights_buf: bytearray) -> dict[str, Any]:
             "model_type": model_type,
             "threshold": float(entry.get("threshold", DEFAULT_QSAR_THRESHOLD)),
             "scaffold_cv_roc_auc": float(cv_metrics.get("roc_auc", 0.0)),
+            "scaffold_cv_ece": float(cv_metrics.get("ece", 0.10)),
             "descriptor_bounds": {
                 k: [float(v[0]), float(v[1])]
                 for k, v in entry.get("descriptor_bounds", {}).items()
@@ -213,27 +260,23 @@ def _export_regressor_pipeline(pipe: Any, model_type: str, weights_buf: bytearra
         rec["coef_bytes"] = coef_len
         rec["intercept"] = intercept
     elif model_type == "rf_regressor":
-        tree_blob = bytearray()
-        for est in reg.estimators_:
-            t = est.tree_
-            n_nodes = int(t.node_count)
-            left = np.asarray(t.children_left, dtype=np.int32)
-            right = np.asarray(t.children_right, dtype=np.int32)
-            feat = np.asarray(t.feature, dtype=np.int32)
-            thresh = np.asarray(t.threshold, dtype=np.float32)
-            leaf_val = np.asarray(t.value[:, 0, 0], dtype=np.float32)
-            if np.isnan(thresh).any() or np.isnan(leaf_val).any():
-                raise ValueError(f"NaN detected in RF regressor tree for {label}")
-            tree_blob.extend(struct.pack("<I", n_nodes))
-            tree_blob.extend(left.tobytes())
-            tree_blob.extend(right.tobytes())
-            tree_blob.extend(feat.tobytes())
-            tree_blob.extend(thresh.tobytes())
-            tree_blob.extend(leaf_val.tobytes())
-        forest_off, forest_len = _append_aligned(weights_buf, bytes(tree_blob))
+        blob = _pack_tree_forest_blob(reg.estimators_, is_classifier_prob=False, label=label)
+        forest_off, forest_len = _append_aligned(weights_buf, blob)
         rec["n_trees"] = len(reg.estimators_)
         rec["forest_offset"] = forest_off
         rec["forest_bytes"] = forest_len
+    elif model_type == "grad_boost_reg":
+        init_score = float(np.asarray(reg.init_.constant_).reshape(-1)[0])
+        ests = list(reg.estimators_.ravel())
+        blob = _pack_tree_forest_blob(ests, is_classifier_prob=False, label=label)
+        forest_off, forest_len = _append_aligned(weights_buf, blob)
+        rec["init_score"] = init_score
+        rec["learning_rate"] = float(reg.learning_rate)
+        rec["n_trees"] = len(ests)
+        rec["forest_offset"] = forest_off
+        rec["forest_bytes"] = forest_len
+    elif model_type == "mlp_reg":
+        rec.update(_pack_mlp_layers(reg, weights_buf, label))
     else:
         raise ValueError(f"Unsupported regressor model type {model_type!r} for {label}")
     return rec
@@ -249,7 +292,39 @@ def _export_pic50_models(weights_buf: bytearray) -> dict[str, Any]:
         cv = entry.get("scaffold_cv_metrics", {})
         rec["scaffold_cv_r2"] = float(cv.get("r2", 0.0))
         rec["scaffold_cv_rmse"] = float(cv.get("rmse", 0.0))
+        rec["oof_residual_q90"] = float(entry.get("oof_residual_q90") or (1.645 * float(cv.get("rmse", 0.75))))
         exported[symbol] = rec
+    return exported
+
+
+def _export_layer_c_models(weights_buf: bytearray) -> dict[str, Any]:
+    if not DEFAULT_LAYER_C_MODEL_PATH.exists():
+        return {}
+    bundle = joblib.load(DEFAULT_LAYER_C_MODEL_PATH)
+    exported: dict[str, Any] = {}
+    for key, entry in bundle["models"].items():
+        fp_rows: list[int] = []
+        for raw_bin in entry.get("train_fps_bin", []):
+            bv = DataStructs.ExplicitBitVect(raw_bin)
+            fp_rows.extend(_fp_to_u32_words(bv))
+        fp_arr = np.asarray(fp_rows, dtype=np.uint32)
+        fps_off, fps_len = _append_aligned(weights_buf, fp_arr.tobytes())
+        cv = entry.get("scaffold_cv_metrics", {})
+        reg_rec = _export_regressor_pipeline(entry["pipeline"], entry["model_type"], weights_buf, f"layerC:{key}")
+        exported[key] = {
+            **reg_rec,
+            "unit": entry.get("unit", ""),
+            "transform": entry.get("transform", "identity"),
+            "descriptor_bounds": {
+                k: [float(v[0]), float(v[1])]
+                for k, v in entry.get("descriptor_bounds", {}).items()
+            },
+            "n_train_fps": len(entry.get("train_fps_bin", [])),
+            "fps_offset": fps_off,
+            "fps_bytes": fps_len,
+            "scaffold_cv_metrics": dict(cv),
+            "oof_residual_q90": float(entry.get("oof_residual_q90") or (1.645 * float(cv.get("rmse", 0.75)))),
+        }
     return exported
 
 
@@ -285,6 +360,7 @@ def _export_layer_b_models(weights_buf: bytearray) -> dict[str, Any]:
 
         if task_type == "regression":
             reg_rec = _export_regressor_pipeline(entry["pipeline"], model_type, weights_buf, f"layerB:{key}")
+            reg_rec["oof_residual_q90"] = float(entry.get("oof_residual_q90") or (1.645 * float(cv.get("rmse", 0.72))))
             exported[key] = {**common, **reg_rec}
         else:
             cal_cv = entry["pipeline"]
@@ -372,6 +448,7 @@ def export_web_bundle(out_dir: Path | str = DEFAULT_WEB_DATA_DIR) -> tuple[Path,
     qsar_models = _export_qsar_models(weights_buf)
     pic50_models = _export_pic50_models(weights_buf)
     layer_b_models = _export_layer_b_models(weights_buf)
+    layer_c_models = _export_layer_c_models(weights_buf)
 
     bundle_payload: dict[str, Any] = {
         "engine_version": ENGINE_VERSION,
@@ -499,6 +576,7 @@ def export_web_bundle(out_dir: Path | str = DEFAULT_WEB_DATA_DIR) -> tuple[Path,
         "qsar_models": qsar_models,
         "pic50_models": pic50_models,
         "layer_b_models": layer_b_models,
+        "layer_c_models": layer_c_models,
     }
 
     bundle_path = target_dir / "admetify_bundle.json"

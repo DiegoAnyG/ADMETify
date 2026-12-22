@@ -193,8 +193,27 @@ def test_python_and_web_wasm_numerical_parity(tmp_path: Path) -> None:
                 web_bt = web_eval["compounds"][c_idx].get("broad_toxicity", {})
                 if "ames" in py_bt:
                     assert abs(float(web_bt["ames"]["probability"]) - float(py_bt["ames"]["probability"])) <= 0.01, cid
+                    assert "prob_interval_90" in web_bt["ames"] and "prob_interval_90" in py_bt["ames"], cid
+                    assert abs(float(web_bt["ames"]["prob_std"]) - float(py_bt["ames"]["prob_std"])) <= 0.01, cid
                 if "ld50" in py_bt:
                     assert abs(float(web_bt["ld50"]["neg_log10_mol_kg"]) - float(py_bt["ld50"]["neg_log10_mol_kg"])) <= 0.02, cid
+                    assert "ld50_interval_90_mg_kg" in web_bt["ld50"] and "ld50_interval_90_mg_kg" in py_bt["ld50"], cid
+                py_lc = py_cmpd.get("adme_properties", {})
+                web_lc = web_eval["compounds"][c_idx].get("adme_properties", {})
+                if "solubility_aqsoldb" in py_lc:
+                    assert abs(float(web_lc["solubility_aqsoldb"]["log_s"]) - float(py_lc["solubility_aqsoldb"]["log_s"])) <= 0.02, cid
+                if "caco2_wang" in py_lc:
+                    assert abs(float(web_lc["caco2_wang"]["log_papp"]) - float(py_lc["caco2_wang"]["log_papp"])) <= 0.02, cid
+                if "ppbr_az" in py_lc:
+                    assert abs(float(web_lc["ppbr_az"]["ppbr_percent"]) - float(py_lc["ppbr_az"]["ppbr_percent"])) <= 0.5, cid
+                if "clearance_hepatocyte_az" in py_lc:
+                    assert (
+                        abs(
+                            float(web_lc["clearance_hepatocyte_az"]["log10_clint_plus1"])
+                            - float(py_lc["clearance_hepatocyte_az"]["log10_clint_plus1"])
+                        )
+                        <= 0.02
+                    ), cid
 
         if case.get("include_ify"):
             ify_path = tmp_path / f"{cid}.ify"

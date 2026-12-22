@@ -150,11 +150,117 @@ function parseTreeForest(weightsBuffer, forestOffset, nTrees) {
   return trees;
 }
 
+function compileMlpLayers(entry, weightsBuffer) {
+  const weights = entry.weights_offsets.map(
+    (off, idx) => new Float32Array(weightsBuffer, off, entry.weights_counts[idx])
+  );
+  const biases = entry.biases_offsets.map(
+    (off, idx) => new Float32Array(weightsBuffer, off, entry.biases_counts[idx])
+  );
+  return { layerDims: entry.layer_dims, weights, biases };
+}
+
+function evalMlpForward(mlp, featVec, applySigmoid) {
+  let cur = featVec;
+  const nLayers = mlp.weights.length;
+  for (let l = 0; l < nLayers; l++) {
+    const inDim = mlp.layerDims[l];
+    const outDim = mlp.layerDims[l + 1];
+    const w = mlp.weights[l];
+    const b = mlp.biases[l];
+    const next = new Float64Array(outDim);
+    const isLast = l === nLayers - 1;
+    for (let j = 0; j < outDim; j++) next[j] = Number(b[j]);
+    for (let i = 0; i < inDim; i++) {
+      const xi = Number(cur[i]);
+      if (xi === 0.0) continue;
+      const rowOff = i * outDim;
+      for (let j = 0; j < outDim; j++) {
+        next[j] += xi * Number(w[rowOff + j]);
+      }
+    }
+    if (!isLast) {
+      for (let j = 0; j < outDim; j++) {
+        if (next[j] < 0.0) next[j] = 0.0;
+      }
+    }
+    cur = next;
+  }
+  const out = Number(cur[0]);
+  return applySigmoid ? 1.0 / (1.0 + Math.exp(-out)) : out;
+}
+
+function evalTreeForestSum(trees, featVec) {
+  let valSum = 0.0;
+  for (const tree of trees) {
+    let node = 0;
+    while (tree.childrenLeft[node] !== -1) {
+      const fIdx = tree.feature[node];
+      node = featVec[fIdx] <= tree.threshold[node] ? tree.childrenLeft[node] : tree.childrenRight[node];
+    }
+    valSum += tree.leafProb[node];
+  }
+  return valSum;
+}
+
+function compileClassifierFold(fold, modelType, weightsBuffer) {
+  if (modelType === "logistic_l2") {
+    return {
+      ...fold,
+      coef: new Float32Array(weightsBuffer, fold.coef_offset, fold.coef_length),
+    };
+  }
+  if (modelType === "mlp_relu") {
+    return {
+      ...fold,
+      mlp: compileMlpLayers(fold, weightsBuffer),
+    };
+  }
+  return { ...fold, trees: parseTreeForest(weightsBuffer, fold.forest_offset, fold.n_trees) };
+}
+
+function computeClassifierUncertainty(foldProbs, adTier, targetEce = 0.1) {
+  const n = foldProbs.length;
+  const mean = n ? foldProbs.reduce((s, v) => s + v, 0) / n : 0.5;
+  const variance = n > 1 ? foldProbs.reduce((s, v) => s + (v - mean) ** 2, 0) / n : 0.0;
+  const pStd = Math.sqrt(variance);
+  const scale = adTier === "high_confidence" ? 1.0 : adTier === "borderline_extrapolation" ? 1.35 : 1.8;
+  const halfW = Math.sqrt((1.645 * pStd) ** 2 + (0.5 * Math.max(0.0, Number(targetEce))) ** 2) * scale;
+  const lo = Math.max(0.0, mean - halfW);
+  const hi = Math.min(1.0, mean + halfW);
+  const tier =
+    halfW <= 0.12 && adTier === "high_confidence"
+      ? "low"
+      : halfW <= 0.22 && adTier !== "out_of_domain"
+      ? "moderate"
+      : "high";
+  return {
+    prob_std: roundN(pStd, 4),
+    prob_interval_90: [roundN(lo, 4), roundN(hi, 4)],
+    uncertainty_tier: tier,
+  };
+}
+
+function computeRegressionInterval(pred, residualQ90, adTier = "high_confidence") {
+  const scale = adTier === "high_confidence" ? 1.0 : adTier === "borderline_extrapolation" ? 1.35 : 1.8;
+  const halfW = Math.max(0.0, Number(residualQ90)) * scale;
+  return {
+    interval_90: [roundN(Number(pred) - halfW, 4), roundN(Number(pred) + halfW, 4)],
+    half_width_90: roundN(halfW, 4),
+  };
+}
+
 function compileRegressorEntry(entry, weightsBuffer) {
   if (entry.model_type === "ridge" || entry.model_type === "tobit_l2") {
     return {
       ...entry,
       coef: new Float32Array(weightsBuffer, entry.coef_offset, entry.coef_length),
+    };
+  }
+  if (entry.model_type === "mlp_reg") {
+    return {
+      ...entry,
+      mlp: compileMlpLayers(entry, weightsBuffer),
     };
   }
   return {
@@ -278,15 +384,7 @@ export class AdmetifyEngine {
     this._qsarCompiled = {};
     for (const [symbol, entry] of Object.entries(bundle.qsar_models)) {
       const fpsView = new Uint32Array(weightsBuffer, entry.fps_offset, entry.n_train_fps * 64);
-      const compiledFolds = entry.folds.map((fold) => {
-        if (entry.model_type === "logistic_l2") {
-          return {
-            ...fold,
-            coef: new Float32Array(weightsBuffer, fold.coef_offset, fold.coef_length),
-          };
-        }
-        return { ...fold, trees: parseTreeForest(weightsBuffer, fold.forest_offset, fold.n_trees) };
-      });
+      const compiledFolds = entry.folds.map((fold) => compileClassifierFold(fold, entry.model_type, weightsBuffer));
       this._qsarCompiled[symbol] = {
         ...entry,
         fpsView,
@@ -308,21 +406,22 @@ export class AdmetifyEngine {
           fpsView,
         };
       } else {
-        const compiledFolds = entry.folds.map((fold) => {
-          if (entry.model_type === "logistic_l2") {
-            return {
-              ...fold,
-              coef: new Float32Array(weightsBuffer, fold.coef_offset, fold.coef_length),
-            };
-          }
-          return { ...fold, trees: parseTreeForest(weightsBuffer, fold.forest_offset, fold.n_trees) };
-        });
+        const compiledFolds = entry.folds.map((fold) => compileClassifierFold(fold, entry.model_type, weightsBuffer));
         this._layerBCompiled[key] = {
           ...entry,
           fpsView,
           compiledFolds,
         };
       }
+    }
+
+    this._layerCCompiled = {};
+    for (const [key, entry] of Object.entries(bundle.layer_c_models || {})) {
+      const fpsView = new Uint32Array(weightsBuffer, entry.fps_offset, entry.n_train_fps * 64);
+      this._layerCCompiled[key] = {
+        ...compileRegressorEntry(entry, weightsBuffer),
+        fpsView,
+      };
     }
 
     // Materialize reference ligand Uint32Array footprints cleanly.
@@ -809,43 +908,7 @@ export class AdmetifyEngine {
       }
     }
 
-    let probSum = 0.0;
-    const featVec = new Float32Array(2048 + descKeys.length);
-    for (const bit of onBits) featVec[bit] = 1.0;
-
-    for (const fold of model.compiledFolds) {
-      for (let i = 0; i < descKeys.length; i++) {
-        featVec[2048 + i] = Math.fround((descVec[i] - fold.scaler_mean[i]) / fold.scaler_scale[i]);
-      }
-
-      let rawScore = 0.0;
-      if (model.model_type === "logistic_l2") {
-        let dot = Number(fold.intercept);
-        for (const bit of onBits) dot += Number(fold.coef[bit]);
-        for (let i = 0; i < descKeys.length; i++) {
-          dot += Number(fold.coef[2048 + i]) * ((Number(cmpd.descriptors[descKeys[i]]) - fold.scaler_mean[i]) / fold.scaler_scale[i]);
-        }
-        rawScore = dot;
-      } else {
-        let treeProbSum = 0.0;
-        for (const tree of fold.trees) {
-          let node = 0;
-          while (tree.childrenLeft[node] !== -1) {
-            const fIdx = tree.feature[node];
-            if (featVec[fIdx] <= tree.threshold[node]) {
-              node = tree.childrenLeft[node];
-            } else {
-              node = tree.childrenRight[node];
-            }
-          }
-          treeProbSum += tree.leafProb[node];
-        }
-        rawScore = treeProbSum / fold.trees.length;
-      }
-
-      probSum += 1.0 / (1.0 + Math.exp(fold.a * rawScore + fold.b));
-    }
-    const prob = probSum / model.compiledFolds.length;
+    const { prob, foldProbs } = this._evalCompiledClassifierProb(model, cmpd);
 
     let maxSim = 0.0;
     for (let i = 0; i < model.n_train_fps; i++) {
@@ -870,16 +933,20 @@ export class AdmetifyEngine {
       c.default_qsar_ad_tanimoto,
       c.default_qsar_high_confidence_tanimoto
     );
+    const targetEce = Number(model.scaffold_cv_ece ?? 0.1);
+    const unc = computeClassifierUncertainty(foldProbs, adTier, targetEce);
     return {
       probability: roundN(prob, 4),
       threshold: roundN(model.threshold ?? c.default_qsar_threshold, 4),
       model_type: model.model_type,
       scaffold_cv_roc_auc: Number(model.scaffold_cv_roc_auc ?? 0.0),
+      scaffold_cv_ece: roundN(targetEce, 4),
       max_train_tanimoto: roundN(maxSim, 4),
       in_descriptor_box: inDescriptorBox,
       in_model_domain: maxSim >= c.default_qsar_ad_tanimoto && inDescriptorBox,
       ad_confidence_tier: adTier,
       ad_confidence_weight: adWeight,
+      ...unc,
     };
   }
 
@@ -912,16 +979,13 @@ export class AdmetifyEngine {
     for (let i = 0; i < descKeys.length; i++) {
       featVec[2048 + i] = Math.fround((descVec[i] - model.scaler_mean[i]) / model.scaler_scale[i]);
     }
-    let valSum = 0.0;
-    for (const tree of model.trees) {
-      let node = 0;
-      while (tree.childrenLeft[node] !== -1) {
-        const fIdx = tree.feature[node];
-        node = featVec[fIdx] <= tree.threshold[node] ? tree.childrenLeft[node] : tree.childrenRight[node];
-      }
-      valSum += tree.leafProb[node];
+    if (model.model_type === "mlp_reg") {
+      return evalMlpForward(model.mlp, featVec, false);
     }
-    return valSum / model.trees.length;
+    if (model.model_type === "grad_boost_reg") {
+      return Number(model.init_score) + Number(model.learning_rate) * evalTreeForestSum(model.trees, featVec);
+    }
+    return evalTreeForestSum(model.trees, featVec) / model.trees.length;
   }
 
   _evalCompiledClassifierProb(model, cmpd) {
@@ -941,7 +1005,7 @@ export class AdmetifyEngine {
     const featVec = new Float32Array(2048 + descKeys.length);
     for (const bit of onBits) featVec[bit] = 1.0;
 
-    let probSum = 0.0;
+    const foldProbs = [];
     for (const fold of model.compiledFolds) {
       for (let i = 0; i < descKeys.length; i++) {
         featVec[2048 + i] = Math.fround((descVec[i] - fold.scaler_mean[i]) / fold.scaler_scale[i]);
@@ -956,21 +1020,17 @@ export class AdmetifyEngine {
             ((Number(cmpd.descriptors[descKeys[i]]) - fold.scaler_mean[i]) / fold.scaler_scale[i]);
         }
         rawScore = dot;
+      } else if (model.model_type === "grad_boost") {
+        rawScore = Number(fold.init_score) + Number(fold.learning_rate) * evalTreeForestSum(fold.trees, featVec);
+      } else if (model.model_type === "mlp_relu") {
+        rawScore = evalMlpForward(fold.mlp, featVec, true);
       } else {
-        let treeProbSum = 0.0;
-        for (const tree of fold.trees) {
-          let node = 0;
-          while (tree.childrenLeft[node] !== -1) {
-            const fIdx = tree.feature[node];
-            node = featVec[fIdx] <= tree.threshold[node] ? tree.childrenLeft[node] : tree.childrenRight[node];
-          }
-          treeProbSum += tree.leafProb[node];
-        }
-        rawScore = treeProbSum / fold.trees.length;
+        rawScore = evalTreeForestSum(fold.trees, featVec) / fold.trees.length;
       }
-      probSum += 1.0 / (1.0 + Math.exp(fold.a * rawScore + fold.b));
+      foldProbs.push(1.0 / (1.0 + Math.exp(fold.a * rawScore + fold.b)));
     }
-    return probSum / model.compiledFolds.length;
+    const prob = foldProbs.reduce((s, v) => s + v, 0) / foldProbs.length;
+    return { prob, foldProbs };
   }
 
   _computeModelAd(model, cmpd) {
@@ -1002,13 +1062,109 @@ export class AdmetifyEngine {
     const raw = this._evalCompiledRegressor(model, cmpd);
     const pic50 = clamp(raw, 2.0, 11.0);
     const ic50 = 10.0 ** (6.0 - pic50);
+    const rmse = Number(model.scaffold_cv_rmse ?? 0.75);
+    const q90 = Number(model.oof_residual_q90 ?? 1.645 * rmse);
+    const iv = computeRegressionInterval(pic50, q90, "high_confidence");
+    const pLo = clamp(iv.interval_90[0], 2.0, 11.0);
+    const pHi = clamp(iv.interval_90[1], 2.0, 11.0);
     return {
       pic50: roundN(pic50, 4),
       ic50_uM: roundN(ic50, 4),
+      pic50_interval_90: [roundN(pLo, 4), roundN(pHi, 4)],
+      ic50_interval_90_uM: [roundN(10.0 ** (6.0 - pHi), 4), roundN(10.0 ** (6.0 - pLo), 4)],
       model_type: model.model_type,
       scaffold_cv_r2: Number(model.scaffold_cv_r2 ?? 0.0),
-      scaffold_cv_rmse: Number(model.scaffold_cv_rmse ?? 0.0),
+      scaffold_cv_rmse: rmse,
     };
+  }
+
+  predictCoreAdme(cmpd) {
+    const out = {};
+    if (this._layerCCompiled.solubility_aqsoldb) {
+      const m = this._layerCCompiled.solubility_aqsoldb;
+      const val = this._evalCompiledRegressor(m, cmpd);
+      const ad = this._computeModelAd(m, cmpd);
+      const q90 = Number(m.oof_residual_q90 ?? 1.645 * Number(m.scaffold_cv_metrics?.rmse ?? 1.2));
+      const iv = computeRegressionInterval(val, q90, ad.tier);
+      out.solubility_aqsoldb = {
+        log_s: roundN(val, 4),
+        unit: "log10(mol/L)",
+        interval_90: iv.interval_90,
+        category: val >= -2.0 ? "high" : val >= -4.0 ? "moderate" : "poor",
+        model_type: m.model_type,
+        scaffold_cv_r2: Number(m.scaffold_cv_metrics?.r2 ?? 0.0),
+        scaffold_cv_rmse: Number(m.scaffold_cv_metrics?.rmse ?? 0.0),
+        max_train_tanimoto: ad.maxSim,
+        in_model_domain: ad.inDomain,
+        ad_confidence_tier: ad.tier,
+      };
+    }
+    if (this._layerCCompiled.caco2_wang) {
+      const m = this._layerCCompiled.caco2_wang;
+      const val = this._evalCompiledRegressor(m, cmpd);
+      const ad = this._computeModelAd(m, cmpd);
+      const q90 = Number(m.oof_residual_q90 ?? 1.645 * Number(m.scaffold_cv_metrics?.rmse ?? 0.55));
+      const iv = computeRegressionInterval(val, q90, ad.tier);
+      out.caco2_wang = {
+        log_papp: roundN(val, 4),
+        unit: "log10(cm/s)",
+        interval_90: iv.interval_90,
+        category: val >= -5.15 ? "high" : val >= -5.7 ? "moderate" : "low",
+        model_type: m.model_type,
+        scaffold_cv_r2: Number(m.scaffold_cv_metrics?.r2 ?? 0.0),
+        scaffold_cv_rmse: Number(m.scaffold_cv_metrics?.rmse ?? 0.0),
+        max_train_tanimoto: ad.maxSim,
+        in_model_domain: ad.inDomain,
+        ad_confidence_tier: ad.tier,
+      };
+    }
+    if (this._layerCCompiled.ppbr_az) {
+      const m = this._layerCCompiled.ppbr_az;
+      const val = clamp(this._evalCompiledRegressor(m, cmpd), 0.0, 99.9);
+      const ad = this._computeModelAd(m, cmpd);
+      const q90 = Number(m.oof_residual_q90 ?? 1.645 * Number(m.scaffold_cv_metrics?.rmse ?? 18.0));
+      const iv = computeRegressionInterval(val, q90, ad.tier);
+      const lo = clamp(iv.interval_90[0], 0.0, 99.9);
+      const hi = clamp(iv.interval_90[1], 0.0, 99.9);
+      out.ppbr_az = {
+        ppbr_percent: roundN(val, 2),
+        derived_fup: roundN(Math.max(0.001, (100.0 - val) / 100.0), 4),
+        unit: "%",
+        interval_90: [roundN(lo, 2), roundN(hi, 2)],
+        category: val >= 95.0 ? "very_high" : val >= 85.0 ? "high" : val >= 50.0 ? "moderate" : "low",
+        model_type: m.model_type,
+        scaffold_cv_r2: Number(m.scaffold_cv_metrics?.r2 ?? 0.0),
+        scaffold_cv_rmse: Number(m.scaffold_cv_metrics?.rmse ?? 0.0),
+        max_train_tanimoto: ad.maxSim,
+        in_model_domain: ad.inDomain,
+        ad_confidence_tier: ad.tier,
+      };
+    }
+    if (this._layerCCompiled.clearance_hepatocyte_az) {
+      const m = this._layerCCompiled.clearance_hepatocyte_az;
+      const yLog = this._evalCompiledRegressor(m, cmpd);
+      const clint = Math.max(0.0, 10.0 ** clamp(yLog, -0.5, 4.0) - 1.0);
+      const ad = this._computeModelAd(m, cmpd);
+      const q90 = Number(m.oof_residual_q90 ?? 1.645 * Number(m.scaffold_cv_metrics?.rmse ?? 0.55));
+      const iv = computeRegressionInterval(yLog, q90, ad.tier);
+      const loCl = Math.max(0.0, 10.0 ** clamp(iv.interval_90[0], -0.5, 4.0) - 1.0);
+      const hiCl = Math.max(0.0, 10.0 ** clamp(iv.interval_90[1], -0.5, 4.0) - 1.0);
+      out.clearance_hepatocyte_az = {
+        clint_uL_min_1e6cells: roundN(clint, 2),
+        log10_clint_plus1: roundN(yLog, 4),
+        unit: "uL/min/10^6 cells",
+        interval_90_clint: [roundN(loCl, 2), roundN(hiCl, 2)],
+        interval_90_log: iv.interval_90,
+        category: clint >= 50.0 ? "high" : clint >= 10.0 ? "moderate" : "low",
+        model_type: m.model_type,
+        scaffold_cv_r2: Number(m.scaffold_cv_metrics?.r2 ?? 0.0),
+        scaffold_cv_rmse: Number(m.scaffold_cv_metrics?.rmse ?? 0.0),
+        max_train_tanimoto: ad.maxSim,
+        in_model_domain: ad.inDomain,
+        ad_confidence_tier: ad.tier,
+      };
+    }
+    return out;
   }
 
   computeOrganUnboundUM(exposure, accessFactors, organId) {
@@ -1052,19 +1208,23 @@ export class AdmetifyEngine {
 
     if (this._layerBCompiled.ames) {
       const m = this._layerBCompiled.ames;
-      const prob = this._evalCompiledClassifierProb(m, cmpd);
+      const { prob, foldProbs } = this._evalCompiledClassifierProb(m, cmpd);
       const thr = Number(m.threshold ?? 0.55);
       const ad = this._computeModelAd(m, cmpd);
       const positive = prob >= thr && ad.inDomain;
+      const ece = Number(m.scaffold_cv_metrics?.ece ?? 0.1);
+      const unc = computeClassifierUncertainty(foldProbs, ad.tier, ece);
       result.ames = {
         probability: roundN(prob, 4),
         threshold: roundN(thr, 4),
         positive,
         model_type: m.model_type,
         scaffold_cv_roc_auc: Number(m.scaffold_cv_metrics?.roc_auc ?? 0.0),
+        scaffold_cv_ece: roundN(ece, 4),
         max_train_tanimoto: ad.maxSim,
         in_model_domain: ad.inDomain,
         ad_confidence_tier: ad.tier,
+        ...unc,
       };
       if (positive) flags.push(`Ames mutagenicity alert (p=${prob.toFixed(2)}, ${ad.tier})`);
     }
@@ -1076,10 +1236,16 @@ export class AdmetifyEngine {
       const ld50 = (10.0 ** (-negLog)) * mw * 1000.0;
       const [ghsClass, ghsLabel] = ghsClassFromLd50(ld50);
       const ad = this._computeModelAd(m, cmpd);
+      const rmse = Number(m.scaffold_cv_metrics?.rmse ?? 0.72);
+      const q90 = Number(m.oof_residual_q90 ?? 1.645 * rmse);
+      const iv = computeRegressionInterval(negLog, q90, ad.tier);
+      const ld50Lo = (10.0 ** (-iv.interval_90[1])) * mw * 1000.0;
+      const ld50Hi = (10.0 ** (-iv.interval_90[0])) * mw * 1000.0;
       const severeAcute = (ghsClass <= 2 && ad.inDomain) || (ghsClass === 3 && ad.tier === "high_confidence");
       result.ld50 = {
         neg_log10_mol_kg: roundN(negLog, 4),
         ld50_mg_kg: roundN(ld50, 1),
+        ld50_interval_90_mg_kg: [roundN(ld50Lo, 1), roundN(ld50Hi, 1)],
         ghs_class: ghsClass,
         ghs_label: ghsLabel,
         acute_toxic_flag: severeAcute,
@@ -1095,19 +1261,23 @@ export class AdmetifyEngine {
 
     if (this._layerBCompiled.clintox) {
       const m = this._layerBCompiled.clintox;
-      const prob = this._evalCompiledClassifierProb(m, cmpd);
+      const { prob, foldProbs } = this._evalCompiledClassifierProb(m, cmpd);
       const thr = Math.max(0.45, Number(m.threshold ?? 0.50));
       const ad = this._computeModelAd(m, cmpd);
       const positive = prob >= thr && ad.inDomain;
+      const ece = Number(m.scaffold_cv_metrics?.ece ?? 0.1);
+      const unc = computeClassifierUncertainty(foldProbs, ad.tier, ece);
       result.clintox = {
         probability: roundN(prob, 4),
         threshold: roundN(thr, 4),
         positive,
         model_type: m.model_type,
         scaffold_cv_roc_auc: Number(m.scaffold_cv_metrics?.roc_auc ?? 0.0),
+        scaffold_cv_ece: roundN(ece, 4),
         max_train_tanimoto: ad.maxSim,
         in_model_domain: ad.inDomain,
         ad_confidence_tier: ad.tier,
+        ...unc,
       };
       if (positive) flags.push(`FDA clinical toxicity alert (ClinTox p=${prob.toFixed(2)}, ${ad.tier})`);
     }
@@ -2312,8 +2482,10 @@ export class AdmetifyEngine {
     });
 
     const broadToxByIdx = {};
+    const coreAdmeByIdx = {};
     inDomainCompounds.forEach((cmpd, idx) => {
       broadToxByIdx[idx] = this.predictBroadToxicity(cmpd);
+      coreAdmeByIdx[idx] = this.predictCoreAdme(cmpd);
     });
 
     const compoundsOutput = inDomainCompounds.map((cmpd, idx) => ({
@@ -2326,6 +2498,7 @@ export class AdmetifyEngine {
       model_ad_summary: modelAdSummaries[idx],
       phase2_conjugation: phase2ByIdx[idx],
       broad_toxicity: broadToxByIdx[idx],
+      adme_properties: coreAdmeByIdx[idx],
     }));
 
     const conflictCount = mixtureInteractions.filter((m) =>
@@ -2382,6 +2555,7 @@ export class AdmetifyEngine {
       qsar_models_loaded: Object.keys(this._qsarCompiled).length,
       pic50_models_loaded: Object.keys(this._pic50Compiled).length,
       layer_b_endpoints_loaded: Object.keys(this._layerBCompiled).length,
+      layer_c_endpoints_loaded: Object.keys(this._layerCCompiled).length,
       similarity_threshold: simThreshold,
       compound_count: validCompounds.length,
       in_domain_count: inDomainCompounds.length,

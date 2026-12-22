@@ -5,7 +5,7 @@
 ## Panel Summary (Layer A — ChEMBL)
 
 - **Knowledge-graph targets:** 35 human enzymes, ion channels, GPCRs, and transporters
-- **Calibrated binary classifiers:** 33/35 trained (mean scaffold-CV ROC-AUC `0.9120`, nested MCC `0.6719`, Brier `0.1190`, ECE `0.1104`, bundle `8.20 MB`)
+- **Calibrated binary classifiers:** 33/35 trained (mean scaffold-CV ROC-AUC `0.9129`, nested MCC `0.6737`, Brier `0.1192`, ECE `0.1097`, bundle `7.25 MB`)
 - **Continuous `pIC50` regressors:** 34 trained across **60,965 ChEMBL pairs** (mean R² `0.4808`, mean RMSE `0.7608`, mean Spearman ρ `0.6624` across all 34; `0.6749` across 33 dual-mode targets)
 - **Validation & leakage policy:** Bemis-Murcko scaffold GroupKFold (5-fold max, zero scaffold overlap); 106 forbidden benchmark/combination SMILES excluded (`zero_benchmark_leakage_enforced=True`)
 
@@ -17,7 +17,7 @@
 | **CYP2D6** | `CHEMBL289` | brain, gi, liver | 1088 (529/559) | logistic_l2 | 0.911 | 0.680 | 0.142 | 0.150 | 3606 (2647/959) | 0.325 | 0.702 | 0.624 | Moderate |
 | **CYP2C9** | `CHEMBL3397` | gi, liver | 1015 (451/564) | random_forest | 0.898 | 0.629 | 0.147 | 0.131 | 3626 (2684/942) | 0.302 | 0.649 | 0.552 | Moderate |
 | **CYP1A2** | `CHEMBL3356` | liver | 1059 (493/566) | random_forest | 0.932 | 0.734 | 0.104 | 0.055 | 2539 (1568/971) | 0.481 | 0.694 | 0.715 | Strong |
-| **CYP2C19** | `CHEMBL3622` | gi, liver | 779 (211/568) | random_forest | 0.813 | 0.471 | 0.164 | 0.117 | 2405 (1582/823) | 0.267 | 0.619 | 0.518 | Caution (low AUC, low MCC, weak pIC50) |
+| **CYP2C19** | `CHEMBL3622` | gi, liver | 3000 (1500/1500) | logistic_l2 | 0.843 | 0.532 | 0.172 | 0.094 | 2405 (1582/823) | 0.267 | 0.619 | 0.518 | Caution (low AUC, weak pIC50) |
 | **CYP2E1** | `CHEMBL5281` | brain, liver | 125 (21/104) | random_forest | 0.775 | 0.358 | 0.126 | 0.094 | 150 (69/81) | 0.190 | 0.598 | 0.506 | Caution (low AUC, low MCC, weak pIC50, sparse) |
 | **UGT1A1** | `CHEMBL1287617` | gi, kidney, liver | 33 (12/21) | — | — | — | — | — | 33 (0/0) | — | — | — | Rule-only (sparse ChEMBL) |
 | **AChE** | `CHEMBL220` | brain, gi, heart, kidney, liver, lungs | 938 (402/536) | logistic_l2 | 0.896 | 0.670 | 0.158 | 0.171 | 2759 (2097/662) | 0.649 | 0.883 | 0.792 | Moderate |
@@ -107,6 +107,40 @@
 | Union noise floor `τ` | `0.00–0.20` | `0.10` | `0.9583–0.9722` | `0/8` | Unlikely organs ≥0.50 drops `2 → 1` at `τ = 0.10` |
 | DDI convergence floor `θ` | `0.00–0.20` | `0.10` | `0.9583–0.9583` | `0/8` | FDA 60-pair DDI AUC: `0.9500–0.9500` |
 | Phys. multiplier scale | `0.0×–2.0×` | `1.0×` | — | — | Ibuprofen kidney Δ `+0.009` → `+0.215`; APAP liver Δ `+0.044` → `+0.084` |
+
+
+## Layer C — Core Quantitative ADME Endpoints (TDC, 4-Family Nested 5×3 CV)
+
+| Endpoint | Unit | n Total | Scaffolds | Winner | Nested R² [95% CI] | RMSE | Spearman ρ | OOF q90 |
+|---|---|---:|---:|---|---|---:|---:|---:|
+| **solubility_aqsoldb** | `log10(mol/L)` | 9,146 | 4,151 | `mlp_reg` | `0.7963` [0.7860, 0.8055] | `1.0425` | `0.8816` | `1.641` |
+| **caco2_wang** | `log10(cm/s)` | 874 | 460 | `ridge` | `0.6706` [0.6325, 0.7046] | `0.4450` | `0.7848` | `0.718` |
+| **ppbr_az** | `%` | 1,774 | 1,156 | `ridge` | `0.3239` [0.2693, 0.3800] | `14.1955` | `0.6361` | `22.891` |
+| **clearance_hepatocyte_az** | `uL/min/10^6 cells` | 1,009 | 743 | `ridge` | `0.1953` [0.1304, 0.2530] | `0.4769` | `0.5068` | `0.759` |
+
+## Phase 3 — Multi-Source Harmonization & 4-Family Model Selection
+
+- **Zero-leakage exclusion:** `138` forbidden SMILES (106 clinical/inactive benchmarks + all 60 FDA DDI pair drugs).
+- **Promoted targets passing zero-regression gate:** `CYP2C19`.
+
+### Harmonized ChEMBL + PubChem AID 1851 (Veith) CYPs (Nested 5×3 Scaffold CV)
+
+| CYP | n (Scaf.) | ChEMBL-only AUC | Harmonized AUC | Δ AUC | Winner | LR | RF | GBDT | MLP | Gate |
+|---|---:|---:|---:|---:|---|---:|---:|---:|---:|---|
+| **CYP1A2** | 3,000 (2,958) | `0.932` | `0.910` | `-0.022` | `logistic_l2` | `0.910` | `0.899` | `0.897` | `0.912` | — |
+| **CYP2C19** | 3,000 (2,911) | `0.801` | `0.843` | `+0.042` | `logistic_l2` | `0.843` | `0.830` | `0.822` | `0.844` | PROMOTED |
+| **CYP2C9** | 3,000 (2,941) | `0.886` | `0.863` | `-0.023` | `logistic_l2` | `0.863` | `0.866` | `0.856` | `0.866` | — |
+| **CYP2D6** | 3,000 (2,943) | `0.915` | `0.768` | `-0.147` | `mlp_relu` | `0.715` | `0.655` | `0.647` | `0.768` | — |
+| **CYP3A4** | 3,000 (2,902) | `0.875` | `0.829` | `-0.046` | `logistic_l2` | `0.829` | `0.831` | `0.822` | `0.831` | — |
+
+### De-Truncated Temporal Validation (`ChEMBL + document_year ≥ 2015`)
+
+| Target | Cutoff Year | Train (P/N) | Test (P/N) | Novel Scaf. | LR AUC | RF AUC | GBDT AUC | MLP AUC |
+|---|---:|---|---|---:|---:|---:|---:|---:|
+| **DAT** | 2018 | 1388/571 | 238/112 | `59.1%` | `0.836` | `0.869` | `0.877` | `0.877` |
+| **5-HT2A** | 2018 | 1622/328 | 248/174 | `84.6%` | `0.847` | `0.847` | `0.763` | `0.818` |
+| **hERG** | 2017 | 838/1121 | 412/206 | `97.7%` | `0.693` | `0.676` | `0.701` | `0.707` |
+| **MAO-A** | 2020 | 505/1097 | 208/199 | `83.8%` | `0.615` | `0.628` | `0.633` | `0.627` |
 
 ## Scope & Epistemic Boundaries
 

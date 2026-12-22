@@ -20,7 +20,7 @@ Open-source, deterministic, zero-upload multi-organ safety pharmacology, drug-dr
 | Component | Count / Scope | Source / Artifact |
 |---|---|---|
 | Safety Pharmacology Panel | **35 human targets** (15 core + 20 Bowes/CiPA) | `data/enzymes_subgraph.json` (HPA IHC + GTEx v8) |
-| Layer A Binary Classifiers | **33/35 trained** (Platt-calibrated, mean AUC `0.9120`, MCC `0.6719`, ECE `0.1104`) | `models/qsar_inhibitors.joblib` (`8.20 MB`) |
+| Layer A Binary Classifiers | **33/35 trained** (Platt-calibrated, mean AUC `0.9129`, MCC `0.6737`, ECE `0.1097`) | `models/qsar_inhibitors.joblib` (`7.25 MB`) |
 | Layer A `pIC50` Regressors | **34 trained** (60,965 ChEMBL pairs; static IVIVE occupancy θ) | `models/qsar_pic50.joblib` |
 | Layer B Systemic Toxicity (TDC) | **3 endpoints**: AMES (AUC `0.8232`), LD50 (ρ `0.6037`), ClinTox (AUC `0.7705`, MCC `0.2691`) | `models/layer_b_toxicity.joblib` |
 | Mechanistic Rule Engines | **17 reactive SMARTS** · **12 Phase I** · **6 Phase II** · **4 physiological states** | `core/bioactivation.py`, `core/metabolism.py`, `core/physiology.py` |
@@ -31,7 +31,7 @@ See [`MODEL_CARDS.md`](MODEL_CARDS.md) for per-target metrics, data counts, weak
 
 | Benchmark | Threshold Policy | Value [95% CI] | Source JSON |
 |---|---|---|---|
-| 22 Clinical Drug Combinations (Safe vs. Contraindicated) | Dosed score rank | AUC **`0.9583`** `[0.833, 1.000]` · `0/8` safe `CRITICAL` · Top-1 `86.4%` / Top-2 `90.9%` | `clinical_combinations_audit.json` |
+| 22 Clinical Drug Combinations (Safe vs. Contraindicated) | Dosed score rank | AUC **`0.9583`** `[0.833, 1.000]` · `0/8` safe `CRITICAL` · Top-1 `90.9%` / Top-2 `90.9%` | `clinical_combinations_audit.json` |
 | External FDA DDI Cohort (`n=60`) | A priori `≥ 0.01` | AUC **`0.9500`** `[0.883, 1.000]` · PR `0.9500` · MCC `0.9045` (`sens=0.900`, `spec=1.000`) | `external_benchmark_summary.json` |
 | B3DB BBB Cohort (`n=7,752`, `rdkit_fallback`) | A priori `≥ 0.50` | AUC **`0.8247`** `[0.814, 0.835]` · PR `0.8454` · MCC `0.5733` | `external_benchmark_summary.json` |
 | TDC DILI Liver (`n=467`, `rdkit_fallback`) | A priori `≥ 0.25` | AUC **`0.5667`** `[0.518, 0.619]` (Pfizer 3/75 `0.4286`) | `external_benchmark_summary.json` |
@@ -45,6 +45,14 @@ See [`MODEL_CARDS.md`](MODEL_CARDS.md) for per-target metrics, data counts, weak
 - **Left-censored Tobit L2 vs. anchored Ridge/RF (`pIC50 = 4.3`, 34 targets):** mean Harrell C-index **`0.7688`** (vs. Ridge `0.7639`, RF `0.7556`), temporal C-index **`0.6726`** (`n=27`), and censoring bound violations cut `88.2% → 65.7%`. Retained anchored `qsar_pic50.joblib` in production after A/B test (`0.9583` vs. `0.9444` 22-combo AUC).
 - **Heuristic constant sensitivity:** 22-combo AUC remains `0.9583–0.9861` across `Km ∈ [250, 4000] mg`, `0.9583–0.9722` across `τ ∈ [0.00, 0.20]`, and `0.9583–0.9583` across `θ ∈ [0.00, 0.20]` (all `0/8` safe `CRITICAL`).
 - **Artifacts:** [`models/phase2_validation_report.json`](models/phase2_validation_report.json) · [`benchmarks/results/sensitivity_analysis.json`](benchmarks/results/sensitivity_analysis.json) · [`benchmarks/results/per_target_calibration_curves.png`](benchmarks/results/per_target_calibration_curves.png) · [`benchmarks/results/phase2_validation_comparison.png`](benchmarks/results/phase2_validation_comparison.png) · [`benchmarks/results/sensitivity_analysis.png`](benchmarks/results/sensitivity_analysis.png).
+
+## Phase 3 Highlights (Multi-Source Data, 4 Model Families, Layer C ADME & Uncertainty)
+
+- **Layer C quantitative ADME (TDC, nested 5×3 scaffold CV, 4 families):** `Solubility_AqSolDB` (R² `0.796`, ρ `0.882`), `Caco2_Wang` (R² `0.671`, ρ `0.785`), `PPBR_AZ` (R² `0.324`, ρ `0.636`), `Clearance_Hepatocyte_AZ` (R² `0.195`, ρ `0.507`).
+- **Harmonized ChEMBL + PubChem AID 1851 (Veith) CYPs:** zero leakage against `138` forbidden SMILES (incl. all 60 FDA DDI pair drugs). Promoted under zero-regression gate: `CYP2C19`.
+- **Per-prediction uncertainty in Python & WebAssembly:** every classifier outputs calibrated `probability`, `prob_std`, **`90% CI`**, and `uncertainty_tier`; every regressor outputs **`90% PI`** (`pIC50`, `IC50`, `LD50`, and Layer C ADME).
+- **Explicit scope & niche:** open-source, zero-upload specialist for **multi-organ mixture DDI, Phase I/II bioactivation, IVIVE exposure, and calibrated uncertainty** — a transparent second opinion rather than a full enterprise PBPK/3D replacement.
+- **Artifacts:** [`models/layer_c_metrics.json`](models/layer_c_metrics.json) · [`models/phase3_curation_manifest.json`](models/phase3_curation_manifest.json) · [`models/phase3_model_selection_report.json`](models/phase3_model_selection_report.json) · [`benchmarks/results/phase3_model_and_data_gains.png`](benchmarks/results/phase3_model_and_data_gains.png).
 
 ## Quickstart (Python CLI)
 

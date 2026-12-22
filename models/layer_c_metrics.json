@@ -1,0 +1,547 @@
+{
+  "data_source": "Therapeutics Data Commons (TDC): Solubility_AqSolDB, Caco2_Wang, PPBR_AZ, Clearance_Hepatocyte_AZ",
+  "validation_method": "Nested Bemis-Murcko scaffold GroupKFold (outer 5-fold x inner 3-fold, 4 model families)",
+  "model_families": [
+    "ridge",
+    "rf_regressor",
+    "grad_boost_reg",
+    "mlp_reg"
+  ],
+  "complex_model_r2_margin": 0.015,
+  "zero_benchmark_leakage_enforced": true,
+  "forbidden_smiles_count": 106,
+  "endpoints": {
+    "solubility_aqsoldb": {
+      "task_type": "regression",
+      "unit": "log10(mol/L)",
+      "transform": "identity",
+      "n_total": 9146,
+      "n_unique_scaffolds": 4151,
+      "n_stored_ad_fps": 3000,
+      "winning_model": "mlp_reg",
+      "nested_cv_metrics": {
+        "r2": 0.7963,
+        "rmse": 1.0425,
+        "mae": 0.7633,
+        "spearman": 0.8816,
+        "oof_residual_q90": 1.6415,
+        "fold_winners": [
+          "mlp_reg",
+          "mlp_reg",
+          "mlp_reg",
+          "mlp_reg",
+          "mlp_reg"
+        ],
+        "r2_ci95": [
+          0.786,
+          0.8055
+        ],
+        "rmse_ci95": [
+          1.0196,
+          1.0669
+        ],
+        "mae_ci95": [
+          0.7477,
+          0.7788
+        ],
+        "spearman_ci95": [
+          0.8749,
+          0.8878
+        ]
+      },
+      "candidates": {
+        "ridge": {
+          "r2": 0.673,
+          "rmse": 1.3208,
+          "mae": 1.0065,
+          "spearman": 0.8136,
+          "oof_residual_q90": 2.128,
+          "r2_ci95": [
+            0.6593,
+            0.6855
+          ],
+          "rmse_ci95": [
+            1.2947,
+            1.3485
+          ],
+          "mae_ci95": [
+            0.9876,
+            1.0252
+          ],
+          "spearman_ci95": [
+            0.805,
+            0.8226
+          ]
+        },
+        "rf_regressor": {
+          "r2": 0.5941,
+          "rmse": 1.4717,
+          "mae": 1.1521,
+          "spearman": 0.8148,
+          "oof_residual_q90": 2.3775,
+          "r2_ci95": [
+            0.5848,
+            0.6029
+          ],
+          "rmse_ci95": [
+            1.4474,
+            1.4964
+          ],
+          "mae_ci95": [
+            1.1335,
+            1.1715
+          ],
+          "spearman_ci95": [
+            0.8057,
+            0.8233
+          ]
+        },
+        "grad_boost_reg": {
+          "r2": 0.6186,
+          "rmse": 1.4265,
+          "mae": 1.0993,
+          "spearman": 0.8097,
+          "oof_residual_q90": 2.3172,
+          "r2_ci95": [
+            0.6084,
+            0.6282
+          ],
+          "rmse_ci95": [
+            1.4018,
+            1.452
+          ],
+          "mae_ci95": [
+            1.0811,
+            1.119
+          ],
+          "spearman_ci95": [
+            0.8008,
+            0.818
+          ]
+        },
+        "mlp_reg": {
+          "r2": 0.7963,
+          "rmse": 1.0425,
+          "mae": 0.7633,
+          "spearman": 0.8816,
+          "oof_residual_q90": 1.6415,
+          "r2_ci95": [
+            0.786,
+            0.8055
+          ],
+          "rmse_ci95": [
+            1.0196,
+            1.0669
+          ],
+          "mae_ci95": [
+            0.7477,
+            0.7788
+          ],
+          "spearman_ci95": [
+            0.8749,
+            0.8878
+          ]
+        }
+      }
+    },
+    "caco2_wang": {
+      "task_type": "regression",
+      "unit": "log10(cm/s)",
+      "transform": "identity",
+      "n_total": 874,
+      "n_unique_scaffolds": 460,
+      "n_stored_ad_fps": 874,
+      "winning_model": "ridge",
+      "nested_cv_metrics": {
+        "r2": 0.6706,
+        "rmse": 0.445,
+        "mae": 0.358,
+        "spearman": 0.7848,
+        "oof_residual_q90": 0.7183,
+        "fold_winners": [
+          "ridge",
+          "ridge",
+          "ridge",
+          "ridge",
+          "ridge"
+        ],
+        "r2_ci95": [
+          0.6325,
+          0.7046
+        ],
+        "rmse_ci95": [
+          0.4246,
+          0.4686
+        ],
+        "mae_ci95": [
+          0.3412,
+          0.3778
+        ],
+        "spearman_ci95": [
+          0.7557,
+          0.8089
+        ]
+      },
+      "candidates": {
+        "ridge": {
+          "r2": 0.6706,
+          "rmse": 0.445,
+          "mae": 0.358,
+          "spearman": 0.7848,
+          "oof_residual_q90": 0.7183,
+          "r2_ci95": [
+            0.6325,
+            0.7046
+          ],
+          "rmse_ci95": [
+            0.4246,
+            0.4686
+          ],
+          "mae_ci95": [
+            0.3412,
+            0.3778
+          ],
+          "spearman_ci95": [
+            0.7557,
+            0.8089
+          ]
+        },
+        "rf_regressor": {
+          "r2": 0.5294,
+          "rmse": 0.5319,
+          "mae": 0.429,
+          "spearman": 0.7689,
+          "oof_residual_q90": 0.8276,
+          "r2_ci95": [
+            0.5022,
+            0.557
+          ],
+          "rmse_ci95": [
+            0.5071,
+            0.5583
+          ],
+          "mae_ci95": [
+            0.4087,
+            0.4504
+          ],
+          "spearman_ci95": [
+            0.7376,
+            0.7955
+          ]
+        },
+        "grad_boost_reg": {
+          "r2": 0.593,
+          "rmse": 0.4947,
+          "mae": 0.3964,
+          "spearman": 0.7593,
+          "oof_residual_q90": 0.7797,
+          "r2_ci95": [
+            0.5592,
+            0.6261
+          ],
+          "rmse_ci95": [
+            0.4692,
+            0.5196
+          ],
+          "mae_ci95": [
+            0.3762,
+            0.4173
+          ],
+          "spearman_ci95": [
+            0.7283,
+            0.7891
+          ]
+        },
+        "mlp_reg": {
+          "r2": -0.2403,
+          "rmse": 0.8636,
+          "mae": 0.6072,
+          "spearman": 0.5439,
+          "oof_residual_q90": 1.2642,
+          "r2_ci95": [
+            -0.4521,
+            -0.0542
+          ],
+          "rmse_ci95": [
+            0.8022,
+            0.9213
+          ],
+          "mae_ci95": [
+            0.5696,
+            0.6461
+          ],
+          "spearman_ci95": [
+            0.4879,
+            0.5929
+          ]
+        }
+      }
+    },
+    "ppbr_az": {
+      "task_type": "regression",
+      "unit": "%",
+      "transform": "identity",
+      "n_total": 1774,
+      "n_unique_scaffolds": 1156,
+      "n_stored_ad_fps": 1774,
+      "winning_model": "ridge",
+      "nested_cv_metrics": {
+        "r2": 0.3239,
+        "rmse": 14.1955,
+        "mae": 10.2318,
+        "spearman": 0.6361,
+        "oof_residual_q90": 22.891,
+        "fold_winners": [
+          "ridge",
+          "ridge",
+          "ridge",
+          "ridge",
+          "ridge"
+        ],
+        "r2_ci95": [
+          0.2693,
+          0.38
+        ],
+        "rmse_ci95": [
+          13.4866,
+          14.8978
+        ],
+        "mae_ci95": [
+          9.75,
+          10.7087
+        ],
+        "spearman_ci95": [
+          0.6054,
+          0.6663
+        ]
+      },
+      "candidates": {
+        "ridge": {
+          "r2": 0.3239,
+          "rmse": 14.1955,
+          "mae": 10.2318,
+          "spearman": 0.6361,
+          "oof_residual_q90": 22.891,
+          "r2_ci95": [
+            0.2693,
+            0.38
+          ],
+          "rmse_ci95": [
+            13.4866,
+            14.8978
+          ],
+          "mae_ci95": [
+            9.75,
+            10.7087
+          ],
+          "spearman_ci95": [
+            0.6054,
+            0.6663
+          ]
+        },
+        "rf_regressor": {
+          "r2": 0.2493,
+          "rmse": 14.9579,
+          "mae": 10.5824,
+          "spearman": 0.5744,
+          "oof_residual_q90": 21.5902,
+          "r2_ci95": [
+            0.2268,
+            0.2719
+          ],
+          "rmse_ci95": [
+            14.1011,
+            15.8269
+          ],
+          "mae_ci95": [
+            10.0792,
+            11.1023
+          ],
+          "spearman_ci95": [
+            0.541,
+            0.6062
+          ]
+        },
+        "grad_boost_reg": {
+          "r2": 0.2611,
+          "rmse": 14.8399,
+          "mae": 10.3667,
+          "spearman": 0.5317,
+          "oof_residual_q90": 22.7809,
+          "r2_ci95": [
+            0.2278,
+            0.292
+          ],
+          "rmse_ci95": [
+            13.9932,
+            15.6874
+          ],
+          "mae_ci95": [
+            9.8431,
+            10.913
+          ],
+          "spearman_ci95": [
+            0.4954,
+            0.5657
+          ]
+        },
+        "mlp_reg": {
+          "r2": 0.1315,
+          "rmse": 16.0888,
+          "mae": 11.4391,
+          "spearman": 0.5377,
+          "oof_residual_q90": 25.5771,
+          "r2_ci95": [
+            0.0365,
+            0.2236
+          ],
+          "rmse_ci95": [
+            15.1799,
+            16.9978
+          ],
+          "mae_ci95": [
+            10.9018,
+            11.9618
+          ],
+          "spearman_ci95": [
+            0.5028,
+            0.5722
+          ]
+        }
+      }
+    },
+    "clearance_hepatocyte_az": {
+      "task_type": "regression",
+      "unit": "uL/min/10^6 cells",
+      "transform": "log10_plus1",
+      "n_total": 1009,
+      "n_unique_scaffolds": 743,
+      "n_stored_ad_fps": 1009,
+      "winning_model": "ridge",
+      "nested_cv_metrics": {
+        "r2": 0.1953,
+        "rmse": 0.4769,
+        "mae": 0.3868,
+        "spearman": 0.5068,
+        "oof_residual_q90": 0.7589,
+        "fold_winners": [
+          "grad_boost_reg",
+          "ridge",
+          "ridge",
+          "ridge",
+          "rf_regressor"
+        ],
+        "r2_ci95": [
+          0.1304,
+          0.253
+        ],
+        "rmse_ci95": [
+          0.4567,
+          0.4962
+        ],
+        "mae_ci95": [
+          0.3692,
+          0.4041
+        ],
+        "spearman_ci95": [
+          0.4571,
+          0.554
+        ]
+      },
+      "candidates": {
+        "ridge": {
+          "r2": 0.2241,
+          "rmse": 0.4683,
+          "mae": 0.3756,
+          "spearman": 0.5382,
+          "oof_residual_q90": 0.7411,
+          "r2_ci95": [
+            0.1532,
+            0.2872
+          ],
+          "rmse_ci95": [
+            0.4463,
+            0.4881
+          ],
+          "mae_ci95": [
+            0.3575,
+            0.3925
+          ],
+          "spearman_ci95": [
+            0.4922,
+            0.5834
+          ]
+        },
+        "rf_regressor": {
+          "r2": 0.2026,
+          "rmse": 0.4748,
+          "mae": 0.4037,
+          "spearman": 0.5046,
+          "oof_residual_q90": 0.7478,
+          "r2_ci95": [
+            0.1772,
+            0.2279
+          ],
+          "rmse_ci95": [
+            0.4605,
+            0.4886
+          ],
+          "mae_ci95": [
+            0.3879,
+            0.4193
+          ],
+          "spearman_ci95": [
+            0.4567,
+            0.5496
+          ]
+        },
+        "grad_boost_reg": {
+          "r2": 0.2109,
+          "rmse": 0.4723,
+          "mae": 0.3989,
+          "spearman": 0.4649,
+          "oof_residual_q90": 0.7423,
+          "r2_ci95": [
+            0.1747,
+            0.2425
+          ],
+          "rmse_ci95": [
+            0.4564,
+            0.4876
+          ],
+          "mae_ci95": [
+            0.3834,
+            0.4142
+          ],
+          "spearman_ci95": [
+            0.4125,
+            0.5123
+          ]
+        },
+        "mlp_reg": {
+          "r2": 0.2086,
+          "rmse": 0.4729,
+          "mae": 0.3805,
+          "spearman": 0.4941,
+          "oof_residual_q90": 0.7805,
+          "r2_ci95": [
+            0.1415,
+            0.2647
+          ],
+          "rmse_ci95": [
+            0.4545,
+            0.4921
+          ],
+          "mae_ci95": [
+            0.3628,
+            0.3989
+          ],
+          "spearman_ci95": [
+            0.4434,
+            0.5422
+          ]
+        }
+      }
+    }
+  }
+}

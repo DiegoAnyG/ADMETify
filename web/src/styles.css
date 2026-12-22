@@ -831,6 +831,13 @@ input[type="number"]:hover {
   line-height: 1.35;
 }
 
+/* Layer C Core Quantitative ADME Grid */
+.layer-c-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
 /* Native <details> View More Accordion */
 .view-more-accordion {
   border: 1px solid var(--border);
@@ -1265,6 +1272,7 @@ input[type="number"]:hover {
   .split-insights,
   .summary-kpis,
   .layer-b-grid,
+  .layer-c-grid,
   .pdb-targets-list {
     grid-template-columns: 1fr;
   }

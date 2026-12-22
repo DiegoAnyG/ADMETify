@@ -15,6 +15,8 @@ from core.chemistry import StandardizedCompound
 from core.qsar import (
     DEFAULT_QSAR_AD_TANIMOTO,
     classify_ad_confidence,
+    compute_classifier_uncertainty,
+    compute_regression_interval,
     featurize_compound,
 )
 
@@ -80,19 +82,30 @@ class BroadToxicityRegistry:
 
         if "ames" in self.models:
             entry = self.models["ames"]
-            prob = float(entry["pipeline"].predict_proba(X_query)[0, 1])
+            pipe = entry["pipeline"]
+            cal_clfs = getattr(pipe, "calibrated_classifiers_", None)
+            if cal_clfs:
+                fold_probs = [float(cc.predict_proba(X_query)[0, 1]) for cc in cal_clfs]
+                prob = float(np.mean(fold_probs))
+            else:
+                prob = float(pipe.predict_proba(X_query)[0, 1])
+                fold_probs = [prob]
             thr = float(entry.get("threshold", 0.55))
             max_sim, in_dom, tier = self._compute_ad("ames", compound)
             positive = prob >= thr and in_dom
+            ece = float(entry.get("scaffold_cv_metrics", {}).get("ece", 0.10))
+            unc = compute_classifier_uncertainty(fold_probs, tier, target_ece=ece)
             result["ames"] = {
                 "probability": round(prob, 4),
                 "threshold": round(thr, 4),
                 "positive": bool(positive),
                 "model_type": entry["model_type"],
                 "scaffold_cv_roc_auc": float(entry.get("scaffold_cv_metrics", {}).get("roc_auc", 0.0)),
+                "scaffold_cv_ece": round(ece, 4),
                 "max_train_tanimoto": max_sim,
                 "in_model_domain": in_dom,
                 "ad_confidence_tier": tier,
+                **unc,
             }
             if positive:
                 flags.append(f"Ames mutagenicity alert (p={prob:.2f}, {tier})")
@@ -104,16 +117,24 @@ class BroadToxicityRegistry:
             ld50_mg_kg = float((10.0 ** (-neg_log_mol_kg)) * mw * 1000.0)
             ghs_class, ghs_label = ghs_class_from_ld50(ld50_mg_kg)
             max_sim, in_dom, tier = self._compute_ad("ld50_zhu", compound)
+            cv_m = entry.get("scaffold_cv_metrics", {})
+            rmse = float(cv_m.get("rmse", 0.72))
+            q90 = float(entry.get("oof_residual_q90") or (1.645 * rmse))
+            iv = compute_regression_interval(neg_log_mol_kg, q90, ad_tier=tier)
+            nl_lo, nl_hi = iv["interval_90"]
+            ld50_lo = float((10.0 ** (-nl_hi)) * mw * 1000.0)
+            ld50_hi = float((10.0 ** (-nl_lo)) * mw * 1000.0)
             severe_acute = (ghs_class <= 2 and in_dom) or (ghs_class == 3 and tier == "high_confidence")
             result["ld50"] = {
                 "neg_log10_mol_kg": round(neg_log_mol_kg, 4),
                 "ld50_mg_kg": round(ld50_mg_kg, 1),
+                "ld50_interval_90_mg_kg": [round(ld50_lo, 1), round(ld50_hi, 1)],
                 "ghs_class": ghs_class,
                 "ghs_label": ghs_label,
                 "acute_toxic_flag": bool(severe_acute),
                 "model_type": entry["model_type"],
-                "scaffold_cv_r2": float(entry.get("scaffold_cv_metrics", {}).get("r2", 0.0)),
-                "scaffold_cv_spearman": float(entry.get("scaffold_cv_metrics", {}).get("spearman", 0.0)),
+                "scaffold_cv_r2": float(cv_m.get("r2", 0.0)),
+                "scaffold_cv_spearman": float(cv_m.get("spearman", 0.0)),
                 "max_train_tanimoto": max_sim,
                 "in_model_domain": in_dom,
                 "ad_confidence_tier": tier,
@@ -123,19 +144,30 @@ class BroadToxicityRegistry:
 
         if "clintox" in self.models:
             entry = self.models["clintox"]
-            prob = float(entry["pipeline"].predict_proba(X_query)[0, 1])
+            pipe = entry["pipeline"]
+            cal_clfs = getattr(pipe, "calibrated_classifiers_", None)
+            if cal_clfs:
+                fold_probs = [float(cc.predict_proba(X_query)[0, 1]) for cc in cal_clfs]
+                prob = float(np.mean(fold_probs))
+            else:
+                prob = float(pipe.predict_proba(X_query)[0, 1])
+                fold_probs = [prob]
             thr = float(entry.get("threshold", 0.50))
             max_sim, in_dom, tier = self._compute_ad("clintox", compound)
             positive = prob >= max(0.45, thr) and in_dom
+            ece = float(entry.get("scaffold_cv_metrics", {}).get("ece", 0.10))
+            unc = compute_classifier_uncertainty(fold_probs, tier, target_ece=ece)
             result["clintox"] = {
                 "probability": round(prob, 4),
                 "threshold": round(max(0.45, thr), 4),
                 "positive": bool(positive),
                 "model_type": entry["model_type"],
                 "scaffold_cv_roc_auc": float(entry.get("scaffold_cv_metrics", {}).get("roc_auc", 0.0)),
+                "scaffold_cv_ece": round(ece, 4),
                 "max_train_tanimoto": max_sim,
                 "in_model_domain": in_dom,
                 "ad_confidence_tier": tier,
+                **unc,
             }
             if positive:
                 flags.append(f"FDA clinical toxicity alert (ClinTox p={prob:.2f}, {tier})")

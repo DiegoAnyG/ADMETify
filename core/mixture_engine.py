@@ -48,6 +48,7 @@ from core.qsar import (
     classify_ad_confidence,
     compute_fractional_occupancy,
 )
+from core.adme_layer import CoreAdmeRegistry
 from core.toxicity_layer import BroadToxicityRegistry
 
 ENGINE_VERSION = "2.1.0"
@@ -169,6 +170,7 @@ class MixtureEngine:
         qsar_registry: QsarModelRegistry | None = None,
         pic50_registry: QsarPic50Registry | None = None,
         broad_toxicity_registry: BroadToxicityRegistry | None = None,
+        core_adme_registry: CoreAdmeRegistry | None = None,
         use_qsar: bool = True,
         qsar_threshold: float | None = None,
         simulate_metabolites: bool = True,
@@ -204,6 +206,10 @@ class MixtureEngine:
             self.broad_toxicity_registry = BroadToxicityRegistry.load()
         else:
             self.broad_toxicity_registry = broad_toxicity_registry
+        if core_adme_registry is None:
+            self.core_adme_registry = CoreAdmeRegistry.load()
+        else:
+            self.core_adme_registry = core_adme_registry
 
     @staticmethod
     def _effective_adme_factor(
@@ -1232,11 +1238,16 @@ class MixtureEngine:
             }
 
         broad_tox_by_idx: dict[int, dict[str, Any]] = {}
+        core_adme_by_idx: dict[int, dict[str, Any]] = {}
         for idx, cmpd in enumerate(in_domain_compounds):
             if self.broad_toxicity_registry is not None:
                 broad_tox_by_idx[idx] = self.broad_toxicity_registry.predict_compound(cmpd)
             else:
                 broad_tox_by_idx[idx] = {"has_broad_toxicity_flag": False, "flags": []}
+            if self.core_adme_registry is not None:
+                core_adme_by_idx[idx] = self.core_adme_registry.predict_compound(cmpd)
+            else:
+                core_adme_by_idx[idx] = {}
 
         compounds_output = [
             {
@@ -1249,6 +1260,7 @@ class MixtureEngine:
                 "model_ad_summary": model_ad_summaries[idx],
                 "phase2_conjugation": phase2_by_idx[idx].to_dict(),
                 "broad_toxicity": broad_tox_by_idx[idx],
+                "adme_properties": core_adme_by_idx[idx],
             }
             for idx, cmpd in enumerate(in_domain_compounds)
         ]
@@ -1321,6 +1333,7 @@ class MixtureEngine:
             "qsar_models_loaded": len(self.qsar_registry.models) if self.qsar_registry else 0,
             "pic50_models_loaded": len(self.pic50_registry.models) if self.pic50_registry else 0,
             "layer_b_endpoints_loaded": len(self.broad_toxicity_registry.models) if self.broad_toxicity_registry else 0,
+            "layer_c_endpoints_loaded": len(self.core_adme_registry.models) if self.core_adme_registry else 0,
             "similarity_threshold": self.similarity_threshold,
             "compound_count": len(valid_compounds),
             "in_domain_count": len(in_domain_compounds),

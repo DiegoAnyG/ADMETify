@@ -76,6 +76,12 @@ def build_model_cards() -> str:
     sens_path = REPO_ROOT / "benchmarks" / "results" / "sensitivity_analysis.json"
     p2 = json.loads(p2_path.read_text(encoding="utf-8")) if p2_path.exists() else None
     sens = json.loads(sens_path.read_text(encoding="utf-8")) if sens_path.exists() else None
+    lc_path = REPO_ROOT / "models" / "layer_c_metrics.json"
+    p3m_path = REPO_ROOT / "models" / "phase3_curation_manifest.json"
+    p3s_path = REPO_ROOT / "models" / "phase3_model_selection_report.json"
+    lc = json.loads(lc_path.read_text(encoding="utf-8")) if lc_path.exists() else None
+    p3m = json.loads(p3m_path.read_text(encoding="utf-8")) if p3m_path.exists() else None
+    p3s = json.loads(p3s_path.read_text(encoding="utf-8")) if p3s_path.exists() else None
 
     cls_summary = cls_m["summary"]
     cls_targets = cls_m["enzymes"]
@@ -276,6 +282,63 @@ def build_model_cards() -> str:
             "",
         ])
 
+    if lc is not None:
+        lines.extend([
+            "",
+            "## Layer C — Core Quantitative ADME Endpoints (TDC, 4-Family Nested 5×3 CV)",
+            "",
+            "| Endpoint | Unit | n Total | Scaffolds | Winner | Nested R² [95% CI] | RMSE | Spearman ρ | OOF q90 |",
+            "|---|---|---:|---:|---|---|---:|---:|---:|",
+        ])
+        for ep_key, ep in lc["endpoints"].items():
+            nm = ep["nested_cv_metrics"]
+            ci = nm["r2_ci95"]
+            lines.append(
+                f"| **{ep_key}** | `{ep['unit']}` | {ep['n_total']:,} | {ep['n_unique_scaffolds']:,} | `{ep['winning_model']}` | "
+                f"`{nm['r2']:.4f}` [{ci[0]:.4f}, {ci[1]:.4f}] | `{nm['rmse']:.4f}` | `{nm['spearman']:.4f}` | `{nm['oof_residual_q90']:.3f}` |"
+            )
+
+    if p3s is not None and p3m is not None:
+        lines.extend([
+            "",
+            "## Phase 3 — Multi-Source Harmonization & 4-Family Model Selection",
+            "",
+            f"- **Zero-leakage exclusion:** `{p3m['forbidden_smiles_count']}` forbidden SMILES (106 clinical/inactive benchmarks + all 60 FDA DDI pair drugs).",
+            f"- **Promoted targets passing zero-regression gate:** `{', '.join(p3s['promotion_gate']['promoted_targets']) or 'None (baseline retained)'}`.",
+            "",
+            "### Harmonized ChEMBL + PubChem AID 1851 (Veith) CYPs (Nested 5×3 Scaffold CV)",
+            "",
+            "| CYP | n (Scaf.) | ChEMBL-only AUC | Harmonized AUC | Δ AUC | Winner | LR | RF | GBDT | MLP | Gate |",
+            "|---|---:|---:|---:|---:|---|---:|---:|---:|---:|---|",
+        ])
+        for sym, h in p3s["harmonized_cyp_benchmark"].items():
+            c = h["candidates"]
+            gate = p3s["promotion_gate"]["candidates_tested"].get(sym, {})
+            g_str = "PROMOTED" if sym in p3s["promotion_gate"]["promoted_targets"] else ("HOLD" if gate else "—")
+            lines.append(
+                f"| **{sym}** | {h['n_total']:,} ({h['n_unique_scaffolds']:,}) | `{h['phase2_chembl_nested_auc']:.3f}` | "
+                f"`{h['nested_cv']['roc_auc']:.3f}` | `{h['delta_auc_vs_phase2']:+.3f}` | `{h['winning_model']}` | "
+                f"`{c['logistic_l2']['roc_auc']:.3f}` | `{c['random_forest']['roc_auc']:.3f}` | "
+                f"`{c['grad_boost']['roc_auc']:.3f}` | `{c['mlp_relu']['roc_auc']:.3f}` | {g_str} |"
+            )
+        lines.extend([
+            "",
+            "### De-Truncated Temporal Validation (`ChEMBL + document_year ≥ 2015`)",
+            "",
+            "| Target | Cutoff Year | Train (P/N) | Test (P/N) | Novel Scaf. | LR AUC | RF AUC | GBDT AUC | MLP AUC |",
+            "|---|---:|---|---|---:|---:|---:|---:|---:|",
+        ])
+        for sym, dt in p3s["detruncated_temporal_validation"].items():
+            if dt.get("status") != "evaluated":
+                continue
+            m = dt["models"]
+            lines.append(
+                f"| **{sym}** | {dt['cutoff_year']} | {dt['n_train_pos']}/{dt['n_train_neg']} | {dt['n_test_pos']}/{dt['n_test_neg']} | "
+                f"`{dt['novel_scaffold_fraction']*100:.1f}%` | `{m['logistic_l2']['roc_auc']:.3f}` | `{m['random_forest']['roc_auc']:.3f}` | "
+                f"`{m['grad_boost']['roc_auc']:.3f}` | `{m['mlp_relu']['roc_auc']:.3f}` |"
+            )
+        lines.append("")
+
     lines.extend([
         "## Scope & Epistemic Boundaries",
         "",
@@ -301,6 +364,12 @@ def build_readme() -> str:
     sens_path = REPO_ROOT / "benchmarks" / "results" / "sensitivity_analysis.json"
     p2 = json.loads(p2_path.read_text(encoding="utf-8")) if p2_path.exists() else None
     sens = json.loads(sens_path.read_text(encoding="utf-8")) if sens_path.exists() else None
+    lc_path = REPO_ROOT / "models" / "layer_c_metrics.json"
+    p3m_path = REPO_ROOT / "models" / "phase3_curation_manifest.json"
+    p3s_path = REPO_ROOT / "models" / "phase3_model_selection_report.json"
+    lc = json.loads(lc_path.read_text(encoding="utf-8")) if lc_path.exists() else None
+    p3m = json.loads(p3m_path.read_text(encoding="utf-8")) if p3m_path.exists() else None
+    p3s = json.loads(p3s_path.read_text(encoding="utf-8")) if p3s_path.exists() else None
 
     cls_s = cls_m["summary"]
     n_reg = sum(1 for v in reg_m["targets"].values() if v.get("status") == "trained")
@@ -388,6 +457,21 @@ def build_readme() -> str:
             f"- **Left-censored Tobit L2 vs. anchored Ridge/RF (`pIC50 = 4.3`, 34 targets):** mean Harrell C-index **`{p2r['mean_harrell_c_index']['tobit_l2']:.4f}`** (vs. Ridge `{p2r['mean_harrell_c_index']['ridge']:.4f}`, RF `{p2r['mean_harrell_c_index']['rf_regressor']:.4f}`), temporal C-index **`{p2r['temporal_mean_harrell_c_index']['tobit_l2']:.4f}`** (`n={p2r['n_temporal_evaluated']}`), and censoring bound violations cut `{p2r['mean_censored_violation_rate']['ridge']*100:.1f}% → {p2r['mean_censored_violation_rate']['tobit_l2']*100:.1f}%`. Retained anchored `qsar_pic50.joblib` in production after A/B test (`0.9583` vs. `0.9444` 22-combo AUC).",
             f"- **Heuristic constant sensitivity:** 22-combo AUC remains `{min(r['roc_auc'] for r in km_rows):.4f}–{max(r['roc_auc'] for r in km_rows):.4f}` across `Km ∈ [250, 4000] mg`, `{min(r['roc_auc'] for r in tau_rows):.4f}–{max(r['roc_auc'] for r in tau_rows):.4f}` across `τ ∈ [0.00, 0.20]`, and `{min(r['roc_auc'] for r in th_rows):.4f}–{max(r['roc_auc'] for r in th_rows):.4f}` across `θ ∈ [0.00, 0.20]` (all `0/8` safe `CRITICAL`).",
             "- **Artifacts:** [`models/phase2_validation_report.json`](models/phase2_validation_report.json) · [`benchmarks/results/sensitivity_analysis.json`](benchmarks/results/sensitivity_analysis.json) · [`benchmarks/results/per_target_calibration_curves.png`](benchmarks/results/per_target_calibration_curves.png) · [`benchmarks/results/phase2_validation_comparison.png`](benchmarks/results/phase2_validation_comparison.png) · [`benchmarks/results/sensitivity_analysis.png`](benchmarks/results/sensitivity_analysis.png).",
+            "",
+        ])
+    if lc is not None and p3s is not None:
+        sol_nm = lc["endpoints"]["solubility_aqsoldb"]["nested_cv_metrics"]
+        cac_nm = lc["endpoints"]["caco2_wang"]["nested_cv_metrics"]
+        ppb_nm = lc["endpoints"]["ppbr_az"]["nested_cv_metrics"]
+        cl_nm = lc["endpoints"]["clearance_hepatocyte_az"]["nested_cv_metrics"]
+        lines.extend([
+            "## Phase 3 Highlights (Multi-Source Data, 4 Model Families, Layer C ADME & Uncertainty)",
+            "",
+            f"- **Layer C quantitative ADME (TDC, nested 5×3 scaffold CV, 4 families):** `Solubility_AqSolDB` (R² `{sol_nm['r2']:.3f}`, ρ `{sol_nm['spearman']:.3f}`), `Caco2_Wang` (R² `{cac_nm['r2']:.3f}`, ρ `{cac_nm['spearman']:.3f}`), `PPBR_AZ` (R² `{ppb_nm['r2']:.3f}`, ρ `{ppb_nm['spearman']:.3f}`), `Clearance_Hepatocyte_AZ` (R² `{cl_nm['r2']:.3f}`, ρ `{cl_nm['spearman']:.3f}`).",
+            f"- **Harmonized ChEMBL + PubChem AID 1851 (Veith) CYPs:** zero leakage against `{p3s['protocol']['zero_leakage_forbidden_count']}` forbidden SMILES (incl. all 60 FDA DDI pair drugs). Promoted under zero-regression gate: `{', '.join(p3s['promotion_gate']['promoted_targets']) or 'none (baseline retained)'}`.",
+            "- **Per-prediction uncertainty in Python & WebAssembly:** every classifier outputs calibrated `probability`, `prob_std`, **`90% CI`**, and `uncertainty_tier`; every regressor outputs **`90% PI`** (`pIC50`, `IC50`, `LD50`, and Layer C ADME).",
+            "- **Explicit scope & niche:** open-source, zero-upload specialist for **multi-organ mixture DDI, Phase I/II bioactivation, IVIVE exposure, and calibrated uncertainty** — a transparent second opinion rather than a full enterprise PBPK/3D replacement.",
+            "- **Artifacts:** [`models/layer_c_metrics.json`](models/layer_c_metrics.json) · [`models/phase3_curation_manifest.json`](models/phase3_curation_manifest.json) · [`models/phase3_model_selection_report.json`](models/phase3_model_selection_report.json) · [`benchmarks/results/phase3_model_and_data_gains.png`](benchmarks/results/phase3_model_and_data_gains.png).",
             "",
         ])
     lines.extend([

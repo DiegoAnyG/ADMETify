@@ -188,6 +188,7 @@ function renderCompoundPropertiesAndDescriptors() {
         state.selectedCompoundIdx = Number(btn.dataset.cidx);
         renderCompoundPropertiesAndDescriptors();
         renderLayerBSystemicToxicity();
+        renderLayerCAdme();
         renderAdmeProfile();
         renderTopPdbTargets();
         renderViewMore();
@@ -295,8 +296,9 @@ function renderOverviewHeaderAndWarnings() {
 
   const pic50Count = Number(ev.pic50_models_loaded || 0);
   const layerBCount = Number(ev.layer_b_endpoints_loaded || 0);
+  const layerCCount = Number(ev.layer_c_endpoints_loaded || 0);
   document.getElementById("overview-subtitle").textContent =
-    `${ev.physiological_state.label} · ${ev.qsar_models_loaded} QSAR + ${pic50Count} pIC50 + ${layerBCount} Layer-B endpoints`;
+    `${ev.physiological_state.label} · ${ev.qsar_models_loaded} QSAR + ${pic50Count} pIC50 + ${layerBCount} Layer-B${layerCCount ? ` + ${layerCCount} Layer-C ADME` : ""}`;
 
   const warnings = [
     ...(ev.invalid_inputs || []).map((x) => `Invalid SMILES for ${x.name}: ${x.error}`),
@@ -385,15 +387,18 @@ function renderLayerBSystemicToxicity() {
     const a = bt.ames;
     const cls = a.positive ? "is-flagged" : a.probability >= 0.45 ? "is-caution" : "";
     const statusLabel = a.positive ? "MUTAGEN" : a.in_model_domain ? "NEGATIVE" : "OOD";
+    const ciStr = Array.isArray(a.prob_interval_90)
+      ? ` <span class="muted-note" style="font-weight:400">[${Number(a.prob_interval_90[0]).toFixed(2)}–${Number(a.prob_interval_90[1]).toFixed(2)}]</span>`
+      : "";
     tiles.push(`
       <div class="layer-b-tile ${cls}">
         <div class="layer-b-head">
           <span>Ames Mutagenicity</span>
           <span class="badge ${a.positive ? "badge-critical" : "badge-low"}">${statusLabel}</span>
         </div>
-        <div class="layer-b-val">p = ${Number(a.probability).toFixed(2)}</div>
+        <div class="layer-b-val">p = ${Number(a.probability).toFixed(2)}${ciStr}</div>
         <div class="layer-b-sub">
-          Thr ${Number(a.threshold).toFixed(2)} · AD: ${escapeHtml(a.ad_confidence_tier)} (sim=${Number(a.max_train_tanimoto).toFixed(2)})
+          Thr ${Number(a.threshold).toFixed(2)} · 90% CI · AD: ${escapeHtml(a.ad_confidence_tier)} (sim=${Number(a.max_train_tanimoto).toFixed(2)})
         </div>
       </div>
     `);
@@ -403,6 +408,9 @@ function renderLayerBSystemicToxicity() {
     const l = bt.ld50;
     const cls = l.acute_toxic_flag ? "is-flagged" : l.ghs_class === 4 ? "is-caution" : "";
     const statusLabel = `GHS-${l.ghs_class}`;
+    const piStr = Array.isArray(l.ld50_interval_90_mg_kg)
+      ? `90% PI: ${Math.round(Number(l.ld50_interval_90_mg_kg[0])).toLocaleString()}–${Math.round(Number(l.ld50_interval_90_mg_kg[1])).toLocaleString()} mg/kg · `
+      : "";
     tiles.push(`
       <div class="layer-b-tile ${cls}">
         <div class="layer-b-head">
@@ -411,7 +419,7 @@ function renderLayerBSystemicToxicity() {
         </div>
         <div class="layer-b-val">~${Math.round(Number(l.ld50_mg_kg)).toLocaleString()} mg/kg</div>
         <div class="layer-b-sub">
-          AD: ${escapeHtml(l.ad_confidence_tier)} (sim=${Number(l.max_train_tanimoto).toFixed(2)}) · unreliable for unique alkaloids without close analogs
+          ${piStr}AD: ${escapeHtml(l.ad_confidence_tier)} (sim=${Number(l.max_train_tanimoto).toFixed(2)}) · caution on unique alkaloids
         </div>
       </div>
     `);
@@ -421,15 +429,18 @@ function renderLayerBSystemicToxicity() {
     const c = bt.clintox;
     const cls = c.positive ? "is-flagged" : c.probability >= 0.3 ? "is-caution" : "";
     const statusLabel = c.positive ? "ALERT" : c.in_model_domain ? "NO FLAG" : "OOD";
+    const ciStr = Array.isArray(c.prob_interval_90)
+      ? ` <span class="muted-note" style="font-weight:400">[${Number(c.prob_interval_90[0]).toFixed(2)}–${Number(c.prob_interval_90[1]).toFixed(2)}]</span>`
+      : "";
     tiles.push(`
       <div class="layer-b-tile ${cls}">
         <div class="layer-b-head">
           <span>FDA ClinTox</span>
           <span class="badge ${c.positive ? "badge-critical" : "badge-low"}">${statusLabel}</span>
         </div>
-        <div class="layer-b-val">p = ${Number(c.probability).toFixed(2)}</div>
+        <div class="layer-b-val">p = ${Number(c.probability).toFixed(2)}${ciStr}</div>
         <div class="layer-b-sub">
-          Thr ${Number(c.threshold).toFixed(2)} · AD: ${escapeHtml(c.ad_confidence_tier)} (sim=${Number(c.max_train_tanimoto).toFixed(2)}) · low positive prevalence (100/1,344, MCC=0.27); triage flag only
+          Thr ${Number(c.threshold).toFixed(2)} · AD: ${escapeHtml(c.ad_confidence_tier)} (sim=${Number(c.max_train_tanimoto).toFixed(2)}) · low prevalence (100/1,344, MCC=0.27); triage flag only
         </div>
       </div>
     `);
@@ -438,6 +449,87 @@ function renderLayerBSystemicToxicity() {
   el.innerHTML = tiles.length
     ? tiles.join("")
     : `<p class="muted-note">Layer B models not loaded in this bundle.</p>`;
+}
+
+function renderLayerCAdme() {
+  const ev = state.evaluation;
+  const el = document.getElementById("layer-c-panel");
+  if (!el) return;
+  const active = ev.compounds[state.selectedCompoundIdx] || ev.compounds[0];
+  const adme = active?.adme_properties || {};
+  const tiles = [];
+
+  const adBadgeClass = (tier) =>
+    tier === "high_confidence" ? "badge-low" : tier === "borderline_extrapolation" ? "badge-moderate" : "badge-critical";
+
+  if (adme.solubility_aqsoldb) {
+    const s = adme.solubility_aqsoldb;
+    tiles.push(`
+      <div class="layer-b-tile">
+        <div class="layer-b-head">
+          <span>Solubility (AqSolDB)</span>
+          <span class="badge ${s.category === "poor" ? "badge-moderate" : "badge-low"}">${escapeHtml(s.category)}</span>
+        </div>
+        <div class="layer-b-val">${Number(s.log_s).toFixed(2)} logS</div>
+        <div class="layer-b-sub">
+          90% PI [${Number(s.interval_90[0]).toFixed(2)}, ${Number(s.interval_90[1]).toFixed(2)}] · ${escapeHtml(s.model_type)}<br/>
+          <span class="badge ${adBadgeClass(s.ad_confidence_tier)}">${escapeHtml(s.ad_confidence_tier)}</span> sim=${Number(s.max_train_tanimoto).toFixed(2)}
+        </div>
+      </div>
+    `);
+  }
+  if (adme.caco2_wang) {
+    const c = adme.caco2_wang;
+    tiles.push(`
+      <div class="layer-b-tile">
+        <div class="layer-b-head">
+          <span>Caco-2 Perm.</span>
+          <span class="badge ${c.category === "low" ? "badge-moderate" : "badge-low"}">${escapeHtml(c.category)}</span>
+        </div>
+        <div class="layer-b-val">${Number(c.log_papp).toFixed(2)} logPapp</div>
+        <div class="layer-b-sub">
+          90% PI [${Number(c.interval_90[0]).toFixed(2)}, ${Number(c.interval_90[1]).toFixed(2)}] · ${escapeHtml(c.model_type)}<br/>
+          <span class="badge ${adBadgeClass(c.ad_confidence_tier)}">${escapeHtml(c.ad_confidence_tier)}</span> sim=${Number(c.max_train_tanimoto).toFixed(2)}
+        </div>
+      </div>
+    `);
+  }
+  if (adme.ppbr_az) {
+    const p = adme.ppbr_az;
+    tiles.push(`
+      <div class="layer-b-tile">
+        <div class="layer-b-head">
+          <span>PPB (Human)</span>
+          <span class="badge ${p.category === "very_high" ? "badge-moderate" : "badge-low"}">${escapeHtml(p.category.replace("_", " "))}</span>
+        </div>
+        <div class="layer-b-val">${Number(p.ppbr_percent).toFixed(1)}%</div>
+        <div class="layer-b-sub">
+          90% PI [${Number(p.interval_90[0]).toFixed(1)}, ${Number(p.interval_90[1]).toFixed(1)}] · fu,p≈${Number(p.derived_fup).toFixed(3)}<br/>
+          <span class="badge ${adBadgeClass(p.ad_confidence_tier)}">${escapeHtml(p.ad_confidence_tier)}</span> sim=${Number(p.max_train_tanimoto).toFixed(2)}
+        </div>
+      </div>
+    `);
+  }
+  if (adme.clearance_hepatocyte_az) {
+    const cl = adme.clearance_hepatocyte_az;
+    tiles.push(`
+      <div class="layer-b-tile">
+        <div class="layer-b-head">
+          <span>Hep. CLint</span>
+          <span class="badge ${cl.category === "high" ? "badge-moderate" : "badge-low"}">${escapeHtml(cl.category)}</span>
+        </div>
+        <div class="layer-b-val">${Number(cl.clint_uL_min_1e6cells).toFixed(1)} µL/min</div>
+        <div class="layer-b-sub">
+          90% PI [${Number(cl.interval_90_clint[0]).toFixed(1)}, ${Number(cl.interval_90_clint[1]).toFixed(1)}] · ${escapeHtml(cl.model_type)}<br/>
+          <span class="badge ${adBadgeClass(cl.ad_confidence_tier)}">${escapeHtml(cl.ad_confidence_tier)}</span> sim=${Number(cl.max_train_tanimoto).toFixed(2)}
+        </div>
+      </div>
+    `);
+  }
+
+  el.innerHTML = tiles.length
+    ? tiles.join("")
+    : `<p class="muted-note">Layer C quantitative ADME models not loaded in this bundle.</p>`;
 }
 
 function renderAdmeProfile() {
@@ -506,10 +598,13 @@ function renderHighlights() {
     }
   }
   for (const hit of ev.compound_hits.slice(0, 5)) {
+    const ciStr = Array.isArray(hit.prob_interval_90)
+      ? ` [${Number(hit.prob_interval_90[0]).toFixed(2)}–${Number(hit.prob_interval_90[1]).toFixed(2)}]`
+      : "";
     items.push(`
       <div class="highlight-chip">
         <strong>${escapeHtml(hit.compound)} → ${escapeHtml(hit.enzyme)} (${escapeHtml(hit.action)})</strong>
-        · score=${Number(hit.affinity_score).toFixed(2)} [${escapeHtml(hit.ad_confidence_tier)}]
+        · score=${Number(hit.affinity_score).toFixed(2)}${ciStr} [${escapeHtml(hit.ad_confidence_tier)}]
       </div>
     `);
   }
@@ -547,11 +642,15 @@ function renderViewMore() {
         const weakBadge = weak
           ? ` <span class="badge badge-moderate" title="${escapeHtml(weak.tip)}">${escapeHtml(weak.tag)}</span>`
           : "";
+        const ciStr = Array.isArray(p.prob_interval_90)
+          ? `[${Number(p.prob_interval_90[0]).toFixed(2)}–${Number(p.prob_interval_90[1]).toFixed(2)}]`
+          : "—";
         return `
           <tr>
             <td><strong>${escapeHtml(sym)}</strong>${weakBadge}</td>
             <td>${escapeHtml(p.model_type)}</td>
             <td><strong>${Number(p.probability).toFixed(3)}</strong></td>
+            <td class="tabular-num">${ciStr}</td>
             <td>${Number(p.threshold).toFixed(2)}</td>
             <td>${Number(p.max_train_tanimoto).toFixed(2)}</td>
             <td><span class="badge ${
@@ -571,7 +670,7 @@ function renderViewMore() {
         <h4>ChEMBL QSAR ${Object.keys(panel).length}-Target Panel (${escapeHtml(active.name)})</h4>
         <table class="qsar-table">
           <thead>
-            <tr><th>Target</th><th>Model</th><th>Prob</th><th>Thr</th><th>Max Sim</th><th>AD Tier</th><th>Call</th></tr>
+            <tr><th>Target</th><th>Model</th><th>Prob</th><th>90% CI</th><th>Thr</th><th>Max Sim</th><th>AD Tier</th><th>Call</th></tr>
           </thead>
           <tbody>${rows}</tbody>
         </table>
@@ -634,6 +733,7 @@ function renderViewMore() {
       <ul>
         <li><strong>Identical in Browser &amp; Python:</strong> ECFP4 2048-bit QSAR (33 calibrated classifiers + 34 quantitative pIC50 regressors across 35-target Bowes et al. safety panel), Layer B TDC models (Ames, LD50/GHS, ClinTox), 17 reactive SMARTS bioactivation alerts, 12 Phase I reaction rules, 6 Phase II pathways, IVIVE oral/IV dosing, physiological states, and <code>.ify</code> reproducibility.</li>
         <li><strong>Local Python CLI only:</strong> Chemprop <code>admet-ai</code> 41-endpoint TDC panel (falls back cleanly to Clark/Lipinski/Veber RDKit heuristics in browser, matching <code>--no-admet-ai</code>), RDKit C++ Brenk/PAINS/NIH <code>FilterCatalog</code>, and 3D <code>ETKDGv3+MMFF94</code> shape descriptors.</li>
+        <li><strong>Explicit Scope &amp; Niche:</strong> ADMETify specializes in <em>zero-upload, auditable multi-organ mixture DDI, Phase I/II bioactivation, IVIVE exposure, and calibrated per-prediction uncertainty (90% CI / AD tier)</em>. It is designed as an open-source second opinion — not a replacement for full enterprise suites (ADMET Predictor / ADMETlab) on proprietary 3D/PBPK endpoints (e.g., full human Vdss/t½, hERG kinetics, GlyR/GABA-A/tubulin off-targets).</li>
         <li><strong>Upcoming P2:</strong> Receptor-specific 3D AutoDock Vina docking via PoliScreen handoff (available via the <em>Run with VINA</em> button below).</li>
       </ul>
     </div>
@@ -888,6 +988,7 @@ function renderAll() {
     safeRun(renderOverviewHeaderAndWarnings);
     safeRun(renderOrganBarChart);
     safeRun(renderLayerBSystemicToxicity);
+    safeRun(renderLayerCAdme);
     safeRun(renderAdmeProfile);
     safeRun(renderHighlights);
     safeRun(renderViewMore);

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -14,8 +15,14 @@ from rdkit.Chem.Scaffolds import MurckoScaffold
 from sklearn.base import clone
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.compose import ColumnTransformer
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import (
+    GradientBoostingClassifier,
+    GradientBoostingRegressor,
+    RandomForestClassifier,
+    RandomForestRegressor,
+)
+from sklearn.linear_model import LogisticRegression, Ridge
+from sklearn.neural_network import MLPClassifier, MLPRegressor
 from sklearn.metrics import (
     average_precision_score,
     balanced_accuracy_score,
@@ -118,8 +125,8 @@ def murcko_scaffold_smiles(compound: StandardizedCompound) -> str:
     return scaffold if scaffold else compound.canonical_smiles
 
 
-def build_candidate_pipelines() -> dict[str, Pipeline]:
-    """Construct deterministic L2 Logistic Regression and Balanced Random Forest pipelines."""
+def build_candidate_pipelines(include_phase3: bool = False) -> dict[str, Pipeline]:
+    """Construct deterministic QSAR classifier pipelines (2 core, +2 Phase 3 families)."""
     n_fp = DEFAULT_MORGAN_BITS
     n_total = n_fp + len(DESCRIPTOR_KEYS)
     preprocessor = ColumnTransformer(
@@ -128,7 +135,7 @@ def build_candidate_pipelines() -> dict[str, Pipeline]:
             ("desc", StandardScaler(), slice(n_fp, n_total)),
         ]
     )
-    return {
+    pipelines: dict[str, Pipeline] = {
         "logistic_l2": Pipeline(
             [
                 ("prep", clone(preprocessor)),
@@ -160,12 +167,158 @@ def build_candidate_pipelines() -> dict[str, Pipeline]:
             ]
         ),
     }
+    if include_phase3:
+        pipelines["grad_boost"] = Pipeline(
+            [
+                ("prep", clone(preprocessor)),
+                (
+                    "clf",
+                    GradientBoostingClassifier(
+                        n_estimators=100,
+                        max_depth=3,
+                        learning_rate=0.08,
+                        subsample=0.8,
+                        max_features="sqrt",
+                        random_state=42,
+                    ),
+                ),
+            ]
+        )
+        pipelines["mlp_relu"] = Pipeline(
+            [
+                ("prep", clone(preprocessor)),
+                (
+                    "clf",
+                    MLPClassifier(
+                        hidden_layer_sizes=(64,),
+                        activation="relu",
+                        alpha=1.0,
+                        max_iter=150,
+                        early_stopping=True,
+                        n_iter_no_change=12,
+                        random_state=42,
+                    ),
+                ),
+            ]
+        )
+    return pipelines
+
+
+def build_regressor_pipelines(include_phase3: bool = True) -> dict[str, Pipeline]:
+    """Construct deterministic QSAR regressor pipelines (linear, RF, GBDT, MLP)."""
+    n_fp = DEFAULT_MORGAN_BITS
+    n_total = n_fp + len(DESCRIPTOR_KEYS)
+    preprocessor = ColumnTransformer(
+        transformers=[
+            ("fp", "passthrough", slice(0, n_fp)),
+            ("desc", StandardScaler(), slice(n_fp, n_total)),
+        ]
+    )
+    pipelines: dict[str, Pipeline] = {
+        "ridge": Pipeline(
+            [
+                ("prep", clone(preprocessor)),
+                ("reg", Ridge(alpha=15.0, random_state=42)),
+            ]
+        ),
+        "rf_regressor": Pipeline(
+            [
+                ("prep", clone(preprocessor)),
+                (
+                    "reg",
+                    RandomForestRegressor(
+                        n_estimators=120,
+                        max_depth=14,
+                        min_samples_leaf=3,
+                        max_features="sqrt",
+                        random_state=42,
+                        n_jobs=-1,
+                    ),
+                ),
+            ]
+        ),
+    }
+    if include_phase3:
+        pipelines["grad_boost_reg"] = Pipeline(
+            [
+                ("prep", clone(preprocessor)),
+                (
+                    "reg",
+                    GradientBoostingRegressor(
+                        n_estimators=100,
+                        max_depth=3,
+                        learning_rate=0.08,
+                        subsample=0.8,
+                        max_features="sqrt",
+                        random_state=42,
+                    ),
+                ),
+            ]
+        )
+        pipelines["mlp_reg"] = Pipeline(
+            [
+                ("prep", clone(preprocessor)),
+                (
+                    "reg",
+                    MLPRegressor(
+                        hidden_layer_sizes=(64,),
+                        activation="relu",
+                        alpha=2.0,
+                        max_iter=200,
+                        early_stopping=True,
+                        n_iter_no_change=12,
+                        random_state=42,
+                    ),
+                ),
+            ]
+        )
+    return pipelines
 
 
 def build_calibrated_pipeline(model_name: str, cv_folds: int = 3) -> CalibratedClassifierCV:
     """Wrap a candidate pipeline in Platt sigmoid probability calibration."""
-    base_pipe = build_candidate_pipelines()[model_name]
+    base_pipe = build_candidate_pipelines(include_phase3=True)[model_name]
     return CalibratedClassifierCV(estimator=base_pipe, method="sigmoid", cv=cv_folds)
+
+
+def compute_classifier_uncertainty(
+    fold_probs: Sequence[float],
+    ad_tier: str,
+    target_ece: float = 0.10,
+) -> dict[str, Any]:
+    """Compute calibrated per-prediction uncertainty interval from Platt fold dispersion & ECE."""
+    arr = np.asarray(fold_probs, dtype=np.float64)
+    p_mean = float(np.mean(arr)) if arr.size else 0.5
+    p_std = float(np.std(arr, ddof=0)) if arr.size > 1 else 0.0
+    scale = 1.0 if ad_tier == "high_confidence" else (1.35 if ad_tier == "borderline_extrapolation" else 1.80)
+    half_w = math.sqrt((1.645 * p_std) ** 2 + (0.5 * max(0.0, float(target_ece))) ** 2) * scale
+    lo = max(0.0, p_mean - half_w)
+    hi = min(1.0, p_mean + half_w)
+    if half_w <= 0.12 and ad_tier == "high_confidence":
+        tier = "low"
+    elif half_w <= 0.22 and ad_tier != "out_of_domain":
+        tier = "moderate"
+    else:
+        tier = "high"
+    return {
+        "prob_std": round(p_std, 4),
+        "prob_interval_90": [round(lo, 4), round(hi, 4)],
+        "uncertainty_tier": tier,
+    }
+
+
+def compute_regression_interval(
+    pred: float,
+    residual_q90: float,
+    ad_tier: str = "high_confidence",
+) -> dict[str, Any]:
+    """Compute AD-scaled 90% prediction interval around a regression point estimate."""
+    scale = 1.0 if ad_tier == "high_confidence" else (1.35 if ad_tier == "borderline_extrapolation" else 1.80)
+    half_w = max(0.0, float(residual_q90)) * scale
+    return {
+        "interval_90": [round(float(pred) - half_w, 4), round(float(pred) + half_w, 4)],
+        "half_width_90": round(half_w, 4),
+    }
 
 
 def select_optimal_threshold(
@@ -405,7 +558,7 @@ def bootstrap_regression_metrics_ci(
 
 
 def _build_nested_calibrated_pipeline(model_name: str, cv_folds: int = 3, n_jobs: int = 1) -> CalibratedClassifierCV:
-    base_pipe = build_candidate_pipelines()[model_name]
+    base_pipe = build_candidate_pipelines(include_phase3=True)[model_name]
     if model_name == "random_forest" and n_jobs != 1:
         base_pipe.named_steps["clf"].set_params(n_jobs=n_jobs)
     return CalibratedClassifierCV(estimator=base_pipe, method="sigmoid", cv=cv_folds)
@@ -418,7 +571,9 @@ def nested_scaffold_cv_evaluate(
     *,
     outer_splits: int = 5,
     inner_splits: int = 3,
+    candidate_names: Sequence[str] = ("logistic_l2", "random_forest"),
     rf_advantage_margin: float = 0.0,
+    complex_model_margin: float = 0.0,
     n_jobs: int = 1,
     n_bootstrap: int = 1000,
     threshold: float = DEFAULT_QSAR_THRESHOLD,
@@ -436,12 +591,14 @@ def nested_scaffold_cv_evaluate(
 
     groups = np.asarray(scaffolds)
     outer_gkf = GroupKFold(n_splits=k_outer)
-    candidate_names = ("logistic_l2", "random_forest")
+    cand_tuple = tuple(candidate_names)
+    eff_margin = float(max(rf_advantage_margin, complex_model_margin))
 
     oof_probs = np.full((len(y),), np.nan, dtype=np.float64)
     oof_preds = np.full((len(y),), -1, dtype=np.int32)
     oof_preds_fixed = np.full((len(y),), -1, dtype=np.int32)
     outer_fold_selections: list[dict[str, Any]] = []
+    all_cands_pool = build_candidate_pipelines(include_phase3=True)
 
     for fold_idx, (tr_idx, te_idx) in enumerate(outer_gkf.split(X, y, groups=groups)):
         X_tr, y_tr, g_tr = X[tr_idx], y[tr_idx], groups[tr_idx]
@@ -457,7 +614,7 @@ def nested_scaffold_cv_evaluate(
 
         if k_inner >= 2 and min_class >= 4:
             inner_gkf = GroupKFold(n_splits=k_inner)
-            for model_name in candidate_names:
+            for model_name in cand_tuple:
                 inner_oof = np.full((len(y_tr),), np.nan, dtype=np.float64)
                 for itr, iva in inner_gkf.split(X_tr, y_tr, groups=g_tr):
                     y_itr = y_tr[itr]
@@ -467,7 +624,7 @@ def nested_scaffold_cv_evaluate(
                     clf_in = (
                         _build_nested_calibrated_pipeline(model_name, cv_folds=min(3, imin), n_jobs=n_jobs)
                         if imin >= 3
-                        else clone(build_candidate_pipelines()[model_name])
+                        else clone(all_cands_pool[model_name])
                     )
                     clf_in.fit(X_tr[itr], y_itr)
                     inner_oof[iva] = clf_in.predict_proba(X_tr[iva])[:, 1]
@@ -484,28 +641,35 @@ def nested_scaffold_cv_evaluate(
                     "inner_threshold": round(float(in_thr), 3),
                 }
 
-            log_auc = inner_scores["logistic_l2"]["inner_roc_auc"]
-            rf_auc = inner_scores["random_forest"]["inner_roc_auc"]
-            if rf_auc >= log_auc + rf_advantage_margin and (
-                rf_advantage_margin > 0.0
-                or rf_auc > log_auc
-                or (
-                    rf_auc == log_auc
-                    and inner_scores["random_forest"]["inner_brier"] < inner_scores["logistic_l2"]["inner_brier"]
+            # Baseline-first selection: non-linear families must beat logistic_l2 by eff_margin if present.
+            if "logistic_l2" in inner_scores and eff_margin > 0.0:
+                base_auc = inner_scores["logistic_l2"]["inner_roc_auc"]
+                best_other = max(
+                    (m for m in cand_tuple if m != "logistic_l2"),
+                    key=lambda m: (inner_scores[m]["inner_roc_auc"], -inner_scores[m]["inner_brier"], m),
+                    default="logistic_l2",
                 )
-            ):
-                selected_model = "random_forest"
+                if (
+                    best_other != "logistic_l2"
+                    and inner_scores[best_other]["inner_roc_auc"] >= base_auc + eff_margin
+                ):
+                    selected_model = best_other
+                else:
+                    selected_model = "logistic_l2"
             else:
-                selected_model = "logistic_l2"
+                selected_model = max(
+                    cand_tuple,
+                    key=lambda m: (inner_scores[m]["inner_roc_auc"], -inner_scores[m]["inner_brier"], m),
+                )
             selected_thr = float(inner_scores[selected_model]["inner_threshold"])
         else:
-            selected_model = "logistic_l2"
+            selected_model = cand_tuple[0]
             selected_thr = float(threshold)
 
         outer_clf = (
             _build_nested_calibrated_pipeline(selected_model, cv_folds=min(3, min_class), n_jobs=n_jobs)
             if min_class >= 3
-            else clone(build_candidate_pipelines()[selected_model])
+            else clone(all_cands_pool[selected_model])
         )
         outer_clf.fit(X_tr, y_tr)
         val_probs = outer_clf.predict_proba(X_te)[:, 1]
@@ -722,7 +886,14 @@ class QsarModelRegistry:
             return None
 
         X_query = featurize_compound(compound).reshape(1, -1)
-        prob = float(entry["pipeline"].predict_proba(X_query)[0, 1])
+        pipe = entry["pipeline"]
+        cal_clfs = getattr(pipe, "calibrated_classifiers_", None)
+        if cal_clfs:
+            fold_probs = [float(cc.predict_proba(X_query)[0, 1]) for cc in cal_clfs]
+            prob = float(np.mean(fold_probs))
+        else:
+            prob = float(pipe.predict_proba(X_query)[0, 1])
+            fold_probs = [prob]
 
         train_fps = self._get_decoded_train_fps(enzyme_symbol)
         if train_fps:
@@ -738,18 +909,22 @@ class QsarModelRegistry:
         )
 
         cv_metrics = entry.get("scaffold_cv_metrics", {})
+        target_ece = float(cv_metrics.get("ece", 0.10))
         ad_tier = classify_ad_confidence(max_sim, in_descriptor_box, ad_tanimoto=ad_tanimoto)
         ad_weight = ad_confidence_weight(max_sim, in_descriptor_box, ad_tanimoto=ad_tanimoto)
+        unc = compute_classifier_uncertainty(fold_probs, ad_tier, target_ece=target_ece)
         return {
             "probability": round(prob, 4),
             "threshold": round(float(entry.get("threshold", DEFAULT_QSAR_THRESHOLD)), 4),
             "model_type": entry["model_type"],
             "scaffold_cv_roc_auc": float(cv_metrics.get("roc_auc", 0.0)),
+            "scaffold_cv_ece": round(target_ece, 4),
             "max_train_tanimoto": round(max_sim, 4),
             "in_descriptor_box": in_descriptor_box,
             "in_model_domain": (max_sim >= ad_tanimoto) and in_descriptor_box,
             "ad_confidence_tier": ad_tier,
             "ad_confidence_weight": ad_weight,
+            **unc,
         }
 
     def save(self, path: Path | str | None = None) -> Path:
@@ -817,12 +992,19 @@ class QsarPic50Registry:
         pic50_clamped = max(2.0, min(11.0, pic50))
         ic50_uM = float(10.0 ** (6.0 - pic50_clamped))
         cv = entry.get("scaffold_cv_metrics", {})
+        rmse = float(cv.get("rmse", 0.75))
+        q90 = float(entry.get("oof_residual_q90") or (1.645 * rmse))
+        iv = compute_regression_interval(pic50_clamped, q90, ad_tier="high_confidence")
+        p_lo = max(2.0, min(11.0, iv["interval_90"][0]))
+        p_hi = max(2.0, min(11.0, iv["interval_90"][1]))
         return {
             "pic50": round(pic50_clamped, 4),
             "ic50_uM": round(ic50_uM, 4),
+            "pic50_interval_90": [round(p_lo, 4), round(p_hi, 4)],
+            "ic50_interval_90_uM": [round(float(10.0 ** (6.0 - p_hi)), 4), round(float(10.0 ** (6.0 - p_lo)), 4)],
             "model_type": entry["model_type"],
             "scaffold_cv_r2": float(cv.get("r2", 0.0)),
-            "scaffold_cv_rmse": float(cv.get("rmse", 0.0)),
+            "scaffold_cv_rmse": rmse,
         }
 
     @classmethod

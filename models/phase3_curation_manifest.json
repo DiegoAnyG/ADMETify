@@ -1,0 +1,191 @@
+{
+  "curation_date": "2026-12-21",
+  "zero_leakage_enforced": true,
+  "forbidden_smiles_count": 138,
+  "forbidden_sources": [
+    "benchmarks/clinical_controls.json",
+    "benchmarks/chembl_inactives.json",
+    "benchmarks/clinical_combinations_panel.json",
+    "benchmarks/external_fda_ddi.json"
+  ],
+  "harmonized_cyp_targets": {
+    "CYP1A2": {
+      "source_chembl_n": 1059,
+      "source_pubchem_veith_n": 12461,
+      "n_overlap_agree": 12,
+      "n_source_conflicts_purged": 1,
+      "n_pubchem_unique_added": 12448,
+      "n_pubchem_forbidden_purged": 24,
+      "n_pubchem_invalid_or_ood": 68,
+      "n_merged_total_before_cap": 13506,
+      "n_capped_actives": 1500,
+      "n_capped_inactives": 1500,
+      "n_unique_scaffolds": 2958,
+      "cache_file": "/tmp/admetify_phase3_harmonized/CYP1A2_harmonized.json"
+    },
+    "CYP2C19": {
+      "source_chembl_n": 775,
+      "source_pubchem_veith_n": 12536,
+      "n_overlap_agree": 8,
+      "n_source_conflicts_purged": 3,
+      "n_pubchem_unique_added": 12525,
+      "n_pubchem_forbidden_purged": 28,
+      "n_pubchem_invalid_or_ood": 64,
+      "n_merged_total_before_cap": 13297,
+      "n_capped_actives": 1500,
+      "n_capped_inactives": 1500,
+      "n_unique_scaffolds": 2911,
+      "cache_file": "/tmp/admetify_phase3_harmonized/CYP2C19_harmonized.json"
+    },
+    "CYP2C9": {
+      "source_chembl_n": 1013,
+      "source_pubchem_veith_n": 11951,
+      "n_overlap_agree": 6,
+      "n_source_conflicts_purged": 2,
+      "n_pubchem_unique_added": 11943,
+      "n_pubchem_forbidden_purged": 30,
+      "n_pubchem_invalid_or_ood": 73,
+      "n_merged_total_before_cap": 12954,
+      "n_capped_actives": 1500,
+      "n_capped_inactives": 1500,
+      "n_unique_scaffolds": 2941,
+      "cache_file": "/tmp/admetify_phase3_harmonized/CYP2C9_harmonized.json"
+    },
+    "CYP2D6": {
+      "source_chembl_n": 1082,
+      "source_pubchem_veith_n": 12995,
+      "n_overlap_agree": 16,
+      "n_source_conflicts_purged": 1,
+      "n_pubchem_unique_added": 12978,
+      "n_pubchem_forbidden_purged": 29,
+      "n_pubchem_invalid_or_ood": 68,
+      "n_merged_total_before_cap": 14059,
+      "n_capped_actives": 1500,
+      "n_capped_inactives": 1500,
+      "n_unique_scaffolds": 2943,
+      "cache_file": "/tmp/admetify_phase3_harmonized/CYP2D6_harmonized.json"
+    },
+    "CYP3A4": {
+      "source_chembl_n": 1021,
+      "source_pubchem_veith_n": 12198,
+      "n_overlap_agree": 6,
+      "n_source_conflicts_purged": 2,
+      "n_pubchem_unique_added": 12190,
+      "n_pubchem_forbidden_purged": 28,
+      "n_pubchem_invalid_or_ood": 72,
+      "n_merged_total_before_cap": 13209,
+      "n_capped_actives": 1500,
+      "n_capped_inactives": 1500,
+      "n_unique_scaffolds": 2902,
+      "cache_file": "/tmp/admetify_phase3_harmonized/CYP3A4_harmonized.json"
+    }
+  },
+  "detruncated_recent_chembl": {
+    "DAT": {
+      "target_chembl_id": "CHEMBL238",
+      "raw_recent_actives": 994,
+      "raw_recent_inactives": 132,
+      "valid_recent_actives": 992,
+      "valid_recent_inactives": 131,
+      "active_year_range": [
+        2015,
+        2025
+      ],
+      "inactive_year_range": [
+        2015,
+        2025
+      ],
+      "cache_file": "/tmp/admetify_phase3_harmonized/DAT_chembl_recent2015.json"
+    },
+    "5-HT2A": {
+      "target_chembl_id": "CHEMBL224",
+      "raw_recent_actives": 1000,
+      "raw_recent_inactives": 269,
+      "valid_recent_actives": 993,
+      "valid_recent_inactives": 269,
+      "active_year_range": [
+        2015,
+        2021
+      ],
+      "inactive_year_range": [
+        2015,
+        2025
+      ],
+      "cache_file": "/tmp/admetify_phase3_harmonized/5-HT2A_chembl_recent2015.json"
+    },
+    "hERG": {
+      "target_chembl_id": "CHEMBL240",
+      "raw_recent_actives": 1000,
+      "raw_recent_inactives": 1000,
+      "valid_recent_actives": 987,
+      "valid_recent_inactives": 999,
+      "active_year_range": [
+        2015,
+        2024
+      ],
+      "inactive_year_range": [
+        2015,
+        2018
+      ],
+      "cache_file": "/tmp/admetify_phase3_harmonized/hERG_chembl_recent2015.json"
+    },
+    "MAO-A": {
+      "target_chembl_id": "CHEMBL1951",
+      "raw_recent_actives": 657,
+      "raw_recent_inactives": 1000,
+      "valid_recent_actives": 656,
+      "valid_recent_inactives": 983,
+      "active_year_range": [
+        2015,
+        2025
+      ],
+      "inactive_year_range": [
+        2015,
+        2024
+      ],
+      "cache_file": "/tmp/admetify_phase3_harmonized/MAO-A_chembl_recent2015.json"
+    }
+  },
+  "sparse_target_audit": {
+    "UGT1A1": {
+      "chembl_id": "CHEMBL1287617",
+      "status": "rule_based_only",
+      "usable_ic50_ki_ec50": 67,
+      "excluded_non_inhibition_assays": [
+        "ChEMBL turnover assays (pmol/min/mg protein, Drug metabolism, Km, Vmax)",
+        "PubChem ToxCast AID 2283538 (LTEA_HepaRG_UGT1A1 mRNA induction/suppression, not catalytic inhibition)",
+        "Genome-wide siRNA/RNAi screens"
+      ]
+    },
+    "CYP2E1": {
+      "chembl_id": "CHEMBL5281",
+      "status": "sparse_caution",
+      "usable_exact_and_censored_n": 150,
+      "excluded_non_inhibition_assays": [
+        "ChEMBL unquantified records missing standard_relation/standard_units (~426/500 sampled)",
+        "PubChem ToxCast AID 2283485 (LTEA_HepaRG_CYP2E1 mRNA expression, not catalytic inhibition)",
+        "Genome-wide siRNA/RNAi screens"
+      ]
+    },
+    "MRP2": {
+      "chembl_id": "CHEMBL5748",
+      "status": "reg_only_weak",
+      "usable_ic50_ki_n": 583,
+      "censored_fraction": 0.897,
+      "excluded_non_inhibition_assays": [
+        "ChEMBL single-concentration % Activity/Inhibition assays",
+        "PubChem ToxCast AID 2283464 (LTEA_HepaRG_ABCC2 mRNA expression)"
+      ]
+    },
+    "BSEP": {
+      "chembl_id": "CHEMBL6020",
+      "status": "cls_strong_reg_weak",
+      "usable_cls_n": 495,
+      "usable_reg_n": 902,
+      "censored_fraction": 0.681,
+      "excluded_non_inhibition_assays": [
+        "PubChem ToxCast AID 2283463 (LTEA_HepaRG_ABCB11 mRNA expression)"
+      ]
+    }
+  }
+}
