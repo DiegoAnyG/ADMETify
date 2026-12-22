@@ -1733,7 +1733,800 @@
     }
   },
   "portal_exports": {
-    "status": "pending_online_upload",
-    "note": "Batch inputs exported to benchmarks/blind_portal_inputs/ for SwissADME, ADMETlab 3.0, and ProTox-3.0."
+    "status": "executed_live",
+    "portals": {
+      "swissadme": {
+        "n_rows": 60,
+        "per_target": {
+          "CYP1A2": {
+            "n": 10,
+            "n_pos": 5,
+            "n_neg": 5,
+            "threshold": 0.5,
+            "roc_auc": 0.8,
+            "pr_auc": 0.8,
+            "mcc": 0.6547,
+            "sensitivity": 0.6,
+            "specificity": 1.0,
+            "brier_score": 0.2,
+            "ece": 0.2,
+            "roc_auc_ci95": [
+              0.6,
+              1.0
+            ],
+            "pr_auc_ci95": [
+              0.6,
+              1.0
+            ],
+            "mcc_ci95": [
+              0.3333,
+              1.0
+            ],
+            "sensitivity_ci95": [
+              0.2,
+              1.0
+            ],
+            "specificity_ci95": [
+              1.0,
+              1.0
+            ],
+            "brier_score_ci95": [
+              0.0,
+              0.4
+            ],
+            "ece_ci95": [
+              0.0,
+              0.4
+            ],
+            "accuracy": 0.8,
+            "f1": 0.75
+          },
+          "CYP2C19": {
+            "n": 10,
+            "n_pos": 5,
+            "n_neg": 5,
+            "threshold": 0.5,
+            "roc_auc": 0.7,
+            "pr_auc": 0.6333,
+            "mcc": 0.4082,
+            "sensitivity": 0.8,
+            "specificity": 0.6,
+            "brier_score": 0.3,
+            "ece": 0.3,
+            "roc_auc_ci95": [
+              0.4,
+              0.9
+            ],
+            "pr_auc_ci95": [
+              0.4571,
+              0.9
+            ],
+            "mcc_ci95": [
+              -0.2182,
+              0.8165
+            ],
+            "sensitivity_ci95": [
+              0.4,
+              1.0
+            ],
+            "specificity_ci95": [
+              0.2,
+              1.0
+            ],
+            "brier_score_ci95": [
+              0.1,
+              0.6
+            ],
+            "ece_ci95": [
+              0.1,
+              0.6
+            ],
+            "accuracy": 0.7,
+            "f1": 0.7273
+          },
+          "CYP2C9": {
+            "n": 10,
+            "n_pos": 5,
+            "n_neg": 5,
+            "threshold": 0.5,
+            "roc_auc": 0.5,
+            "pr_auc": 0.5,
+            "mcc": 0.0,
+            "sensitivity": 0.4,
+            "specificity": 0.6,
+            "brier_score": 0.5,
+            "ece": 0.5,
+            "roc_auc_ci95": [
+              0.2,
+              0.8
+            ],
+            "pr_auc_ci95": [
+              0.4333,
+              0.8
+            ],
+            "mcc_ci95": [
+              -0.6547,
+              0.6547
+            ],
+            "sensitivity_ci95": [
+              0.0,
+              0.8
+            ],
+            "specificity_ci95": [
+              0.2,
+              1.0
+            ],
+            "brier_score_ci95": [
+              0.2,
+              0.8
+            ],
+            "ece_ci95": [
+              0.2,
+              0.8
+            ],
+            "accuracy": 0.5,
+            "f1": 0.4444
+          },
+          "CYP2D6": {
+            "n": 10,
+            "n_pos": 5,
+            "n_neg": 5,
+            "threshold": 0.5,
+            "roc_auc": 0.4,
+            "pr_auc": 0.4571,
+            "mcc": -0.2182,
+            "sensitivity": 0.6,
+            "specificity": 0.2,
+            "brier_score": 0.6,
+            "ece": 0.6,
+            "roc_auc_ci95": [
+              0.1,
+              0.7
+            ],
+            "pr_auc_ci95": [
+              0.4143,
+              0.625
+            ],
+            "mcc_ci95": [
+              -0.8165,
+              0.4082
+            ],
+            "sensitivity_ci95": [
+              0.2,
+              1.0
+            ],
+            "specificity_ci95": [
+              0.0,
+              0.6
+            ],
+            "brier_score_ci95": [
+              0.3,
+              0.9
+            ],
+            "ece_ci95": [
+              0.3,
+              0.9
+            ],
+            "accuracy": 0.4,
+            "f1": 0.5
+          },
+          "CYP3A4": {
+            "n": 10,
+            "n_pos": 5,
+            "n_neg": 5,
+            "threshold": 0.5,
+            "roc_auc": 0.4,
+            "pr_auc": 0.4571,
+            "mcc": -0.2182,
+            "sensitivity": 0.6,
+            "specificity": 0.2,
+            "brier_score": 0.6,
+            "ece": 0.6,
+            "roc_auc_ci95": [
+              0.1,
+              0.7
+            ],
+            "pr_auc_ci95": [
+              0.4143,
+              0.625
+            ],
+            "mcc_ci95": [
+              -0.8165,
+              0.4082
+            ],
+            "sensitivity_ci95": [
+              0.2,
+              1.0
+            ],
+            "specificity_ci95": [
+              0.0,
+              0.6
+            ],
+            "brier_score_ci95": [
+              0.3,
+              0.9
+            ],
+            "ece_ci95": [
+              0.3,
+              0.9
+            ],
+            "accuracy": 0.4,
+            "f1": 0.5
+          }
+        }
+      },
+      "admetlab3": {
+        "n_rows": 60,
+        "per_target": {
+          "CYP1A2": {
+            "n": 10,
+            "n_pos": 5,
+            "n_neg": 5,
+            "threshold": 0.5,
+            "roc_auc": 0.8,
+            "pr_auc": 0.8583,
+            "mcc": 0.5,
+            "sensitivity": 0.4,
+            "specificity": 1.0,
+            "brier_score": 0.2535,
+            "ece": 0.2726,
+            "roc_auc_ci95": [
+              0.44,
+              1.0
+            ],
+            "pr_auc_ci95": [
+              0.65,
+              1.0
+            ],
+            "mcc_ci95": [
+              0.0,
+              0.8165
+            ],
+            "sensitivity_ci95": [
+              0.0,
+              0.8
+            ],
+            "specificity_ci95": [
+              1.0,
+              1.0
+            ],
+            "brier_score_ci95": [
+              0.055,
+              0.452
+            ],
+            "ece_ci95": [
+              0.085,
+              0.4686
+            ],
+            "accuracy": 0.7,
+            "f1": 0.5714
+          },
+          "CYP2C19": {
+            "n": 10,
+            "n_pos": 5,
+            "n_neg": 5,
+            "threshold": 0.5,
+            "roc_auc": 0.88,
+            "pr_auc": 0.9029,
+            "mcc": 0.4082,
+            "sensitivity": 0.6,
+            "specificity": 0.8,
+            "brier_score": 0.2037,
+            "ece": 0.2023,
+            "roc_auc_ci95": [
+              0.6,
+              1.0
+            ],
+            "pr_auc_ci95": [
+              0.7222,
+              1.0
+            ],
+            "mcc_ci95": [
+              -0.2182,
+              0.8211
+            ],
+            "sensitivity_ci95": [
+              0.2,
+              1.0
+            ],
+            "specificity_ci95": [
+              0.4,
+              1.0
+            ],
+            "brier_score_ci95": [
+              0.0406,
+              0.3923
+            ],
+            "ece_ci95": [
+              0.0357,
+              0.4682
+            ],
+            "accuracy": 0.7,
+            "f1": 0.6667
+          },
+          "CYP2C9": {
+            "n": 10,
+            "n_pos": 5,
+            "n_neg": 5,
+            "threshold": 0.5,
+            "roc_auc": 0.88,
+            "pr_auc": 0.8767,
+            "mcc": 0.4082,
+            "sensitivity": 0.6,
+            "specificity": 0.8,
+            "brier_score": 0.2605,
+            "ece": 0.3082,
+            "roc_auc_ci95": [
+              0.52,
+              1.0
+            ],
+            "pr_auc_ci95": [
+              0.6361,
+              1.0
+            ],
+            "mcc_ci95": [
+              -0.2182,
+              0.8165
+            ],
+            "sensitivity_ci95": [
+              0.2,
+              1.0
+            ],
+            "specificity_ci95": [
+              0.4,
+              1.0
+            ],
+            "brier_score_ci95": [
+              0.0656,
+              0.506
+            ],
+            "ece_ci95": [
+              0.1023,
+              0.5662
+            ],
+            "accuracy": 0.7,
+            "f1": 0.6667
+          },
+          "CYP2D6": {
+            "n": 10,
+            "n_pos": 5,
+            "n_neg": 5,
+            "threshold": 0.5,
+            "roc_auc": 0.16,
+            "pr_auc": 0.3924,
+            "mcc": -0.3333,
+            "sensitivity": 0.0,
+            "specificity": 0.8,
+            "brier_score": 0.5947,
+            "ece": 0.5935,
+            "roc_auc_ci95": [
+              0.0,
+              0.48
+            ],
+            "pr_auc_ci95": [
+              0.3655,
+              0.5763
+            ],
+            "mcc_ci95": [
+              -0.6547,
+              0.0
+            ],
+            "sensitivity_ci95": [
+              0.0,
+              0.0
+            ],
+            "specificity_ci95": [
+              0.4,
+              1.0
+            ],
+            "brier_score_ci95": [
+              0.5,
+              0.7837
+            ],
+            "ece_ci95": [
+              0.489,
+              0.7916
+            ],
+            "accuracy": 0.4,
+            "f1": 0.0
+          },
+          "CYP3A4": {
+            "n": 10,
+            "n_pos": 5,
+            "n_neg": 5,
+            "threshold": 0.5,
+            "roc_auc": 0.76,
+            "pr_auc": 0.8393,
+            "mcc": 0.2,
+            "sensitivity": 0.6,
+            "specificity": 0.6,
+            "brier_score": 0.2152,
+            "ece": 0.2823,
+            "roc_auc_ci95": [
+              0.399,
+              1.0
+            ],
+            "pr_auc_ci95": [
+              0.6457,
+              1.0
+            ],
+            "mcc_ci95": [
+              -0.4082,
+              0.8165
+            ],
+            "sensitivity_ci95": [
+              0.2,
+              1.0
+            ],
+            "specificity_ci95": [
+              0.2,
+              1.0
+            ],
+            "brier_score_ci95": [
+              0.0371,
+              0.3965
+            ],
+            "ece_ci95": [
+              0.0954,
+              0.5024
+            ],
+            "accuracy": 0.6,
+            "f1": 0.6
+          },
+          "hERG": {
+            "n": 10,
+            "n_pos": 5,
+            "n_neg": 5,
+            "threshold": 0.5,
+            "roc_auc": 0.96,
+            "pr_auc": 0.9667,
+            "mcc": 0.8165,
+            "sensitivity": 0.8,
+            "specificity": 1.0,
+            "brier_score": 0.0946,
+            "ece": 0.1794,
+            "roc_auc_ci95": [
+              0.76,
+              1.0
+            ],
+            "pr_auc_ci95": [
+              0.85,
+              1.0
+            ],
+            "mcc_ci95": [
+              0.5,
+              1.0
+            ],
+            "sensitivity_ci95": [
+              0.4,
+              1.0
+            ],
+            "specificity_ci95": [
+              1.0,
+              1.0
+            ],
+            "brier_score_ci95": [
+              0.0402,
+              0.1595
+            ],
+            "ece_ci95": [
+              0.1227,
+              0.313
+            ],
+            "accuracy": 0.9,
+            "f1": 0.8889
+          }
+        }
+      }
+    },
+    "matched_portal_60": {
+      "cyp5_matched_4platform": {
+        "n_pairs": 50,
+        "admetify": {
+          "n": 50,
+          "n_pos": 25,
+          "n_neg": 25,
+          "threshold": 0.5,
+          "roc_auc": 0.7088,
+          "pr_auc": 0.5514,
+          "mcc": 0.1782,
+          "sensitivity": 0.36,
+          "specificity": 0.8,
+          "brier_score": 0.228,
+          "ece": 0.1586,
+          "roc_auc_ci95": [
+            0.5647,
+            0.8416
+          ],
+          "pr_auc_ci95": [
+            0.4833,
+            0.6677
+          ],
+          "mcc_ci95": [
+            -0.0892,
+            0.4454
+          ],
+          "sensitivity_ci95": [
+            0.16,
+            0.56
+          ],
+          "specificity_ci95": [
+            0.64,
+            0.96
+          ],
+          "brier_score_ci95": [
+            0.3,
+            0.54
+          ],
+          "ece_ci95": [
+            0.3,
+            0.54
+          ],
+          "accuracy": 0.58,
+          "f1": 0.4615
+        },
+        "admet_ai": {
+          "n": 50,
+          "n_pos": 25,
+          "n_neg": 25,
+          "threshold": 0.5,
+          "roc_auc": 0.6448,
+          "pr_auc": 0.6497,
+          "mcc": 0.1309,
+          "sensitivity": 0.36,
+          "specificity": 0.76,
+          "brier_score": 0.3023,
+          "ece": 0.2847,
+          "roc_auc_ci95": [
+            0.4736,
+            0.7968
+          ],
+          "pr_auc_ci95": [
+            0.5209,
+            0.8065
+          ],
+          "mcc_ci95": [
+            -0.1453,
+            0.4002
+          ],
+          "sensitivity_ci95": [
+            0.2,
+            0.56
+          ],
+          "specificity_ci95": [
+            0.6,
+            0.92
+          ],
+          "brier_score_ci95": [
+            0.225,
+            0.3895
+          ],
+          "ece_ci95": [
+            0.2175,
+            0.4172
+          ],
+          "accuracy": 0.56,
+          "f1": 0.45
+        },
+        "admetlab3": {
+          "n": 50,
+          "n_pos": 25,
+          "n_neg": 25,
+          "threshold": 0.5,
+          "roc_auc": 0.6832,
+          "pr_auc": 0.7529,
+          "mcc": 0.2572,
+          "sensitivity": 0.44,
+          "specificity": 0.8,
+          "brier_score": 0.3055,
+          "ece": 0.3218,
+          "roc_auc_ci95": [
+            0.5216,
+            0.8289
+          ],
+          "pr_auc_ci95": [
+            0.6265,
+            0.874
+          ],
+          "mcc_ci95": [
+            0.0,
+            0.5145
+          ],
+          "sensitivity_ci95": [
+            0.24,
+            0.64
+          ],
+          "specificity_ci95": [
+            0.64,
+            0.96
+          ],
+          "brier_score_ci95": [
+            0.2043,
+            0.4059
+          ],
+          "ece_ci95": [
+            0.2206,
+            0.4325
+          ],
+          "accuracy": 0.62,
+          "f1": 0.5366
+        },
+        "swissadme": {
+          "n": 50,
+          "n_pos": 25,
+          "n_neg": 25,
+          "threshold": 0.5,
+          "roc_auc": 0.56,
+          "pr_auc": 0.5333,
+          "mcc": 0.1204,
+          "sensitivity": 0.6,
+          "specificity": 0.52,
+          "brier_score": 0.44,
+          "ece": 0.44,
+          "roc_auc_ci95": [
+            0.42,
+            0.7
+          ],
+          "pr_auc_ci95": [
+            0.4673,
+            0.6417
+          ],
+          "mcc_ci95": [
+            -0.1601,
+            0.4029
+          ],
+          "sensitivity_ci95": [
+            0.4,
+            0.8
+          ],
+          "specificity_ci95": [
+            0.32,
+            0.72
+          ],
+          "brier_score_ci95": [
+            0.3,
+            0.58
+          ],
+          "ece_ci95": [
+            0.3,
+            0.58
+          ],
+          "accuracy": 0.56,
+          "f1": 0.5769
+        }
+      },
+      "all6_matched_3platform": {
+        "n_pairs": 60,
+        "admetify": {
+          "n": 60,
+          "n_pos": 30,
+          "n_neg": 30,
+          "threshold": 0.5,
+          "roc_auc": 0.7189,
+          "pr_auc": 0.5429,
+          "mcc": 0.1576,
+          "sensitivity": 0.3,
+          "specificity": 0.8333,
+          "brier_score": 0.2299,
+          "ece": 0.1631,
+          "roc_auc_ci95": [
+            0.5844,
+            0.8401
+          ],
+          "pr_auc_ci95": [
+            0.4857,
+            0.6449
+          ],
+          "mcc_ci95": [
+            -0.0981,
+            0.3944
+          ],
+          "sensitivity_ci95": [
+            0.1333,
+            0.4667
+          ],
+          "specificity_ci95": [
+            0.7,
+            0.9333
+          ],
+          "brier_score_ci95": [
+            0.3167,
+            0.5333
+          ],
+          "ece_ci95": [
+            0.3167,
+            0.5333
+          ],
+          "accuracy": 0.5667,
+          "f1": 0.4091
+        },
+        "admet_ai": {
+          "n": 60,
+          "n_pos": 30,
+          "n_neg": 30,
+          "threshold": 0.5,
+          "roc_auc": 0.6356,
+          "pr_auc": 0.6678,
+          "mcc": 0.1361,
+          "sensitivity": 0.4667,
+          "specificity": 0.6667,
+          "brier_score": 0.296,
+          "ece": 0.2571,
+          "roc_auc_ci95": [
+            0.4933,
+            0.7634
+          ],
+          "pr_auc_ci95": [
+            0.5564,
+            0.7937
+          ],
+          "mcc_ci95": [
+            -0.1336,
+            0.3943
+          ],
+          "sensitivity_ci95": [
+            0.2667,
+            0.6333
+          ],
+          "specificity_ci95": [
+            0.5,
+            0.8333
+          ],
+          "brier_score_ci95": [
+            0.223,
+            0.3729
+          ],
+          "ece_ci95": [
+            0.1932,
+            0.3889
+          ],
+          "accuracy": 0.5667,
+          "f1": 0.5185
+        },
+        "admetlab3": {
+          "n": 60,
+          "n_pos": 30,
+          "n_neg": 30,
+          "threshold": 0.5,
+          "roc_auc": 0.6944,
+          "pr_auc": 0.762,
+          "mcc": 0.3536,
+          "sensitivity": 0.5,
+          "specificity": 0.8333,
+          "brier_score": 0.2704,
+          "ece": 0.2439,
+          "roc_auc_ci95": [
+            0.5555,
+            0.8244
+          ],
+          "pr_auc_ci95": [
+            0.6491,
+            0.8707
+          ],
+          "mcc_ci95": [
+            0.1075,
+            0.5828
+          ],
+          "sensitivity_ci95": [
+            0.3,
+            0.6667
+          ],
+          "specificity_ci95": [
+            0.7,
+            0.9667
+          ],
+          "brier_score_ci95": [
+            0.1836,
+            0.3588
+          ],
+          "ece_ci95": [
+            0.1763,
+            0.3712
+          ],
+          "accuracy": 0.6667,
+          "f1": 0.6
+        }
+      }
+    }
   }
 }

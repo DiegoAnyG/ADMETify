@@ -366,7 +366,16 @@ def build_model_cards() -> str:
             )
         lines.extend([
             "",
-            f"- **Web-portal batch status:** `{b4['portal_exports']['status']}` (60-compound stratified inputs exported to [`benchmarks/blind_portal_inputs/`](benchmarks/blind_portal_inputs/)).",
+            f"- **Web-portal batch status:** `{b4['portal_exports']['status']}` (60/60 live exports archived in [`benchmarks/blind_portal_exports/`](benchmarks/blind_portal_exports/)).",
+        ])
+        m4 = b4.get("portal_exports", {}).get("matched_portal_60", {}).get("cyp5_matched_4platform")
+        m6 = b4.get("portal_exports", {}).get("matched_portal_60", {}).get("all6_matched_3platform")
+        if m4 and m6:
+            lines.extend([
+                f"- **Matched 5-CYP 4-platform blind (`n={m4['n_pairs']}`):** ADMETify AUC `{m4['admetify']['roc_auc']:.4f}` / ECE `{m4['admetify']['ece']:.4f}` / Acc `{m4['admetify']['accuracy']:.3f}` · ADMETlab 3.0 AUC `{m4['admetlab3']['roc_auc']:.4f}` / ECE `{m4['admetlab3']['ece']:.4f}` / Acc `{m4['admetlab3']['accuracy']:.3f}` · ADMET-AI AUC `{m4['admet_ai']['roc_auc']:.4f}` / ECE `{m4['admet_ai']['ece']:.4f}` / Acc `{m4['admet_ai']['accuracy']:.3f}` · SwissADME (binary) Acc `{m4['swissadme']['accuracy']:.3f}` / MCC `{m4['swissadme']['mcc']:.3f}`.",
+                f"- **Matched 6-target 3-platform blind (`n={m6['n_pairs']}`):** ADMETify AUC `{m6['admetify']['roc_auc']:.4f}` / ECE `{m6['admetify']['ece']:.4f}` · ADMETlab 3.0 AUC `{m6['admetlab3']['roc_auc']:.4f}` / ECE `{m6['admetlab3']['ece']:.4f}` / Acc `{m6['admetlab3']['accuracy']:.3f}` · ADMET-AI AUC `{m6['admet_ai']['roc_auc']:.4f}` / ECE `{m6['admet_ai']['ece']:.4f}`.",
+            ])
+        lines.extend([
             "- **Figure:** [`benchmarks/results/blind_head_to_head_comparison.png`](benchmarks/results/blind_head_to_head_comparison.png).",
             "",
         ])

@@ -1,14 +1,13 @@
 # Blind 60-Compound Web-Portal Exports
 
-Status: `pending_online_upload` (in the 2026-12-22 run, the browser MCP session was unavailable because Chrome remote debugging was not attached after server restart; no CAPTCHA bypass or unauthorized scraping was attempted).
+Status: `executed_live` (`2026-12-22`, via Chrome DevTools MCP; zero CAPTCHAs, zero rate limits, zero bypasses).
 
-Upload the pre-frozen 60-compound inputs from `benchmarks/blind_portal_inputs/` and place the exported tables here:
+## Captured Exports
 
-- `swissadme_blind.csv` (from `http://www.swissadme.ch`)
-- `admetlab3_blind.csv` (from `https://admetlab3.scbdd.com/server/screening`)
-- `protox3_blind.json` (from `https://tox.charite.de/protox3/`)
+- **`swissadme_blind.csv`** — `60/60` rows evaluated live at `http://www.swissadme.ch` (result job `1594092920`, `CYP1A2/2C19/2C9/2D6/3A4 inhibitor` binary `Yes/No`).
+- **`admetlab3_blind.csv`** — `60/60` rows (`122` endpoints, `0` nulls) evaluated live at `https://admetlab3.scbdd.com/server/screening` (result job `695f9bd418271a171797928346`, `CYP*-inh` & `hERG` probabilities).
 
-Then ingest them without rebuilding the frozen cohort:
+## Re-Ingest Command
 
 ```bash
 python3 benchmarks/run_blind_head_to_head.py --portal-dir benchmarks/blind_portal_exports

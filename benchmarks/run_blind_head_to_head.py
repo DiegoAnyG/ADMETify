@@ -477,17 +477,53 @@ def _paired_bootstrap_delta(
     }
 
 
-def _ingest_portal_exports(portal_dir: Path | None, cohort: dict[str, Any]) -> dict[str, Any]:
+def _canon_smi(raw: Any) -> str | None:
+    if raw is None:
+        return None
+    s = str(raw).strip()
+    if not s or s.lower() == "nan":
+        return None
+    m = Chem.MolFromSmiles(s)
+    return Chem.MolToSmiles(m, canonical=True) if m is not None else s
+
+
+def _binary_summary_with_acc(y: np.ndarray, probs: np.ndarray, thr: float) -> dict[str, Any]:
+    m = _compute_metrics(y, probs, thr)
+    if m.get("status") == "single_class":
+        return m
+    preds = (np.asarray(probs, dtype=np.float64) >= float(thr)).astype(np.int32)
+    y_arr = np.asarray(y, dtype=np.int32)
+    tp = int(np.sum((preds == 1) & (y_arr == 1)))
+    fp = int(np.sum((preds == 1) & (y_arr == 0)))
+    fn = int(np.sum((preds == 0) & (y_arr == 1)))
+    m["accuracy"] = round(float(np.mean(preds == y_arr)), 4)
+    m["f1"] = round(float(2 * tp / max(2 * tp + fp + fn, 1)), 4)
+    return m
+
+
+def _ingest_portal_exports(
+    portal_dir: Path | None,
+    cohort: dict[str, Any],
+    *,
+    adm_scores: dict[tuple[str, str], float] | None = None,
+    adm_thresholds: dict[str, float] | None = None,
+    ai_scores: dict[tuple[str, str], float] | None = None,
+) -> dict[str, Any]:
     if portal_dir is None or not portal_dir.exists():
         return {
             "status": "pending_online_upload",
             "note": "Batch inputs exported to benchmarks/blind_portal_inputs/ for SwissADME, ADMETlab 3.0, and ProTox-3.0.",
         }
-    out: dict[str, Any] = {"status": "checked", "portals": {}}
+    manifest_p = DEFAULT_PORTAL_INPUTS_DIR / "blind_portal_60_manifest.json"
+    manifest_recs = json.loads(manifest_p.read_text(encoding="utf-8"))["records"] if manifest_p.exists() else []
+    portal_ids = {(r["target"], r["compound_id"]) for r in manifest_recs}
+
+    out: dict[str, Any] = {"status": "checked", "portals": {}, "matched_portal_60": {}}
+    swiss_by_id: dict[str, Any] = {}
     swiss_p = portal_dir / "swissadme_blind.csv"
     if swiss_p.exists():
         sdf = pd.read_csv(swiss_p)
-        by_name = {str(r.get("Molecule", "")).strip(): r for _, r in sdf.iterrows()}
+        swiss_by_id = {str(r.get("Molecule", "")).strip(): r for _, r in sdf.iterrows()}
         res_s: dict[str, Any] = {}
         for spec in TARGET_SPECS:
             col = spec["swissadme_col"]
@@ -495,7 +531,7 @@ def _ingest_portal_exports(portal_dir: Path | None, cohort: dict[str, Any]) -> d
                 continue
             ys, ps = [], []
             for rec in cohort["targets"][spec["target"]]["records"]:
-                row = by_name.get(rec["compound_id"])
+                row = swiss_by_id.get(rec["compound_id"])
                 if row is None:
                     continue
                 val = str(row[col]).strip().lower()
@@ -503,24 +539,32 @@ def _ingest_portal_exports(portal_dir: Path | None, cohort: dict[str, Any]) -> d
                     ys.append(rec["label"])
                     ps.append(1.0 if val == "yes" else 0.0)
             if len(ys) >= 4 and len(set(ys)) == 2:
-                res_s[spec["target"]] = _compute_metrics(np.array(ys), np.array(ps), 0.50)
-        out["portals"]["swissadme"] = res_s
+                res_s[spec["target"]] = _binary_summary_with_acc(np.array(ys), np.array(ps), 0.50)
+        out["portals"]["swissadme"] = {"n_rows": len(sdf), "per_target": res_s}
+
+    al_by_smi: dict[str, Any] = {}
+    al_df: pd.DataFrame | None = None
     al_p = portal_dir / "admetlab3_blind.csv"
     if al_p.exists():
-        adf = pd.read_csv(al_p)
-        by_smi = {}
-        smi_col = "smiles" if "smiles" in adf.columns else ("SMILES" if "SMILES" in adf.columns else None)
+        al_df = pd.read_csv(al_p, encoding="utf-8-sig")
+        smi_col = "raw_smiles" if "raw_smiles" in al_df.columns else ("smiles" if "smiles" in al_df.columns else ("SMILES" if "SMILES" in al_df.columns else None))
         if smi_col:
-            for _, r in adf.iterrows():
-                by_smi[str(r[smi_col]).strip()] = r
+            for _, r in al_df.iterrows():
+                for candidate_col in (smi_col, "smiles", "SMILES"):
+                    if candidate_col in al_df.columns:
+                        cs = _canon_smi(r.get(candidate_col))
+                        if cs:
+                            al_by_smi[cs] = r
         res_a: dict[str, Any] = {}
         for spec in TARGET_SPECS:
             col = spec["admetlab3_col"]
-            if not col or col not in adf.columns:
+            if not col or col not in al_df.columns:
                 continue
             ys, ps = [], []
             for rec in cohort["targets"][spec["target"]]["records"]:
-                row = by_smi.get(rec["canonical_smiles"])
+                if portal_ids and (spec["target"], rec["compound_id"]) not in portal_ids:
+                    continue
+                row = al_by_smi.get(_canon_smi(rec["canonical_smiles"]))
                 if row is None:
                     continue
                 try:
@@ -531,11 +575,81 @@ def _ingest_portal_exports(portal_dir: Path | None, cohort: dict[str, Any]) -> d
                     ys.append(rec["label"])
                     ps.append(v)
             if len(ys) >= 4 and len(set(ys)) == 2:
-                res_a[spec["target"]] = _compute_metrics(np.array(ys), np.array(ps), 0.50)
-        out["portals"]["admetlab3"] = res_a
+                res_a[spec["target"]] = _binary_summary_with_acc(np.array(ys), np.array(ps), 0.50)
+        out["portals"]["admetlab3"] = {"n_rows": len(al_df), "per_target": res_a}
+
+    # Build matched pooled comparisons on exact same molecules
+    if manifest_recs and adm_scores is not None and ai_scores is not None and adm_thresholds is not None:
+        # 5-CYP matched panel (includes SwissADME + ADMETlab 3.0 + ADMET-AI + ADMETify)
+        cyp_specs = [s for s in TARGET_SPECS if s["swissadme_col"]]
+        y_5, adm_5, adm_5_pred, ai_5, al_5, sw_5 = [], [], [], [], [], []
+        y_6, adm_6, adm_6_pred, ai_6, al_6 = [], [], [], [], []
+        by_t_cid = {
+            (t, r["compound_id"]): r for t, td in cohort["targets"].items() for r in td["records"]
+        }
+        for spec in TARGET_SPECS:
+            t = spec["target"]
+            for mrec in manifest_recs:
+                if mrec["target"] != t:
+                    continue
+                cid = mrec["compound_id"]
+                rec = by_t_cid.get((t, cid))
+                if rec is None:
+                    continue
+                a_val = adm_scores.get((t, cid))
+                i_val = ai_scores.get((t, cid))
+                cs = _canon_smi(rec["canonical_smiles"])
+                al_row = al_by_smi.get(cs) if al_df is not None else None
+                al_val = None
+                if al_row is not None and spec["admetlab3_col"] in al_df.columns:
+                    try:
+                        vv = float(al_row[spec["admetlab3_col"]])
+                        al_val = vv if math.isfinite(vv) else None
+                    except Exception:
+                        al_val = None
+                if a_val is not None and i_val is not None and al_val is not None:
+                    y_6.append(int(rec["label"]))
+                    adm_6.append(float(a_val))
+                    adm_6_pred.append(1.0 if float(a_val) >= float(adm_thresholds.get(t, 0.50)) else 0.0)
+                    ai_6.append(float(i_val))
+                    al_6.append(float(al_val))
+                sw_row = swiss_by_id.get(cid) if swiss_by_id else None
+                sw_val = None
+                if sw_row is not None and spec["swissadme_col"]:
+                    raw_sw = str(sw_row.get(spec["swissadme_col"], "")).strip().lower()
+                    if raw_sw in ("yes", "no"):
+                        sw_val = 1.0 if raw_sw == "yes" else 0.0
+                if spec in cyp_specs and a_val is not None and i_val is not None and al_val is not None and sw_val is not None:
+                    y_5.append(int(rec["label"]))
+                    adm_5.append(float(a_val))
+                    adm_5_pred.append(1.0 if float(a_val) >= float(adm_thresholds.get(t, 0.50)) else 0.0)
+                    ai_5.append(float(i_val))
+                    al_5.append(float(al_val))
+                    sw_5.append(float(sw_val))
+
+        if len(y_5) >= 10 and len(set(y_5)) == 2:
+            y5a = np.array(y_5, dtype=np.int32)
+            out["matched_portal_60"]["cyp5_matched_4platform"] = {
+                "n_pairs": len(y_5),
+                "admetify": {**_binary_summary_with_acc(y5a, np.array(adm_5_pred), 0.50), "roc_auc": _compute_metrics(y5a, np.array(adm_5), 0.50)["roc_auc"], "roc_auc_ci95": _compute_metrics(y5a, np.array(adm_5), 0.50)["roc_auc_ci95"], "brier_score": _compute_metrics(y5a, np.array(adm_5), 0.50)["brier_score"], "ece": _compute_metrics(y5a, np.array(adm_5), 0.50)["ece"]},
+                "admet_ai": _binary_summary_with_acc(y5a, np.array(ai_5), 0.50),
+                "admetlab3": _binary_summary_with_acc(y5a, np.array(al_5), 0.50),
+                "swissadme": _binary_summary_with_acc(y5a, np.array(sw_5), 0.50),
+            }
+        if len(y_6) >= 10 and len(set(y_6)) == 2:
+            y6a = np.array(y_6, dtype=np.int32)
+            out["matched_portal_60"]["all6_matched_3platform"] = {
+                "n_pairs": len(y_6),
+                "admetify": {**_binary_summary_with_acc(y6a, np.array(adm_6_pred), 0.50), "roc_auc": _compute_metrics(y6a, np.array(adm_6), 0.50)["roc_auc"], "roc_auc_ci95": _compute_metrics(y6a, np.array(adm_6), 0.50)["roc_auc_ci95"], "brier_score": _compute_metrics(y6a, np.array(adm_6), 0.50)["brier_score"], "ece": _compute_metrics(y6a, np.array(adm_6), 0.50)["ece"]},
+                "admet_ai": _binary_summary_with_acc(y6a, np.array(ai_6), 0.50),
+                "admetlab3": _binary_summary_with_acc(y6a, np.array(al_6), 0.50),
+            }
+
     if not out["portals"]:
         out["status"] = "pending_online_upload"
         out["note"] = f"No swissadme_blind.csv or admetlab3_blind.csv found in {portal_dir}."
+    else:
+        out["status"] = "executed_live"
     return out
 
 
@@ -664,12 +778,16 @@ def main() -> int:
     ai_preds = run_batched_admet_ai(args.admet_ai_python, unique_smiles, all_ai_cols)
 
     targets_report: dict[str, Any] = {}
+    adm_scores: dict[tuple[str, str], float] = {}
+    ai_scores: dict[tuple[str, str], float] = {}
+    adm_thresholds: dict[str, float] = {}
     for spec in TARGET_SPECS:
         target = spec["target"]
         ai_col = spec["admet_ai_col"]
         tdata = cohort["targets"][target]
         records = tdata["records"]
         adm_thr = float(registry.models[target].get("threshold", 0.50))
+        adm_thresholds[target] = adm_thr
 
         ys: list[int] = []
         p_adm: list[float] = []
@@ -690,6 +808,8 @@ def main() -> int:
             ys.append(int(rec["label"]))
             p_adm.append(float(res["probability"]))
             p_ai.append(float(ai_val))
+            adm_scores[(target, rec["compound_id"])] = float(res["probability"])
+            ai_scores[(target, rec["compound_id"])] = float(ai_val)
             max_sims.append(float(res["max_train_tanimoto"]))
             ad_tiers.append(str(res["ad_confidence_tier"]))
             years.append(int(rec["min_document_year"]))
@@ -766,7 +886,13 @@ def main() -> int:
         "admetify_wins_ece": int(sum(1 for d in targets_report.values() if d["admetify"]["ece"] < d["admet_ai"]["ece"])),
     }
 
-    portal_res = _ingest_portal_exports(args.portal_dir, cohort)
+    portal_res = _ingest_portal_exports(
+        args.portal_dir,
+        cohort,
+        adm_scores=adm_scores,
+        adm_thresholds=adm_thresholds,
+        ai_scores=ai_scores,
+    )
     report = {
         "protocol_file": "benchmarks/blind_benchmark_protocol.md",
         "cohort_file": str(args.cohort.relative_to(ROOT)),

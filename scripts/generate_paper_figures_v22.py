@@ -57,15 +57,16 @@ def _load(rel: str) -> dict[str, Any]:
 
 
 def make_fig1_architecture() -> None:
-    fig, ax = plt.subplots(figsize=(10.2, 2.75))
+    from matplotlib.patches import Rectangle
+
+    fig, ax = plt.subplots(figsize=(10.0, 2.55))
     ax.set_xlim(0, 100)
-    ax.set_ylim(0, 27)
+    ax.set_ylim(0, 25)
     ax.axis("off")
 
     stages = [
         (
-            "01",
-            "Standardization &\nAD Gating",
+            "1. Standardization &\nAD Gating",
             [
                 "RDKit desalt & neutralize",
                 "Organic alphabet, MW ≤ 1200",
@@ -75,30 +76,27 @@ def make_fig1_architecture() -> None:
             ],
         ),
         (
-            "02",
-            "74 Zero-Leakage Models\n& Mechanistic Rules",
+            "2. 74 ML Models &\nMechanistic Rules",
             [
                 "33 calibrated QSAR cls.",
                 "34 pIC50 reg. (60,965 pairs)",
                 "3 Layer B (AMES, LD50, ClinTox)",
                 "4 Layer C ADME (TDC)",
-                "12 Ph. I · 6 Ph. II · 17 SMARTS",
+                "12 Ph. I, 6 Ph. II, 17 SMARTS",
             ],
         ),
         (
-            "03",
-            "IVIVE Exposure &\nMixture DDI Synthesis",
+            "3. IVIVE Exposure &\nMixture DDI",
             [
                 "pH 7.4 f_u,p, V_d,ss, P_BBB",
-                "C_max,u · I_in,max,u · I_gut,u",
+                "C_max,u, I_in,max,u, I_gut,u",
                 "Occupancy θ (30× hERG margin)",
                 "4 physiological organ states",
-                "DDI floor θ ≥ 0.10 · τ = 0.10",
+                "DDI floor θ ≥ 0.10, τ = 0.10",
             ],
         ),
         (
-            "04",
-            "Dual-Parity Output &\nAudit Trail",
+            "4. Dual-Parity Output\n& Audit Trail",
             [
                 "Python CLI ≡ WASM Worker",
                 "20.22 MiB zero-upload bundle",
@@ -109,69 +107,69 @@ def make_fig1_architecture() -> None:
         ),
     ]
 
-    x_starts = [2.0, 26.8, 51.6, 76.4]
-    box_w = 21.6
-    box_h = 20.5
+    x_starts = [1.5, 26.5, 51.5, 76.5]
+    box_w = 21.5
+    box_h = 18.8
     y0 = 4.2
 
-    for idx, (num, title, lines) in enumerate(stages):
+    for idx, (title, lines) in enumerate(stages):
         x = x_starts[idx]
-        # Clean white rectangle with single hairline border and thin top rule
-        rect = FancyBboxPatch(
+        rect = Rectangle(
             (x, y0),
             box_w,
             box_h,
-            boxstyle="round,pad=0.25,rounding_size=0.6",
             facecolor="#FFFFFF",
-            edgecolor=CHARCOAL,
-            linewidth=0.85,
+            edgecolor="#000000",
+            linewidth=1.0,
         )
         ax.add_patch(rect)
-        # Thin accent top rule (monochrome except stage 04/02 subtle teal indicator)
-        ax.plot([x + 0.4, x + box_w - 0.4], [y0 + box_h, y0 + box_h], color=TEAL, linewidth=2.2)
 
-        ax.text(x + 1.2, y0 + box_h - 1.5, num, fontsize=7.5, fontweight="bold", color=TEAL, va="top")
         ax.text(
-            x + 1.2,
-            y0 + box_h - 3.9,
+            x + box_w / 2.0,
+            y0 + box_h - 1.5,
             title,
-            fontsize=8.3,
+            fontsize=8.2,
             fontweight="bold",
-            color=CHARCOAL,
+            color="#000000",
+            ha="center",
             va="top",
-            linespacing=1.18,
+            linespacing=1.22,
         )
-        ax.plot([x + 1.2, x + box_w - 1.2], [y0 + box_h - 8.3, y0 + box_h - 8.3], color=GRID, linewidth=0.8)
+        ax.plot(
+            [x + 1.0, x + box_w - 1.0],
+            [y0 + box_h - 6.3, y0 + box_h - 6.3],
+            color="#000000",
+            linewidth=0.65,
+        )
 
         for li, line in enumerate(lines):
             ax.text(
                 x + 1.2,
-                y0 + box_h - 9.8 - li * 2.1,
-                f"– {line}",
+                y0 + box_h - 7.8 - li * 2.1,
+                f"• {line}",
                 fontsize=6.9,
-                color=SLATE_DARK,
+                color="#000000",
                 va="top",
             )
 
         if idx < 3:
             arr = FancyArrowPatch(
-                (x + box_w + 0.35, y0 + box_h / 2),
-                (x_starts[idx + 1] - 0.35, y0 + box_h / 2),
-                arrowstyle="-|>,head_length=4.5,head_width=2.6",
-                color=CHARCOAL,
+                (x + box_w + 0.15, y0 + box_h / 2),
+                (x_starts[idx + 1] - 0.15, y0 + box_h / 2),
+                arrowstyle="-|>,head_length=5.0,head_width=2.8",
+                color="#000000",
                 linewidth=0.95,
             )
             ax.add_patch(arr)
 
-    # Bottom parity baseline note (no box, plain caption strip)
     ax.text(
         50,
-        1.5,
-        "138 forbidden benchmark SMILES excluded prior to training  ·  Nested 5×3 Bemis–Murcko scaffold CV  ·  108/108 automated parity & unit tests passing",
+        1.8,
+        "138 forbidden benchmark SMILES excluded prior to training  |  Nested 5×3 Bemis–Murcko scaffold CV  |  108/108 automated tests passing",
         ha="center",
         va="center",
-        fontsize=7.2,
-        color=SLATE,
+        fontsize=7.0,
+        color="#000000",
     )
 
     fig.subplots_adjust(left=0.01, right=0.99, top=0.98, bottom=0.02)
@@ -329,26 +327,54 @@ def make_fig3_double_blind() -> None:
     ax.grid(axis="x", color=GRID, linewidth=0.6)
     ax.legend(fontsize=7.1, loc="upper center", bbox_to_anchor=(0.50, -0.20), ncol=2)
 
-    # Panel C: Matched high-confidence AD subset (s_max >= 0.45)
+    # Panel C: Matched 5-CYP 4-platform live blind comparison (n=50) or high-confidence AD fallback
     ax = axes[2]
-    yc = np.arange(len(targets))[::-1]
-    for yi, t in zip(yc, targets):
-        hc = b4["targets"][t]["ad_stratified"]["high_confidence"]
-        adm_h = hc["roc_auc"]
-        ai_h = hc["admet_ai_roc_auc"]
-        col = TEAL if adm_h >= ai_h else RUST
-        ax.plot([ai_h, adm_h], [yi, yi], color=col, linewidth=1.5, zorder=2)
-        ax.scatter([adm_h], [yi], color=TEAL, s=38, zorder=4, label="ADMETify" if t == targets[0] else None)
-        ax.scatter([ai_h], [yi], color=SLATE, marker="s", s=32, zorder=4, label="ADMET-AI" if t == targets[0] else None)
-        ax.text(max(adm_h, ai_h) + 0.015, yi, f"n={hc['n']}", va="center", fontsize=6.7, color=SLATE)
-    ax.axvline(0.50, color=SLATE_LIGHT, linestyle=":", linewidth=0.8)
-    ax.set_yticks(yc)
-    ax.set_yticklabels(targets, fontsize=8.0)
-    ax.set_xlim(0.38, 1.07)
-    ax.set_xlabel("Matched ROC-AUC (s_max ≥ 0.45)")
-    ax.set_title("C. High-Confidence AD Subset", fontsize=9.0, fontweight="bold", loc="left", pad=8)
-    ax.grid(axis="x", color=GRID, linewidth=0.6)
-    ax.legend(fontsize=7.1, loc="upper center", bbox_to_anchor=(0.48, -0.20), ncol=2)
+    m4 = b4.get("portal_exports", {}).get("matched_portal_60", {}).get("cyp5_matched_4platform")
+    if m4:
+        plats = [
+            ("admetify", "ADMETify\nv2.2.0", TEAL),
+            ("admetlab3", "ADMETlab\n3.0", CHARCOAL),
+            ("admet_ai", "ADMET-AI\n(GNN)", SLATE),
+            ("swissadme", "SwissADME\n(bin.)", SLATE_LIGHT),
+        ]
+        yp = np.arange(len(plats))[::-1]
+        for yi, (pk, plbl, pcol) in zip(yp, plats):
+            d = m4[pk]
+            acc_v = d["accuracy"]
+            auc_v = d.get("roc_auc")
+            if pk != "swissadme" and auc_v is not None:
+                ax.scatter([auc_v], [yi + 0.14], color=pcol, s=42, zorder=4, label="ROC-AUC" if pk == "admetify" else None)
+                ax.plot([0.40, auc_v], [yi + 0.14, yi + 0.14], color=pcol, linewidth=1.3, alpha=0.7)
+                ax.text(auc_v + 0.015, yi + 0.14, f"{auc_v:.3f}", va="center", fontsize=6.7, color=pcol, fontweight="bold" if pk == "admetify" else "normal")
+            ax.scatter([acc_v], [yi - 0.14], color="#FFFFFF", edgecolor=pcol, linewidths=1.5, marker="D", s=34, zorder=4, label="Accuracy" if pk == "admetify" else None)
+            ax.text(acc_v + 0.015, yi - 0.14, f"{acc_v:.2f}", va="center", fontsize=6.6, color=SLATE_DARK)
+        ax.axvline(0.50, color=SLATE_LIGHT, linestyle=":", linewidth=0.8)
+        ax.set_yticks(yp)
+        ax.set_yticklabels([p[1] for p in plats], fontsize=7.6)
+        ax.set_xlim(0.40, 0.84)
+        ax.set_xlabel("Score on Same 50 CYP Pairs")
+        ax.set_title("C. Live 4-Platform Blind (n = 50)", fontsize=9.0, fontweight="bold", loc="left", pad=8)
+        ax.grid(axis="x", color=GRID, linewidth=0.6)
+        ax.legend(fontsize=7.0, loc="upper center", bbox_to_anchor=(0.48, -0.20), ncol=2)
+    else:
+        yc = np.arange(len(targets))[::-1]
+        for yi, t in zip(yc, targets):
+            hc = b4["targets"][t]["ad_stratified"]["high_confidence"]
+            adm_h = hc["roc_auc"]
+            ai_h = hc["admet_ai_roc_auc"]
+            col = TEAL if adm_h >= ai_h else RUST
+            ax.plot([ai_h, adm_h], [yi, yi], color=col, linewidth=1.5, zorder=2)
+            ax.scatter([adm_h], [yi], color=TEAL, s=38, zorder=4, label="ADMETify" if t == targets[0] else None)
+            ax.scatter([ai_h], [yi], color=SLATE, marker="s", s=32, zorder=4, label="ADMET-AI" if t == targets[0] else None)
+            ax.text(max(adm_h, ai_h) + 0.015, yi, f"n={hc['n']}", va="center", fontsize=6.7, color=SLATE)
+        ax.axvline(0.50, color=SLATE_LIGHT, linestyle=":", linewidth=0.8)
+        ax.set_yticks(yc)
+        ax.set_yticklabels(targets, fontsize=8.0)
+        ax.set_xlim(0.38, 1.07)
+        ax.set_xlabel("Matched ROC-AUC (s_max ≥ 0.45)")
+        ax.set_title("C. High-Confidence AD Subset", fontsize=9.0, fontweight="bold", loc="left", pad=8)
+        ax.grid(axis="x", color=GRID, linewidth=0.6)
+        ax.legend(fontsize=7.1, loc="upper center", bbox_to_anchor=(0.48, -0.20), ncol=2)
 
     fig.tight_layout(w_pad=1.7)
     fig.savefig(OUT_DIR / "fig3_double_blind_head_to_head.pdf", bbox_inches="tight")

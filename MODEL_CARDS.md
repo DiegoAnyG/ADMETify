@@ -156,7 +156,9 @@
 | **CYP3A4** | 400 | `0.679` [0.621, 0.730] | `0.718` [0.663, 0.768] | `-0.039` [-0.097, +0.018] | `0.229` / `0.046` | `0.244` / `0.155` | `0.911` (45) |
 | **hERG** | 400 | `0.778` [0.735, 0.823] | `0.830` [0.788, 0.870] | `-0.052` [-0.103, +0.000] | `0.208` / `0.116` | `0.281` / `0.300` | `0.843` (114) |
 
-- **Web-portal batch status:** `pending_online_upload` (60-compound stratified inputs exported to [`benchmarks/blind_portal_inputs/`](benchmarks/blind_portal_inputs/)).
+- **Web-portal batch status:** `executed_live` (60/60 live exports archived in [`benchmarks/blind_portal_exports/`](benchmarks/blind_portal_exports/)).
+- **Matched 5-CYP 4-platform blind (`n=50`):** ADMETify AUC `0.7088` / ECE `0.1586` / Acc `0.580` · ADMETlab 3.0 AUC `0.6832` / ECE `0.3218` / Acc `0.620` · ADMET-AI AUC `0.6448` / ECE `0.2847` / Acc `0.560` · SwissADME (binary) Acc `0.560` / MCC `0.120`.
+- **Matched 6-target 3-platform blind (`n=60`):** ADMETify AUC `0.7189` / ECE `0.1631` · ADMETlab 3.0 AUC `0.6944` / ECE `0.2439` / Acc `0.667` · ADMET-AI AUC `0.6356` / ECE `0.2571`.
 - **Figure:** [`benchmarks/results/blind_head_to_head_comparison.png`](benchmarks/results/blind_head_to_head_comparison.png).
 
 ## Scope & Epistemic Boundaries
