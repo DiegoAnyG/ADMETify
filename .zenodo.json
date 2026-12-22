@@ -1,0 +1,41 @@
+{
+  "title": "ADMETify: Client-Side WebAssembly Multi-Organ Safety Pharmacology, Bioactivation, and DDI Screening",
+  "version": "2.2.0",
+  "upload_type": "software",
+  "access_right": "open",
+  "license": "MIT",
+  "publication_date": "2026-12-22",
+  "description": "Open-source, deterministic, zero-upload multi-organ safety pharmacology, drug-drug interaction (DDI), Phase I/II bioactivation, Layer B systemic toxicity, and Layer C quantitative ADME screening platform across 35 human targets. Runs identically in Python CLI and client-side WebAssembly (ADMET.ify) with calibrated per-prediction uncertainty, nested scaffold CV validation, and a pre-registered double-blind head-to-head benchmark.",
+  "creators": [
+    {
+      "name": "Anaya, Diego",
+      "affiliation": "Facultad de Ciencias Químicas, Universidad Juárez del Estado de Durango, Gómez Palacio 35019, Mexico",
+      "orcid": "0009-0001-7549-9673"
+    }
+  ],
+  "keywords": [
+    "ADMET",
+    "safety pharmacology",
+    "QSAR",
+    "drug-drug interactions",
+    "IVIVE",
+    "Phase I bioactivation",
+    "WebAssembly",
+    "applicability domain",
+    "uncertainty quantification",
+    "cheminformatics"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/DiegoAnyG/ADMETify",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    },
+    {
+      "identifier": "https://diegoanyg.github.io/ADMETify/",
+      "relation": "isDocumentedBy",
+      "scheme": "url"
+    }
+  ],
+  "language": "eng"
+}

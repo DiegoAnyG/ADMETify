@@ -1,0 +1,493 @@
+{
+  "n_compounds": 60,
+  "per_target": {
+    "CYP1A2": 10,
+    "CYP2C19": 10,
+    "CYP2C9": 10,
+    "CYP2D6": 10,
+    "CYP3A4": 10,
+    "hERG": 10
+  },
+  "records": [
+    {
+      "compound_id": "CYP1A2_POS_001",
+      "target": "CYP1A2",
+      "smiles": "CC(C)c1ccc(-c2csc(C(=O)Nc3cc(Cl)cc(Cl)c3)n2)cc1",
+      "label": 1,
+      "min_document_year": 2025,
+      "admetify_max_tanimoto": 0.7391
+    },
+    {
+      "compound_id": "CYP1A2_POS_002",
+      "target": "CYP1A2",
+      "smiles": "CNC(=O)OC(C(=O)O)c1ccc(F)c(-c2ccc(OC)c(C(=O)N[C@H]3[C@@H](C(=O)Nc4ccc(F)c(C(F)(F)F)c4)[C@H]4CC[C@@H]3/C4=C\\C3CC3)c2)c1",
+      "label": 1,
+      "min_document_year": 2025,
+      "admetify_max_tanimoto": 0.2368
+    },
+    {
+      "compound_id": "CYP1A2_POS_003",
+      "target": "CYP1A2",
+      "smiles": "CNC(=O)c1ccccc1Nc1nc(Nc2ccc(OCCF)cc2)ncc1Br",
+      "label": 1,
+      "min_document_year": 2025,
+      "admetify_max_tanimoto": 0.2892
+    },
+    {
+      "compound_id": "CYP1A2_POS_004",
+      "target": "CYP1A2",
+      "smiles": "COc1c(F)c(F)cc(-c2c(C(=O)O)sc3cc(F)ccc23)c1F",
+      "label": 1,
+      "min_document_year": 2025,
+      "admetify_max_tanimoto": 0.2373
+    },
+    {
+      "compound_id": "CYP1A2_POS_005",
+      "target": "CYP1A2",
+      "smiles": "COc1cc(OC)c(Cl)c(-c2ccc3c(/C=C/c4ccc(C(=O)N5CCNCC5)cc4)n[nH]c3c2)c1Cl",
+      "label": 1,
+      "min_document_year": 2025,
+      "admetify_max_tanimoto": 0.2791
+    },
+    {
+      "compound_id": "CYP1A2_NEG_201",
+      "target": "CYP1A2",
+      "smiles": "CC(C)(C)[C@H](NC(=O)C(F)(F)F)C(=O)N1C[C@H]2[C@@H]([C@H]1C(=O)N[C@H](C#N)C[C@@H]1CCNC1=O)C2(C)C",
+      "label": 0,
+      "min_document_year": 2024,
+      "admetify_max_tanimoto": 0.1923
+    },
+    {
+      "compound_id": "CYP1A2_NEG_202",
+      "target": "CYP1A2",
+      "smiles": "CC(C)C[C@@H](O)C(=O)N1CC2(CC2)C[C@H]1C(=O)N[C@@H](C[C@@H]1CCNC1=O)C(=O)COC(F)(F)F",
+      "label": 0,
+      "min_document_year": 2024,
+      "admetify_max_tanimoto": 0.2019
+    },
+    {
+      "compound_id": "CYP1A2_NEG_203",
+      "target": "CYP1A2",
+      "smiles": "CC[C@@H]1C(=O)N(C)c2cnc(Nc3cc4c(cc3OC)N(C(=O)CN3CCN(S(C)(=O)=O)CC3)CC4)nc2N1C1CCCC1",
+      "label": 0,
+      "min_document_year": 2024,
+      "admetify_max_tanimoto": 0.2524
+    },
+    {
+      "compound_id": "CYP1A2_NEG_204",
+      "target": "CYP1A2",
+      "smiles": "COC1CCN(c2cc(C(=O)NS(=O)(=O)N(C)C)nc3c2c(C2CCC2)nn3-c2ccc(F)cc2)CC1",
+      "label": 0,
+      "min_document_year": 2024,
+      "admetify_max_tanimoto": 0.299
+    },
+    {
+      "compound_id": "CYP1A2_NEG_205",
+      "target": "CYP1A2",
+      "smiles": "COc1cc(-c2cnc3cc(OCCN4CCOCC4)ccn23)cc2c1C(=O)N(CC(F)(F)F)CC2",
+      "label": 0,
+      "min_document_year": 2024,
+      "admetify_max_tanimoto": 0.2527
+    },
+    {
+      "compound_id": "CYP2C19_POS_001",
+      "target": "CYP2C19",
+      "smiles": "C=C(C)C(=O)Nc1ccc(-c2c(-c3ccc(Oc4nccc(C)n4)c(F)c3)c3c(N)ncnc3n2C)cc1",
+      "label": 1,
+      "min_document_year": 2025,
+      "admetify_max_tanimoto": 0.2255
+    },
+    {
+      "compound_id": "CYP2C19_POS_002",
+      "target": "CYP2C19",
+      "smiles": "C=C(F)C(=O)Nc1ccc(-c2c(-c3ccc(Oc4nccc(C)n4)cc3)c(C(N)=O)c3cnc(C)cn23)c(F)c1",
+      "label": 1,
+      "min_document_year": 2025,
+      "admetify_max_tanimoto": 0.2376
+    },
+    {
+      "compound_id": "CYP2C19_POS_003",
+      "target": "CYP2C19",
+      "smiles": "C=CC(=O)N1CCN(c2c(C#N)c(=O)n(-c3c(C)ccnc3C(C)C)c3nc(-c4c(N)c(F)c(F)c(F)c4F)c(Cl)cc23)CC1",
+      "label": 1,
+      "min_document_year": 2025,
+      "admetify_max_tanimoto": 0.22
+    },
+    {
+      "compound_id": "CYP2C19_POS_004",
+      "target": "CYP2C19",
+      "smiles": "CCN(CC)CC#CCOC(=O)C(O)(c1ccccc1)C1CCCCC1",
+      "label": 1,
+      "min_document_year": 2025,
+      "admetify_max_tanimoto": 0.2899
+    },
+    {
+      "compound_id": "CYP2C19_POS_005",
+      "target": "CYP2C19",
+      "smiles": "CCNCc1cnn(-c2ccc(-n3ccc(Cl)c(Cl)c3=O)cc2)c1C(F)(F)F",
+      "label": 1,
+      "min_document_year": 2025,
+      "admetify_max_tanimoto": 0.25
+    },
+    {
+      "compound_id": "CYP2C19_NEG_201",
+      "target": "CYP2C19",
+      "smiles": "C=CC(=O)N1CCc2c(ncnc2N2CC[C@@H](Nc3ncc(Cl)c(OC)n3)C2)C1",
+      "label": 0,
+      "min_document_year": 2025,
+      "admetify_max_tanimoto": 0.2609
+    },
+    {
+      "compound_id": "CYP2C19_NEG_202",
+      "target": "CYP2C19",
+      "smiles": "C=CS(=O)(=O)N1CCC[C@@H](Nc2nc(N)nc(Nc3cccc(Oc4ccccc4)c3)n2)C1",
+      "label": 0,
+      "min_document_year": 2025,
+      "admetify_max_tanimoto": 0.253
+    },
+    {
+      "compound_id": "CYP2C19_NEG_203",
+      "target": "CYP2C19",
+      "smiles": "CC(=O)N1CC2(CC(Nc3cc4c(cn3)C3(CC3)CN(C[C@H](O)CN3CCc5ccccc5C3)C4=O)C2)C1",
+      "label": 0,
+      "min_document_year": 2025,
+      "admetify_max_tanimoto": 0.2644
+    },
+    {
+      "compound_id": "CYP2C19_NEG_204",
+      "target": "CYP2C19",
+      "smiles": "CC(C)(C)c1cc(NC(=O)Nc2ccc(C#Cc3ccc(OCCCN4CCOCC4)cc3)cc2)no1",
+      "label": 0,
+      "min_document_year": 2025,
+      "admetify_max_tanimoto": 0.4578
+    },
+    {
+      "compound_id": "CYP2C19_NEG_205",
+      "target": "CYP2C19",
+      "smiles": "CC(C)(N)C(=O)N[C@H](COCc1ccccc1)C(=O)N1CCC2=NN(C3CC3)C(=O)[C@]2(Cc2ccccc2)C1",
+      "label": 0,
+      "min_document_year": 2025,
+      "admetify_max_tanimoto": 0.2747
+    },
+    {
+      "compound_id": "CYP2C9_POS_001",
+      "target": "CYP2C9",
+      "smiles": "Brc1cc(Br)cc([C@H]2C[C@@H](CN3CCCC3)N2Cc2ccccc2Br)c1",
+      "label": 1,
+      "min_document_year": 2024,
+      "admetify_max_tanimoto": 0.25
+    },
+    {
+      "compound_id": "CYP2C9_POS_002",
+      "target": "CYP2C9",
+      "smiles": "C=CC(=O)N(C)[C@H]1C[C@@](C)(Oc2nc(-c3cnn(C)c3)cn3nccc23)C1",
+      "label": 1,
+      "min_document_year": 2024,
+      "admetify_max_tanimoto": 0.2381
+    },
+    {
+      "compound_id": "CYP2C9_POS_003",
+      "target": "CYP2C9",
+      "smiles": "CC(C)[C@@H](Nc1ncnc2[nH]c(-c3cnn(C)c3C#N)cc12)c1ccc2c(n1)OCCO2",
+      "label": 1,
+      "min_document_year": 2024,
+      "admetify_max_tanimoto": 0.1905
+    },
+    {
+      "compound_id": "CYP2C9_POS_004",
+      "target": "CYP2C9",
+      "smiles": "CC(C)[C@H](Nc1ncnc2[nH]ccc12)c1ccc2c(c1)S(=O)(=O)CCC2",
+      "label": 1,
+      "min_document_year": 2024,
+      "admetify_max_tanimoto": 0.2405
+    },
+    {
+      "compound_id": "CYP2C9_POS_005",
+      "target": "CYP2C9",
+      "smiles": "CC(C)c1ccccc1[C@@H]1CCCN1C1CC2(CCN(c3ccc(C(=O)NS(=O)(=O)c4ccc(NCC5CCOCC5)c([N+](=O)[O-])c4)c(Oc4cnc5[nH]ccc5c4)c3)CC2)C1",
+      "label": 1,
+      "min_document_year": 2024,
+      "admetify_max_tanimoto": 0.8772
+    },
+    {
+      "compound_id": "CYP2C9_NEG_201",
+      "target": "CYP2C9",
+      "smiles": "CC(=O)Nc1cccc(Nc2nc(Nc3ccc(N4CCN(C)CC4)cn3)ncc2Cl)c1",
+      "label": 0,
+      "min_document_year": 2020,
+      "admetify_max_tanimoto": 0.3095
+    },
+    {
+      "compound_id": "CYP2C9_NEG_202",
+      "target": "CYP2C9",
+      "smiles": "CC(C)(C)N1CCC(NC(=O)c2ccc(C(F)(F)F)cc2Cl)CC1",
+      "label": 0,
+      "min_document_year": 2020,
+      "admetify_max_tanimoto": 0.3
+    },
+    {
+      "compound_id": "CYP2C9_NEG_203",
+      "target": "CYP2C9",
+      "smiles": "CC1(C)CN(c2cccnc2)C(=O)c2ccc(Cl)cc21",
+      "label": 0,
+      "min_document_year": 2020,
+      "admetify_max_tanimoto": 0.3077
+    },
+    {
+      "compound_id": "CYP2C9_NEG_204",
+      "target": "CYP2C9",
+      "smiles": "CC1(C)CN2CCNCc3cccc1c32",
+      "label": 0,
+      "min_document_year": 2020,
+      "admetify_max_tanimoto": 0.2885
+    },
+    {
+      "compound_id": "CYP2C9_NEG_205",
+      "target": "CYP2C9",
+      "smiles": "CN1CC(C#CC#Cc2cc3n(c2)C(=O)N(CC[C@](C)(C(=O)NO)S(C)(=O)=O)C3)C1",
+      "label": 0,
+      "min_document_year": 2020,
+      "admetify_max_tanimoto": 0.1963
+    },
+    {
+      "compound_id": "CYP2D6_POS_001",
+      "target": "CYP2D6",
+      "smiles": "CC(C)C[C@@H](NC(=O)C1(C(F)(F)F)CCCCC1)C(=O)Nc1nnc(Cc2ccc(C#N)cc2)s1",
+      "label": 1,
+      "min_document_year": 2023,
+      "admetify_max_tanimoto": 0.2549
+    },
+    {
+      "compound_id": "CYP2D6_POS_002",
+      "target": "CYP2D6",
+      "smiles": "CCC(=O)N1CCc2nc(Nc3ccc(C#N)cc3)nc(Oc3c(C)cc(C#N)cc3C)c2C1",
+      "label": 1,
+      "min_document_year": 2023,
+      "admetify_max_tanimoto": 0.2366
+    },
+    {
+      "compound_id": "CYP2D6_POS_003",
+      "target": "CYP2D6",
+      "smiles": "COCCCO[C@H]1CN(c2ccc(O[C@@H]3CCN(c4cc(OC)ncc4Cl)C[C@H]3C)cc2)[C@@H](CC(=O)O)[C@@H]1C",
+      "label": 1,
+      "min_document_year": 2023,
+      "admetify_max_tanimoto": 0.2455
+    },
+    {
+      "compound_id": "CYP2D6_POS_004",
+      "target": "CYP2D6",
+      "smiles": "COc1cc(N2CC[C@@H](Oc3ccc(N4N=C(C(F)(F)F)[C@@H](C)[C@@H]4CC(=O)O)cc3)[C@H](C)C2)c(Cl)cn1",
+      "label": 1,
+      "min_document_year": 2023,
+      "admetify_max_tanimoto": 0.2273
+    },
+    {
+      "compound_id": "CYP2D6_POS_005",
+      "target": "CYP2D6",
+      "smiles": "COc1cccc(F)c1-c1nccc(C(=O)Nc2cc(F)c3c(cnn3C)c2N2C[C@@H](O)C[C@H]2CN)n1",
+      "label": 1,
+      "min_document_year": 2023,
+      "admetify_max_tanimoto": 0.2478
+    },
+    {
+      "compound_id": "CYP2D6_NEG_201",
+      "target": "CYP2D6",
+      "smiles": "CC(=O)N1C[C@H](C(=O)Nc2ccc(C)cc2C)[C@@H](c2nnc([C@H]3C[C@@H](CC(C)C)C3)n2C2CC2)C1",
+      "label": 0,
+      "min_document_year": 2016,
+      "admetify_max_tanimoto": 0.2292
+    },
+    {
+      "compound_id": "CYP2D6_NEG_202",
+      "target": "CYP2D6",
+      "smiles": "CC(C)N1CCC(NC(=O)c2ccc(OC3CCN(C4CCC4)CC3)cc2)C1",
+      "label": 0,
+      "min_document_year": 2016,
+      "admetify_max_tanimoto": 0.4179
+    },
+    {
+      "compound_id": "CYP2D6_NEG_203",
+      "target": "CYP2D6",
+      "smiles": "CC(C)N1CCC(Oc2ccc(C(=O)NC3CCN(C(C)C)C3)cc2)CC1",
+      "label": 0,
+      "min_document_year": 2016,
+      "admetify_max_tanimoto": 0.4915
+    },
+    {
+      "compound_id": "CYP2D6_NEG_204",
+      "target": "CYP2D6",
+      "smiles": "CC(C)[C@@H]1CN(c2ccc(CO)c(S(C)(=O)=O)c2)CCN1c1ncc(CO)c(C(F)(F)F)n1",
+      "label": 0,
+      "min_document_year": 2016,
+      "admetify_max_tanimoto": 0.2222
+    },
+    {
+      "compound_id": "CYP2D6_NEG_205",
+      "target": "CYP2D6",
+      "smiles": "CC(C)[C@@H]1c2nn(-c3cccc(S(C)(=O)=O)c3)cc2CN1c1cc(C(F)(F)F)ncn1",
+      "label": 0,
+      "min_document_year": 2016,
+      "admetify_max_tanimoto": 0.25
+    },
+    {
+      "compound_id": "CYP3A4_POS_001",
+      "target": "CYP3A4",
+      "smiles": "C#CCC(Oc1c(N)ncc2c(-c3cnn(C4CCNCC4)c3)coc12)c1c(Cl)ccc(F)c1Cl",
+      "label": 1,
+      "min_document_year": 2013,
+      "admetify_max_tanimoto": 0.1795
+    },
+    {
+      "compound_id": "CYP3A4_POS_002",
+      "target": "CYP3A4",
+      "smiles": "C=Cc1cc(-c2ccc(NS(=O)(=O)c3cc(C(F)(F)F)cc(C(F)(F)F)c3)cc2)ccn1",
+      "label": 1,
+      "min_document_year": 2013,
+      "admetify_max_tanimoto": 0.2769
+    },
+    {
+      "compound_id": "CYP3A4_POS_003",
+      "target": "CYP3A4",
+      "smiles": "CC#CCn1c(N2CCC[C@@H](N)C2)cc(=O)n(Cc2cc(Cl)c3ccccc3n2)c1=O",
+      "label": 1,
+      "min_document_year": 2013,
+      "admetify_max_tanimoto": 0.407
+    },
+    {
+      "compound_id": "CYP3A4_POS_004",
+      "target": "CYP3A4",
+      "smiles": "CC(=O)N1[C@@H](c2ccccc2)CC[C@H]1C(=O)Nc1ncc(-c2ccc(N)cc2)s1",
+      "label": 1,
+      "min_document_year": 2013,
+      "admetify_max_tanimoto": 0.2326
+    },
+    {
+      "compound_id": "CYP3A4_POS_005",
+      "target": "CYP3A4",
+      "smiles": "CC(=O)Nc1nc2ccc(-c3ccc(N)nc3)cc2s1",
+      "label": 1,
+      "min_document_year": 2013,
+      "admetify_max_tanimoto": 0.2424
+    },
+    {
+      "compound_id": "CYP3A4_NEG_201",
+      "target": "CYP3A4",
+      "smiles": "CC(C)(C)c1cc(NC(=O)[C@@H]2CCC(=O)N2c2ccc(C(F)(F)F)cc2)on1",
+      "label": 0,
+      "min_document_year": 2015,
+      "admetify_max_tanimoto": 0.2747
+    },
+    {
+      "compound_id": "CYP3A4_NEG_202",
+      "target": "CYP3A4",
+      "smiles": "CC(C)(C)c1cc(NC(=O)[C@@H]2CCCCN2C(=O)N2CCS(=O)(=O)CC2)no1",
+      "label": 0,
+      "min_document_year": 2015,
+      "admetify_max_tanimoto": 0.1961
+    },
+    {
+      "compound_id": "CYP3A4_NEG_203",
+      "target": "CYP3A4",
+      "smiles": "CC(C)(C)c1cc(NC(=O)[C@@H]2CCCN2c2ccc(C(F)(F)F)cc2)no1",
+      "label": 0,
+      "min_document_year": 2015,
+      "admetify_max_tanimoto": 0.2809
+    },
+    {
+      "compound_id": "CYP3A4_NEG_204",
+      "target": "CYP3A4",
+      "smiles": "CC(C)(O)Cn1cc(-c2nc(C3(c4ccc(-c5cnc(N)nc5)cc4)CCC3)no2)cn1",
+      "label": 0,
+      "min_document_year": 2015,
+      "admetify_max_tanimoto": 0.2316
+    },
+    {
+      "compound_id": "CYP3A4_NEG_205",
+      "target": "CYP3A4",
+      "smiles": "CC(C)(O)Cn1cc(-c2nc([C@@](C)(c3ccc(-c4cnc(N)nc4)cc3)C3CC3)no2)cn1",
+      "label": 0,
+      "min_document_year": 2015,
+      "admetify_max_tanimoto": 0.2024
+    },
+    {
+      "compound_id": "hERG_POS_001",
+      "target": "hERG",
+      "smiles": "Brc1cnc2nc(N3CCN4CCC3CC4)oc2c1",
+      "label": 1,
+      "min_document_year": 2010,
+      "admetify_max_tanimoto": 0.551
+    },
+    {
+      "compound_id": "hERG_POS_002",
+      "target": "hERG",
+      "smiles": "C=CCN1C[C@H]2C[C@@]2(c2ccc(NS(=O)(=O)c3ccc(C(C)C)cc3)cc2)C1",
+      "label": 1,
+      "min_document_year": 2010,
+      "admetify_max_tanimoto": 0.2568
+    },
+    {
+      "compound_id": "hERG_POS_003",
+      "target": "hERG",
+      "smiles": "CC(=O)N1CCC(c2[nH]nc(-c3ccc(F)cc3)c2-c2ccncc2)CC1",
+      "label": 1,
+      "min_document_year": 2010,
+      "admetify_max_tanimoto": 0.2907
+    },
+    {
+      "compound_id": "hERG_POS_004",
+      "target": "hERG",
+      "smiles": "CC(=O)N1CCN(CCOc2ccc(NC(=O)c3cccc(F)c3)cc2-c2ccnn2C)CC1",
+      "label": 1,
+      "min_document_year": 2010,
+      "admetify_max_tanimoto": 0.3187
+    },
+    {
+      "compound_id": "hERG_POS_005",
+      "target": "hERG",
+      "smiles": "CC(=O)N1C[C@@H](Oc2cccc(F)c2)C[C@@H]1C(=O)N1CCCN(C2CCC2)CC1",
+      "label": 1,
+      "min_document_year": 2010,
+      "admetify_max_tanimoto": 0.3012
+    },
+    {
+      "compound_id": "hERG_NEG_201",
+      "target": "hERG",
+      "smiles": "CC(C)(CO)NC(=O)c1nn(-c2ccc(F)cc2F)c2c1C[C@H]1C[C@@H]21",
+      "label": 0,
+      "min_document_year": 2015,
+      "admetify_max_tanimoto": 0.2473
+    },
+    {
+      "compound_id": "hERG_NEG_202",
+      "target": "hERG",
+      "smiles": "CC(C)(O)[C@H]1CC[C@H](Nc2ccn3ncc(-c4cccc(C(F)(F)F)c4)c3n2)CC1",
+      "label": 0,
+      "min_document_year": 2015,
+      "admetify_max_tanimoto": 0.2597
+    },
+    {
+      "compound_id": "hERG_NEG_203",
+      "target": "hERG",
+      "smiles": "C[C@@H]1C(=O)NN=C2COc3cc(C(F)(F)F)c(NC4(C)CNC4)cc3N21",
+      "label": 0,
+      "min_document_year": 2015,
+      "admetify_max_tanimoto": 0.1875
+    },
+    {
+      "compound_id": "hERG_NEG_204",
+      "target": "hERG",
+      "smiles": "C[C@@H]1COCCN1c1nc(-c2cncc3[nH]ccc23)cc2c1ncn2C",
+      "label": 0,
+      "min_document_year": 2015,
+      "admetify_max_tanimoto": 0.28
+    },
+    {
+      "compound_id": "hERG_NEG_205",
+      "target": "hERG",
+      "smiles": "C[C@@H]1COCCN1c1nc(-c2nncc3[nH]ccc23)cc2c1ncn2C",
+      "label": 0,
+      "min_document_year": 2015,
+      "admetify_max_tanimoto": 0.2286
+    }
+  ]
+}

@@ -51,7 +51,7 @@ from core.qsar import (
 from core.adme_layer import CoreAdmeRegistry
 from core.toxicity_layer import BroadToxicityRegistry
 
-ENGINE_VERSION = "2.1.0"
+ENGINE_VERSION = "2.2.0"
 DEFAULT_SUBGRAPH_PATH = Path(__file__).resolve().parent.parent / "data" / "enzymes_subgraph.json"
 DEFAULT_SIMILARITY_THRESHOLD = 0.25
 

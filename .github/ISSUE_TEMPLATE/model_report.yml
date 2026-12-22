@@ -1,0 +1,33 @@
+name: Model Accuracy Report
+description: Report a false positive, false negative, or calibration issue against experimental data.
+title: "[Model Report]: "
+labels: ["scientific-review"]
+body:
+  - type: input
+    id: target
+    attributes:
+      label: Affected Target or Endpoint
+      placeholder: "e.g., CYP2C19, hERG, AMES, Solubility_AqSolDB"
+    validations:
+      required: true
+  - type: input
+    id: smiles
+    attributes:
+      label: Compound SMILES (or public name)
+      description: Do not submit proprietary or confidential structures.
+    validations:
+      required: true
+  - type: textarea
+    id: predicted
+    attributes:
+      label: ADMETify Prediction & AD Tier
+      description: Include version, probability / pIC50 / 90% interval, AD tier, and `.ify` hash if available.
+    validations:
+      required: true
+  - type: textarea
+    id: experimental
+    attributes:
+      label: Experimental Evidence & Reference
+      description: Measured IC50/Ki/class, assay format, species/system, and DOI or PubMed/ChEMBL ID.
+    validations:
+      required: true

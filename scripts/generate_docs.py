@@ -82,6 +82,8 @@ def build_model_cards() -> str:
     lc = json.loads(lc_path.read_text(encoding="utf-8")) if lc_path.exists() else None
     p3m = json.loads(p3m_path.read_text(encoding="utf-8")) if p3m_path.exists() else None
     p3s = json.loads(p3s_path.read_text(encoding="utf-8")) if p3s_path.exists() else None
+    b4_path = REPO_ROOT / "benchmarks" / "results" / "blind_head_to_head_report.json"
+    b4 = json.loads(b4_path.read_text(encoding="utf-8")) if b4_path.exists() else None
 
     cls_summary = cls_m["summary"]
     cls_targets = cls_m["enzymes"]
@@ -339,6 +341,36 @@ def build_model_cards() -> str:
             )
         lines.append("")
 
+    if b4 is not None:
+        bm = b4["macro_summary"]
+        lines.extend([
+            "## Phase 4 — Double-Blind Head-to-Head Benchmark (ADMETify vs. ADMET-AI)",
+            "",
+            f"- **Protocol:** [`benchmarks/blind_benchmark_protocol.md`](benchmarks/blind_benchmark_protocol.md) (`n={bm['total_pairs_evaluated']:,}` pairs across {bm['n_targets']} balanced targets strictly unseen by both ADMETify `s_max < 0.999` and TDC training sets via canonical SMILES + `InChIKey[:14]`).",
+            f"- **Macro mean:** ADMETify AUC `{bm['admetify_mean_roc_auc']:.4f}` · MCC `{bm['admetify_mean_mcc']:.4f}` · Brier `{bm['admetify_mean_brier']:.4f}` · ECE `{bm['admetify_mean_ece']:.4f}` vs. ADMET-AI AUC `{bm['admet_ai_mean_roc_auc']:.4f}` · MCC `{bm['admet_ai_mean_mcc']:.4f}` · Brier `{bm['admet_ai_mean_brier']:.4f}` · ECE `{bm['admet_ai_mean_ece']:.4f}`.",
+            "",
+            "| Target | n | ADMETify AUC [95% CI] | ADMET-AI AUC [95% CI] | ΔAUC [95% CI] | ADMETify Brier / ECE | ADMET-AI Brier / ECE | ADMETify `s_max ≥ 0.45` AUC (n) |",
+            "|---|---:|---|---|---|---|---|---|",
+        ])
+        for sym, d in b4["targets"].items():
+            adm = d["admetify"]
+            ai = d["admet_ai"]
+            pd_d = d["paired_delta"]
+            hc = d["ad_stratified"].get("high_confidence", {})
+            hc_str = f"`{hc['roc_auc']:.3f}` ({hc['n']})" if hc.get("roc_auc") is not None else "—"
+            lines.append(
+                f"| **{sym}** | {d['n_evaluated']} | `{adm['roc_auc']:.3f}` [{adm['roc_auc_ci95'][0]:.3f}, {adm['roc_auc_ci95'][1]:.3f}] | "
+                f"`{ai['roc_auc']:.3f}` [{ai['roc_auc_ci95'][0]:.3f}, {ai['roc_auc_ci95'][1]:.3f}] | "
+                f"`{pd_d['delta_roc_auc']:+.3f}` [{pd_d['delta_roc_auc_ci95'][0]:+.3f}, {pd_d['delta_roc_auc_ci95'][1]:+.3f}] | "
+                f"`{adm['brier_score']:.3f}` / `{adm['ece']:.3f}` | `{ai['brier_score']:.3f}` / `{ai['ece']:.3f}` | {hc_str} |"
+            )
+        lines.extend([
+            "",
+            f"- **Web-portal batch status:** `{b4['portal_exports']['status']}` (60-compound stratified inputs exported to [`benchmarks/blind_portal_inputs/`](benchmarks/blind_portal_inputs/)).",
+            "- **Figure:** [`benchmarks/results/blind_head_to_head_comparison.png`](benchmarks/results/blind_head_to_head_comparison.png).",
+            "",
+        ])
+
     lines.extend([
         "## Scope & Epistemic Boundaries",
         "",
@@ -370,6 +402,8 @@ def build_readme() -> str:
     lc = json.loads(lc_path.read_text(encoding="utf-8")) if lc_path.exists() else None
     p3m = json.loads(p3m_path.read_text(encoding="utf-8")) if p3m_path.exists() else None
     p3s = json.loads(p3s_path.read_text(encoding="utf-8")) if p3s_path.exists() else None
+    b4_path = REPO_ROOT / "benchmarks" / "results" / "blind_head_to_head_report.json"
+    b4 = json.loads(b4_path.read_text(encoding="utf-8")) if b4_path.exists() else None
 
     cls_s = cls_m["summary"]
     n_reg = sum(1 for v in reg_m["targets"].values() if v.get("status") == "trained")
@@ -474,6 +508,16 @@ def build_readme() -> str:
             "- **Artifacts:** [`models/layer_c_metrics.json`](models/layer_c_metrics.json) · [`models/phase3_curation_manifest.json`](models/phase3_curation_manifest.json) · [`models/phase3_model_selection_report.json`](models/phase3_model_selection_report.json) · [`benchmarks/results/phase3_model_and_data_gains.png`](benchmarks/results/phase3_model_and_data_gains.png).",
             "",
         ])
+    if b4 is not None:
+        bm = b4["macro_summary"]
+        lines.extend([
+            "## Phase 4 Highlights (Double-Blind Benchmark, External Validation Kit & Governance)",
+            "",
+            f"- **Pre-registered double-blind head-to-head ({bm['total_pairs_evaluated']:,} pairs, {bm['n_targets']} balanced targets unseen by BOTH ADMETify & TDC):** ADMETify mean AUC **`{bm['admetify_mean_roc_auc']:.4f}`** (Brier `{bm['admetify_mean_brier']:.4f}`, ECE `{bm['admetify_mean_ece']:.4f}`) vs. ADMET-AI mean AUC **`{bm['admet_ai_mean_roc_auc']:.4f}`** (Brier `{bm['admet_ai_mean_brier']:.4f}`, ECE `{bm['admet_ai_mean_ece']:.4f}`). See per-target paired bootstrap 95% CIs and AD-gating gains in [`MODEL_CARDS.md`](MODEL_CARDS.md) and [`benchmarks/results/blind_head_to_head_comparison.png`](benchmarks/results/blind_head_to_head_comparison.png).",
+            "- **External lab prospective validation kit:** [`docs/EXTERNAL_VALIDATION_PROTOCOL.md`](docs/EXTERNAL_VALIDATION_PROTOCOL.md), [`docs/templates/external_validation_template.csv`](docs/templates/external_validation_template.csv), and `scripts/score_external_validation.py`.",
+            "- **Web-portal reproducibility batch:** 60-compound stratified blind subset in [`benchmarks/blind_portal_inputs/`](benchmarks/blind_portal_inputs/) ready for SwissADME, ADMETlab 3.0, and ProTox-3.0.",
+            "",
+        ])
     lines.extend([
         "## Quickstart (Python CLI)",
         "",
@@ -514,11 +558,14 @@ def build_readme() -> str:
         "pytest -q",
         "```",
         "",
-        "## Documentation, Licensing & Citation",
+        "## Documentation, Governance, Licensing & Citation",
         "",
         "- **Per-target model cards & limitations:** [`MODEL_CARDS.md`](MODEL_CARDS.md)",
+        "- **External lab validation SOP:** [`docs/EXTERNAL_VALIDATION_PROTOCOL.md`](docs/EXTERNAL_VALIDATION_PROTOCOL.md)",
+        "- **Reproducibility & SHA-256 checksums:** [`REPRODUCIBILITY.md`](REPRODUCIBILITY.md)",
+        "- **Contributing & issue templates:** [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`DATA_UPDATE_POLICY.md`](DATA_UPDATE_POLICY.md) · [`SECURITY.md`](SECURITY.md)",
         "- **Release history:** [`CHANGELOG.md`](CHANGELOG.md)",
-        "- **Citation metadata:** [`CITATION.cff`](CITATION.cff)",
+        "- **Citation & archival metadata:** [`CITATION.cff`](CITATION.cff) · [`.zenodo.json`](.zenodo.json)",
         "- **Software license:** [MIT License](LICENSE) (third-party data attributions in [`.licenses/`](.licenses/))",
         "",
     ])

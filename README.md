@@ -1,4 +1,4 @@
-# ADMETify (`v2.1.0`)
+# ADMETify (`v2.2.0`)
 
 [![CI](https://github.com/DiegoAnyG/ADMETify/actions/workflows/ci.yml/badge.svg)](https://github.com/DiegoAnyG/ADMETify/actions/workflows/ci.yml)
 [![Deploy Web](https://github.com/DiegoAnyG/ADMETify/actions/workflows/deploy-web.yml/badge.svg)](https://github.com/DiegoAnyG/ADMETify/actions/workflows/deploy-web.yml)
@@ -54,6 +54,12 @@ See [`MODEL_CARDS.md`](MODEL_CARDS.md) for per-target metrics, data counts, weak
 - **Explicit scope & niche:** open-source, zero-upload specialist for **multi-organ mixture DDI, Phase I/II bioactivation, IVIVE exposure, and calibrated uncertainty** — a transparent second opinion rather than a full enterprise PBPK/3D replacement.
 - **Artifacts:** [`models/layer_c_metrics.json`](models/layer_c_metrics.json) · [`models/phase3_curation_manifest.json`](models/phase3_curation_manifest.json) · [`models/phase3_model_selection_report.json`](models/phase3_model_selection_report.json) · [`benchmarks/results/phase3_model_and_data_gains.png`](benchmarks/results/phase3_model_and_data_gains.png).
 
+## Phase 4 Highlights (Double-Blind Benchmark, External Validation Kit & Governance)
+
+- **Pre-registered double-blind head-to-head (2,400 pairs, 6 balanced targets unseen by BOTH ADMETify & TDC):** ADMETify mean AUC **`0.7027`** (Brier `0.2298`, ECE `0.1020`) vs. ADMET-AI mean AUC **`0.7343`** (Brier `0.2521`, ECE `0.1938`). See per-target paired bootstrap 95% CIs and AD-gating gains in [`MODEL_CARDS.md`](MODEL_CARDS.md) and [`benchmarks/results/blind_head_to_head_comparison.png`](benchmarks/results/blind_head_to_head_comparison.png).
+- **External lab prospective validation kit:** [`docs/EXTERNAL_VALIDATION_PROTOCOL.md`](docs/EXTERNAL_VALIDATION_PROTOCOL.md), [`docs/templates/external_validation_template.csv`](docs/templates/external_validation_template.csv), and `scripts/score_external_validation.py`.
+- **Web-portal reproducibility batch:** 60-compound stratified blind subset in [`benchmarks/blind_portal_inputs/`](benchmarks/blind_portal_inputs/) ready for SwissADME, ADMETlab 3.0, and ProTox-3.0.
+
 ## Quickstart (Python CLI)
 
 ```bash
@@ -93,9 +99,12 @@ python3 scripts/generate_docs.py --check
 pytest -q
 ```
 
-## Documentation, Licensing & Citation
+## Documentation, Governance, Licensing & Citation
 
 - **Per-target model cards & limitations:** [`MODEL_CARDS.md`](MODEL_CARDS.md)
+- **External lab validation SOP:** [`docs/EXTERNAL_VALIDATION_PROTOCOL.md`](docs/EXTERNAL_VALIDATION_PROTOCOL.md)
+- **Reproducibility & SHA-256 checksums:** [`REPRODUCIBILITY.md`](REPRODUCIBILITY.md)
+- **Contributing & issue templates:** [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`DATA_UPDATE_POLICY.md`](DATA_UPDATE_POLICY.md) · [`SECURITY.md`](SECURITY.md)
 - **Release history:** [`CHANGELOG.md`](CHANGELOG.md)
-- **Citation metadata:** [`CITATION.cff`](CITATION.cff)
+- **Citation & archival metadata:** [`CITATION.cff`](CITATION.cff) · [`.zenodo.json`](.zenodo.json)
 - **Software license:** [MIT License](LICENSE) (third-party data attributions in [`.licenses/`](.licenses/))

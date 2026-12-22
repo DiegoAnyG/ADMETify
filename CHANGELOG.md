@@ -4,6 +4,24 @@ All notable changes to **ADMETify** are documented in this file. The project fol
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-22
+
+### Phase 4 — Blind Head-to-Head Benchmark, External Validation Kit & Governance
+- Add pre-registered double-blind head-to-head benchmark (`benchmarks/blind_benchmark_protocol.md`, `benchmarks/run_blind_head_to_head.py`) comparing ADMETify vs. offline ADMET-AI across 6 balanced targets strictly unseen by both ADMETify (`s_max < 0.999`) and TDC training sets (canonical SMILES + `InChIKey[:14]`), with paired bootstrap 95% CIs and 60-compound web-portal batch exports (`benchmarks/blind_portal_inputs/`).
+- Add turnkey external laboratory prospective validation kit (`docs/EXTERNAL_VALIDATION_PROTOCOL.md`, `docs/templates/external_validation_template.csv`, `scripts/score_external_validation.py`) with automated leakage auditing, AD stratification, and 90% PI coverage scoring.
+- Add community governance, archival metadata, and reproducibility documentation: `CONTRIBUTING.md`, `SECURITY.md`, `DATA_UPDATE_POLICY.md`, `REPRODUCIBILITY.md`, `.zenodo.json`, and `.github/` issue/PR templates.
+
+### Phase 3 — Multi-Source Data, 4 Model Families, Layer C ADME & Uncertainty
+- Add `grad_boost`/`grad_boost_reg` and `mlp_relu`/`mlp_reg` model families with exact Python <-> WASM parity in `core/qsar.py`, `scripts/export_web_bundle.py`, and `web/src/engine/admetifyEngine.js`.
+- Add calibrated per-prediction uncertainty (`prob_std`, `90% CI`, `uncertainty_tier` for classifiers; `90% PI` for `pIC50`, `IC50`, `LD50`, and Layer C ADME regressors) across Python and WebAssembly UI.
+- Add **Layer C** quantitative TDC ADME bundle (`models/layer_c_adme.joblib`, `core/adme_layer.py`): `Solubility_AqSolDB`, `Caco2_Wang`, `PPBR_AZ`, and `Clearance_Hepatocyte_AZ` evaluated with outer 5×3 nested scaffold CV.
+- Curate harmonized ChEMBL + PubChem AID 1851 (Veith) CYPs (`138` forbidden benchmark SMILES excluded); promote `CYP2C19` under zero-regression gate (`0.801 -> 0.843` nested CV AUC; 22-combo Top-1 organ accuracy `86.4% -> 90.9%`).
+
+### Phase 2 — Statistical Validation, Left-Censored Tobit & Sensitivity Analysis
+- Add L2-regularized left-censored Tobit regressor (`core/tobit.py`) and full nested 5×3 Bemis–Murcko scaffold CV + chronological temporal split evaluation (`scripts/run_phase2_validation.py`, `models/phase2_validation_report.json`).
+- Lock strictly pre-specified a priori thresholds with 95% bootstrap CIs across external benchmarks and sweep `Km`, `τ`, `θ`, and physiological multipliers in `benchmarks/run_sensitivity_analysis.py`.
+
+### Phase 1 — Open-Science Foundations & Web UI Polish
 - Add MIT `LICENSE`, `CITATION.cff`, `CHANGELOG.md`, and `scripts/generate_docs.py` (`--check`) to keep `README.md` and `MODEL_CARDS.md` strictly synchronized with JSON metrics.
 - Add GitHub Actions CI workflow (`.github/workflows/ci.yml`) running `web` build, docs sync check, and full `pytest` suite on every push and pull request to `main`.
 - Surface inline reliability notices for weak/sparse targets (`CYP2E1`, `5-HT2B`, `CYP2C19`, `MAO-A`, `BSEP`, `COX-1`), rule-only `UGT1A1`, regression-only `MRP2`, and low-prevalence `FDA ClinTox` inside the web UI.

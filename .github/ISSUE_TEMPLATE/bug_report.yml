@@ -1,0 +1,37 @@
+name: Bug Report
+description: Report a reproducible bug in ADMETify Python CLI, engine, or WebAssembly app.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Concise summary of the bug and expected vs. observed behavior.
+    validations:
+      required: true
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Runtime Environment
+      options:
+        - Python CLI
+        - Browser WebAssembly (ADMET.ify)
+        - Python <-> WASM parity mismatch
+        - Scripts / Benchmarks
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: ADMETify Version
+      placeholder: "2.2.0"
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal Reproduction Steps
+      description: Exact CLI command, SMILES, dose/route, physiological state, or `.ify` SHA-256 hash.
+    validations:
+      required: true

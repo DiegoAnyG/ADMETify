@@ -1,0 +1,4 @@
+compound_id,smiles,target,experimental_label,experimental_ic50_uM,assay_type,source_lab
+EXAMPLE_001,CN1C=NC2=C1C(=O)N(C(=O)N2C)C,CYP1A2,0,120.0,HLM_phenacetin_illustrative,DEMO_LAB
+EXAMPLE_002,CC(=O)Nc1ccc(O)cc1,CYP2E1,0,85.0,recombinant_CYP2E1_illustrative,DEMO_LAB
+EXAMPLE_003,COc1ccc(CCN(C)CCCC(C#N)(c2ccc(OC)c(OC)c2)C(C)C)cc1OC,hERG,1,0.14,patch_clamp_hERG_illustrative,DEMO_LAB

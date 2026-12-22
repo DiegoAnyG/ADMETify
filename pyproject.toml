@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "admetify"
-version = "2.1.0"
+version = "2.2.0"
 description = "Client-side WebAssembly and Python multi-organ safety pharmacology, IVIVE occupancy, bioactivation, and DDI screening platform."
 readme = "README.md"
 license = { file = "LICENSE" }
